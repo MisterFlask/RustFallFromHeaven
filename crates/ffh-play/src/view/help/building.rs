@@ -805,7 +805,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     // This game's (docs/CARDS.md, the Free City Charter).
     if *defender_defense != 0 {
         h.push_str(NEWLINE);
-        h.push_str(&format!("[ICON_BULLET]{defender_defense:+}% defence for the units fighting in the city"));
+        h.push_str(&format!("[ICON_BULLET]{} DEF for the units fighting in the city", ffh_core::engagement::stats::points_change(*defender_defense * 10)));
     }
     // A great-person card's key (docs/CARDS.md): the Gilded Legion.
     if *legion_cost_percent > 0 {
@@ -1612,11 +1612,11 @@ mod tests {
     }
 }
 
-/// A guard type's name with its sheet: `Wall Guard (HP 60, attack 30, defence 30)`.
+/// A guard type's name with its sheet: `Wall Guard (60 HP, 27 ATK, 8 DEF)`.
 pub(crate) fn guard_sheet(d: &GameData, u: UnitType) -> String {
-    use ffh_core::engagement::stats::stat_value;
-    let s = |k| stat_value(d, u, k, 0, 0);
-    format!("{} (HP {}, attack {}, defence {})", display(d, u), s(StatType::Hp), s(StatType::Attack), s(StatType::Defense))
+    let info = &d.units[u];
+    let hp = info.stats.map_or(0, |s| s[StatType::Hp.idx()]);
+    format!("{} ({hp} HP, {} ATK, {} DEF)", display(d, u), info.battle_stats[0], info.battle_stats[1])
 }
 
 /// The great-person cards' battle keys of a building (docs/CARDS.md, section 2), a line each.

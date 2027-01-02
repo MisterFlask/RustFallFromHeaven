@@ -43,8 +43,9 @@
   "units": [
     {
       "type": "UNIT_CAPTAIN_GENERAL",
+      "battle_stats": {"attack": 44, "defense": 16, "magic": 0, "magic_defense": 11, "attack_growth": 100},
       "stats": {
-        "hp": 60,
+        "hp": 65,
         "attack": 130,
         "defense": 60,
         "magic": 0,
@@ -61,7 +62,6 @@
       ],
       "engage_row_order": ["FRONT", "MIDDLE", "REAR"],
       "resist_vs": {"UNITCOMBAT_MOUNTED": 40},
-      "armor": 3,
       "class": "UNITCLASS_CAPTAIN_GENERAL",
       "unit_combat": "UNITCOMBAT_MELEE",
       "domain": "DOMAIN_LAND",
@@ -385,7 +385,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_CONDOTTIERI": "The Condottieri Free State",
-    "TXT_KEY_TECH_CARD_CONDOTTIERI_HELP": "[ICON_BULLET]World spell, once: the Free Companies are born as your vassal, in two cities on free sites within 8 plots of your borders.[NEWLINE][ICON_BULLET]With No Vassal States, or while you are a vassal: open borders and a defensive pact with you instead.[NEWLINE][ICON_BULLET]They start with six Mercenaries, 1000 gold and the Captain-General, a hero (a Champion with Hero, attack 130).[NEWLINE][ICON_BULLET]Their cities make double gold; they buy units at 2 gold per hammer left, under any civic.",
+    "TXT_KEY_TECH_CARD_CONDOTTIERI_HELP": "[ICON_BULLET]World spell, once: the Free Companies are born as your vassal, in two cities on free sites within 8 plots of your borders.[NEWLINE][ICON_BULLET]With No Vassal States, or while you are a vassal: open borders and a defensive pact with you instead.[NEWLINE][ICON_BULLET]They start with six Mercenaries, 1000 gold and the Captain-General, a hero (a Champion with Hero, 44 ATK).[NEWLINE][ICON_BULLET]Their cities make double gold; they buy units at 2 gold per hammer left, under any civic.",
     "TXT_KEY_TECH_CARD_CONDOTTIERI_PEDIA": "A charter for the free companies: land, a flag, and a treasury of their own.[NEWLINE][NEWLINE]Expert: found them where the next war will be fought; their gold buys an army a turn.",
     "TXT_KEY_SPELL_CONDOTTIERI": "The Condottieri Free State",
     "TXT_KEY_SPELL_CONDOTTIERI_HELP": "[ICON_BULLET]The Free Companies are born as your vassal, in two cities within 8 plots of your borders.[NEWLINE][ICON_BULLET]With No Vassal States, or while you are a vassal: open borders and a defensive pact with you instead.[NEWLINE][ICON_BULLET]They start with six Mercenaries, 1000 gold and the Captain-General.[NEWLINE][ICON_BULLET]Once per game.",

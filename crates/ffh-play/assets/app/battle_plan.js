@@ -332,7 +332,7 @@ export function unitInfo(pv, f, { pos, fc } = {}) {
   return [
     h("div.bt-row.wrap", roleBadge(f.side, { past: true, compact: true }), id.leader ? [h(`span.small.${id.tone || "dim"}`, id.leader), h("span.dim.small", "·")] : null, h("b", uname(pv, f.b, { type: true })), f.level > 1 ? h("span.dim.small", `level ${f.level}`) : null),
     f.large ? h("div.small", "Large") : null,
-    h("div.small", h("span.amber", `ATK ${stat(f.a_x100)}`), " · ", h("span.frost", `DEF ${stat(f.dv_x100)}`), f.ma_x100 >= 10 ? ` · MAG ${stat(f.ma_x100)}` : "", ` · MDEF ${stat(f.md_x100)} · ${hpOf(f.hp_start)} of ${f.max_hp} HP · speed ${f.speed}`),
+    h("div.small", h("span.amber", `ATK ${stat(f.a_x100)}`), " · ", h("span.frost", `DEF ${stat(f.dv_x100)}`), f.ma_x100 >= 100 ? ` · MAG ${stat(f.ma_x100)}` : "", ` · MDEF ${stat(f.md_x100)} · ${hpOf(f.hp_start)} of ${f.max_hp} HP · speed ${f.speed}`),
     (f.promotions ?? []).length ? h("div.small.dim", f.promotions.map((p) => tyLabel("PromotionType", p)).join(", ")) : null,
     h("table.bt-rows", h("thead", h("tr", h("th", "Row"), h("th", "Actions"), h("th", "Hits"))), h("tbody", rows)),
     h(
@@ -552,7 +552,7 @@ function forecastPanel(ctx, { mineIn, theirsIn }) {
   // one-round battle's: before the battle), one shot each (the forecast counts them).
   const shore = pv.shore ?? [];
   if (shore.length || pv.shore_unseen) {
-    const list = (side) => shore.filter((x) => x.side === side).map((x) => `${tyLabel("UnitType", x.unit_type)} (A ${(x.a_x100 / 100).toFixed(1)})`);
+    const list = (side) => shore.filter((x) => x.side === side).map((x) => `${tyLabel("UnitType", x.unit_type)} (ATK ${stat(x.a_x100)})`);
     const [mine, theirs] = [list(me), list(1 - me)];
     const unseen = pv.shore_unseen ? `, ${pv.shore_unseen} unseen` : "";
     body.push(h("div.small.bt-shore", { title: `Each fires one shot before ${oneRound(pv.params) ? "the battle" : "round 1"}; a shot never takes a unit below 1 HP.` }, h("span.dim", "Ships fire from the coast: "), `yours: ${mine.length ? mine.join(", ") : "none"}; theirs: ${theirs.length ? theirs.join(", ") : "none"}${unseen}.`));

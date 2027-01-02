@@ -71,13 +71,23 @@ pub enum StrMode<'a> {
 pub struct CombatTerms {
     pub base: i32,
     pub modifier: i32,
+    /// The modifier adds points to the base, [`POINT_PER_PERCENT`] for each percent (a battle's stat:
+    /// docs/UNIT_STATS.md), instead of scaling it (the duel's).
+    pub points: bool,
 }
+
+/// Centi-points of a battle stat for each percent of a modifier: 10% is 1 point.
+pub const POINT_PER_PERCENT: i32 = 10;
 
 impl CombatTerms {
     /// The strength x100: the modifier applied to the base (positive multiplies, negative
-    /// divides), at least 1. The duel's `maxCombatStr` and an engagement's A and Dv.
+    /// divides), at least 1, the duel's `maxCombatStr`; or the modifier's points added, at least 0:
+    /// an engagement's A and Dv.
     #[inline]
     pub fn strength(self) -> i32 {
+        if self.points {
+            return (self.base + self.modifier * POINT_PER_PERCENT).max(0);
+        }
         1.max(apply_combat_modifier(self.base, self.modifier))
     }
 }

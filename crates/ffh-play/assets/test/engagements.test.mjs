@@ -77,23 +77,23 @@ test("a battle's line names the place, the outcome and both sides' losses as the
 });
 
 test("a unit's battle numbers: the panel's line, its HP, the card's nine tiles in a fixed order", () => {
-  const u = { hp: 50, max_hp: 100, engage_attack: 440, engage_defense: 500, engage_max_hp: 120 };
+  const u = { hp: 50, max_hp: 100, engage_attack: 4400, engage_defense: 5000, engage_max_hp: 120 };
   assert.equal(engageBrief(u), "ATK 44 · DEF 50 · HP 60/120");
   assert.deepEqual(battleHp(u), { hp: 60, max: 120 });
   assert.equal(battleHp({ hp: 100, max_hp: 100 }), null);
-  const full = { ...u, engage_magic: 1, engage_magic_defense: 320, engage_accuracy: 90, engage_evasion: 10, engage_crit: 10, engage_speed: 6 };
+  const full = { ...u, engage_magic: 10, engage_magic_defense: 3200, engage_accuracy: 90, engage_evasion: 10, engage_crit: 10, engage_speed: 6 };
   // HP is the battle's maximum; a non-caster's MAG stays in its place, greyed.
   assert.deepEqual(
     engageStats(full).map((s) => [s.label, s.value, s.off]),
     [["HP", "120", false], ["ATK", "44", false], ["DEF", "50", false], ["MAG", "—", true], ["MDEF", "32", false], ["ACC", "90", false], ["EVA", "10", false], ["CRIT", "10", false], ["SPD", "6", false]],
   );
   // A caster's magic; a number the view does not send is greyed too.
-  const caster = engageStats({ ...u, engage_magic: 300 });
+  const caster = engageStats({ ...u, engage_magic: 3000 });
   assert.deepEqual(caster.map((s) => s.label), ["HP", "ATK", "DEF", "MAG", "MDEF", "ACC", "EVA", "CRIT", "SPD"]);
   assert.deepEqual([caster[3].value, caster[3].off, caster[5].value, caster[5].off], ["30", false, "—", true]);
   assert.equal(engageStats({ hp: 100, max_hp: 100 }), null);
   // A unit type's battle sheet reads like a unit.
-  assert.equal(engageStats({ type: 0, ...{ engage_attack: 300, engage_max_hp: 100 } })[0].value, "100");
+  assert.equal(engageStats({ type: 0, ...{ engage_attack: 3000, engage_max_hp: 100 } })[0].value, "100");
 });
 
 /** A small data set for the card's tables: spells and keywords by name (`setData` builds the type
@@ -203,8 +203,8 @@ test("the attack table: a non-caster's innate spell, a damage spell with its mag
   try {
     const d = cardData();
     const rows = [{ kind: "Shoot", n: 2, hit: 80, dmg: [10, 6, 3] }, none, none];
-    const archer = cardRows({ engage_rows: rows, engage_innate: 0, engage_innate_magic: 300, engage_innate_calc: ["Magic: attack 60 × 50% = 30."], engage_innate_dmg: [24, 17, 11] }, d);
-    assert.deepEqual(archer.innate, { spell: "Fireball", magic: "30", calc: ["Magic: attack 60 × 50% = 30."], dmg: ["24", "17", "11"] });
+    const archer = cardRows({ engage_rows: rows, engage_innate: 0, engage_innate_magic: 3000, engage_innate_calc: ["MAG: 60 ATK × 50% = 30."], engage_innate_dmg: [24, 17, 11] }, d);
+    assert.deepEqual(archer.innate, { spell: "Fireball", magic: "30", calc: ["MAG: 60 ATK × 50% = 30."], dmg: ["24", "17", "11"] });
     assert.equal(archer.magic, false);
     assert.deepEqual(archer.notes, []);
     const blessed = cardRows({ engage_rows: rows, engage_innate: 2 }, d);

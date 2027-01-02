@@ -172,13 +172,13 @@ fn every_ground_gives_a_squad_its_places_and_lanes() {
         // What tells the grounds apart: their rules.
         let rules = w.g.engage_ground(&w.ctx()).rules(&params);
         let large = rules.iter().find_map(|r| match r {
-            GroundRule::LargeDealt { pct } => Some(*pct),
+            GroundRule::LargeDealt { attack } => Some(*attack),
             _ => None,
         });
         let want_large = if feature.is_some() || terrain == marsh {
-            Some(params.rough_large_pct)
+            Some(params.rough_large_attack)
         } else if !hills {
-            Some(params.open_large_pct)
+            Some(params.open_large_attack)
         } else {
             None
         };

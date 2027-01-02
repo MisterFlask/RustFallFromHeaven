@@ -25,8 +25,8 @@
 //! crit `crit_damage_pct` of it), a splash on the target's neighbours for units with collateral
 //! damage (stronger with Barrage, weaker on a unit with Drill's protection) and spells that
 //! splash, and a knock-back for a melee crit. A heal restores
-//! `base_damage x heal_pct x r` to the most hurt ally. The expected damage of a hit
-//! ([`Formation::expected`]) is `base_damage x 100 x A / (A + Dv)` centi-HP, then times its
+//! `heal_base x heal_pct x r` to the most hurt ally. The expected damage of a hit
+//! ([`Formation::expected`]) is `A - Dv` centi-HP (at least [`MIN_DAMAGE`]), then times its
 //! percentages (a spell's power, the ground's, the first round's charge, the hitter's for the
 //! round and the pass, a splash's) over one division.
 //!
@@ -130,8 +130,10 @@ pub type FighterIdx = u16;
 /// prototype's `2^20` does not fit its `u16`). Equal coins keep fighter order.
 pub const COIN: i32 = 0xFFFF;
 
-/// No chance (miss, crit) goes above this, in percent.
-pub const MAX_CHANCE: i32 = 95;
+/// No miss chance goes above this, in percent: evasion never stops more than three hits in four.
+pub const MAX_MISS: i32 = 75;
+/// No crit chance goes above this, in percent.
+pub const MAX_CRIT: i32 = 95;
 
 /// The lanes of a side with `slots` slots: `max(2, ceil((slots + 2) / 3))`.
 pub fn lanes_for(slots: i32) -> u8 {
@@ -202,16 +204,16 @@ impl Ground {
             out.push(GroundRule::ForestRanged { pct: p.forest_ranged_pct });
         }
         if self.hills {
-            out.push(GroundRule::HillsAttacker { pct: p.hills_attacker_pct });
-            out.push(GroundRule::HillsDefenderRanged { pct: p.hills_defender_ranged_pct });
+            out.push(GroundRule::HillsAttacker { attack: p.hills_attacker_attack });
+            out.push(GroundRule::HillsDefenderRanged { attack: p.hills_defender_ranged_attack });
         }
         if self.forest {
-            out.push(GroundRule::ForestStab { pct: p.forest_stab_pct });
+            out.push(GroundRule::ForestStab { attack: p.forest_stab_attack });
         }
         if self.open {
-            out.push(GroundRule::LargeDealt { pct: p.open_large_pct });
+            out.push(GroundRule::LargeDealt { attack: p.open_large_attack });
         } else if self.forest || self.marsh {
-            out.push(GroundRule::LargeDealt { pct: p.rough_large_pct });
+            out.push(GroundRule::LargeDealt { attack: p.rough_large_attack });
         }
         if self.crossing {
             out.push(GroundRule::Wading { speed: p.wading_speed });
@@ -222,9 +224,9 @@ impl Ground {
         if !self.flanking() {
             out.push(GroundRule::NoFlanking);
         } else if self.hills {
-            out.push(GroundRule::Uphill { pct: 100 + p.charge_bonus });
+            out.push(GroundRule::Uphill { attack: p.charge_bonus });
         } else {
-            out.push(GroundRule::Charge { pct: 100 + p.charge_bonus });
+            out.push(GroundRule::Charge { attack: p.charge_bonus });
         }
         out
     }
@@ -237,26 +239,26 @@ pub enum GroundRule {
     CityShots { pct: i32 },
     /// A forest or jungle: SHOOT and BOMBARD deal `pct` on both sides.
     ForestRanged { pct: i32 },
-    /// Hills: every hit of the attacker deals `pct`.
-    HillsAttacker { pct: i32 },
-    /// Hills: the defender's SHOOT and BOMBARD deal `pct`.
-    HillsDefenderRanged { pct: i32 },
-    /// Flanking works: a charge reaches anyone, and its first-round hits deal `pct`.
-    Charge { pct: i32 },
+    /// Hills: every hit of the attacker has `attack` more attack (negative: less).
+    HillsAttacker { attack: i32 },
+    /// Hills: the defender's SHOOT and BOMBARD have `attack` more attack.
+    HillsDefenderRanged { attack: i32 },
+    /// Flanking works: a charge reaches anyone, and its first-round hits have `attack` more attack.
+    Charge { attack: i32 },
     /// No flanking (a city, a forest or jungle, a marsh): a charge is a strike.
     NoFlanking,
-    /// A forest or jungle: STAB deals `pct` on both sides.
-    ForestStab { pct: i32 },
-    /// A large unit's hits deal `pct` (open ground more, a forest, jungle or marsh less).
-    LargeDealt { pct: i32 },
+    /// A forest or jungle: STAB has `attack` more attack on both sides.
+    ForestStab { attack: i32 },
+    /// A large unit's hits have `attack` more attack (open ground more, a forest, jungle or marsh less).
+    LargeDealt { attack: i32 },
     /// Across a river: the attacker's units that do not cross rivers freely act at `speed` less for
     /// the battle (never below 0). It changes no hit's damage.
     Wading { speed: i32 },
     /// The Trench: the attacker's hits deal `pct` in round 1.
     Trench { pct: i32 },
-    /// Hills: flanking works, but only the defender's charges get the first-round bonus (`pct`):
+    /// Hills: flanking works, but only the defender's charges get the first-round bonus (`attack`):
     /// the attacker charges uphill.
-    Uphill { pct: i32 },
+    Uphill { attack: i32 },
 }
 
 /// Which units a [`GroundRule`] changes the hits of ([`RuleReach::units`]).
@@ -298,14 +300,21 @@ impl GroundRule {
         match *self {
             GroundRule::CityShots { pct }
             | GroundRule::ForestRanged { pct }
-            | GroundRule::HillsAttacker { pct }
-            | GroundRule::HillsDefenderRanged { pct }
-            | GroundRule::Charge { pct }
-            | GroundRule::ForestStab { pct }
-            | GroundRule::LargeDealt { pct }
-            | GroundRule::Trench { pct }
-            | GroundRule::Uphill { pct } => Some(pct),
-            GroundRule::NoFlanking | GroundRule::Wading { .. } => None,
+            | GroundRule::Trench { pct } => Some(pct),
+            _ => None,
+        }
+    }
+
+    /// The attack a rule adds to the hits it changes, in points.
+    pub fn attack(&self) -> Option<i32> {
+        match *self {
+            GroundRule::HillsAttacker { attack }
+            | GroundRule::HillsDefenderRanged { attack }
+            | GroundRule::Charge { attack }
+            | GroundRule::ForestStab { attack }
+            | GroundRule::LargeDealt { attack }
+            | GroundRule::Uphill { attack } => Some(attack),
+            _ => None,
         }
     }
 
@@ -342,8 +351,8 @@ impl GroundRule {
 /// The rule constants a battle reads (the `ENGAGEMENT_*` defines; percentages in percent).
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Params {
-    /// B in the expected damage `B x A / (A + Dv)`, in HP.
-    pub base_damage: i32,
+    /// What a heal of 100% restores, in HP.
+    pub heal_base: i32,
     /// r, in percent: `rand_min..=rand_max`.
     pub rand_min: i32,
     pub rand_max: i32,
@@ -353,13 +362,13 @@ pub struct Params {
     pub bombard_miss_pct: i32,
     /// A crit's damage, in percent of the hit.
     pub crit_damage_pct: i32,
-    /// What a charge adds in the first round where flanking works.
+    /// The attack a charge adds in the first round where flanking works.
     pub charge_bonus: i32,
     /// A splash on each neighbour, in percent of the hit on the target.
     pub splash_pct: i32,
     /// The magic bolt's power (a caster that knows no damage spell).
     pub bolt_pct: i32,
-    /// A heal: `base_damage x heal_pct x r` (a fighter's own `heal_pct` takes its place).
+    /// A heal: `heal_base x heal_pct x r` (a fighter's own `heal_pct` takes its place).
     pub heal_pct: i32,
     /// The attack patterns' extra hits, in percent of a hit on the target (AttackPattern).
     pub volley_pct: i32,
@@ -373,13 +382,13 @@ pub struct Params {
     pub shore_pct: i32,
     pub city_attacker_shot_pct: i32,
     pub forest_ranged_pct: i32,
-    pub hills_attacker_pct: i32,
-    pub hills_defender_ranged_pct: i32,
-    /// The ground's lines (docs/ENGAGEMENTS.md, "The ground"): STAB in a forest or jungle; a
+    pub hills_attacker_attack: i32,
+    pub hills_defender_ranged_attack: i32,
+    /// (`_attack`: points of attack, in HP.) The ground's lines (docs/ENGAGEMENTS.md, "The ground"): STAB in a forest or jungle; a
     /// large unit's hits on open ground and in a forest, jungle or marsh.
-    pub forest_stab_pct: i32,
-    pub open_large_pct: i32,
-    pub rough_large_pct: i32,
+    pub forest_stab_attack: i32,
+    pub open_large_attack: i32,
+    pub rough_large_attack: i32,
     /// Wading: the speed the attacker's units that do not cross rivers freely lose when it
     /// crosses a river (never below 0).
     pub wading_speed: i32,
@@ -390,14 +399,14 @@ impl Default for Params {
     /// 2026-11-29). The game reads its own from the defines.
     fn default() -> Params {
         Params {
-            base_damage: 40,
+            heal_base: 40,
             rand_min: 80,
             rand_max: 120,
             rounds: 2,
             shoot_miss_pct: 10,
             bombard_miss_pct: 15,
             crit_damage_pct: 150,
-            charge_bonus: 100,
+            charge_bonus: 10,
             splash_pct: 50,
             bolt_pct: 60,
             heal_pct: 50,
@@ -410,11 +419,11 @@ impl Default for Params {
             shore_pct: 100,
             city_attacker_shot_pct: 50,
             forest_ranged_pct: 50,
-            hills_attacker_pct: 75,
-            hills_defender_ranged_pct: 125,
-            forest_stab_pct: 150,
-            open_large_pct: 120,
-            rough_large_pct: 75,
+            hills_attacker_attack: -5,
+            hills_defender_ranged_attack: 5,
+            forest_stab_attack: 10,
+            open_large_attack: 4,
+            rough_large_attack: -5,
             wading_speed: 6,
         }
     }
@@ -574,9 +583,8 @@ pub struct Fighter {
     pub fixed: bool,
     /// Its attack pattern from each row (docs/UNIT_ROLES.md).
     pub patterns: [AttackPattern; ROWS],
-    /// Centi-HP taken off each physical hit on it (at least 1 centi-HP gets through), unless the
-    /// hitter's `pierce`.
-    pub armor: i32,
+    /// Its hits ignore a Bulwark's cover (and half of a target's defence, which the pair's Dv
+    /// already leaves out).
     pub pierce: bool,
     /// Fire damage (centi-HP) to every enemy in the front row when it falls (0: none).
     pub death_burst: i32,
@@ -647,7 +655,6 @@ impl Fighter {
             innate: None,
             fixed: false,
             patterns: [AttackPattern::Single; ROWS],
-            armor: 0,
             pierce: false,
             death_burst: 0,
             pursuit: false,
@@ -787,22 +794,31 @@ impl Formation {
         if g.forest && shot_or_stone {
             x.mul(p.forest_ranged_pct);
         }
+    }
+
+    /// What the ground adds to the attack of a hit of `kind` by `h`, centi-HP.
+    fn ground_attack(&self, h: usize, kind: ActionKind) -> i32 {
+        let (p, g) = (&self.params, &self.ground);
+        let attacker = self.fighters[h].side == Side::Attacker;
+        let shot_or_stone = matches!(kind, ActionKind::Shoot | ActionKind::Bombard);
+        let mut points = 0;
         if g.hills && attacker {
-            x.mul(p.hills_attacker_pct);
+            points += p.hills_attacker_attack;
         }
         if g.hills && !attacker && shot_or_stone {
-            x.mul(p.hills_defender_ranged_pct);
+            points += p.hills_defender_ranged_attack;
         }
         if g.forest && kind == ActionKind::Stab {
-            x.mul(p.forest_stab_pct);
+            points += p.forest_stab_attack;
         }
         if self.fighters[h].large {
             if g.open {
-                x.mul(p.open_large_pct);
+                points += p.open_large_attack;
             } else if g.forest || g.marsh {
-                x.mul(p.rough_large_pct);
+                points += p.rough_large_attack;
             }
         }
+        points * 100
     }
 
     /// The ground's first-round percentage on a hit by `h` in round `round` (the Trench),
@@ -817,9 +833,9 @@ impl Formation {
     }
 
     /// The expected damage of a hit of `kind` (as it is fought: a charge where flanking does not
-    /// work is a strike) by `h` on `t` in round `round` (its first pass), in centi-HP: `base_damage x 100 x A /
-    /// (A + Dv)`, then times the spell's power, the ground's percentages, the first round's
-    /// charge bonus and (`splash`) the splash percentage, for a collateral splash also times
+    /// work is a strike) by `h` on `t` in round `round` (its first pass), in centi-HP: `A - Dv`
+    /// ([`mean_damage`]), the ground's and a first-round charge's attack in A, then times the spell's
+    /// power, the ground's percentages and (`splash`) the splash percentage, for a collateral splash also times
     /// `100 + h`'s collateral extra and `100 - t`'s collateral protection, divided once.
     pub fn expected(&self, h: usize, t: usize, kind: ActionKind, round: i32, splash: bool) -> i32 {
         self.expected_with(h, t, kind, round, if splash { Extra::Splash } else { Extra::Target })
@@ -853,7 +869,9 @@ impl Formation {
         let ma = magic.map_or(p.ma, |m| m.max(1));
         // A spell is the caster's magic against the target's magic defence (docs/UNIT_STATS.md).
         let (a, dv) = if kind == ActionKind::Spell { (ma as i64, p.md as i64) } else { (p.a as i64, p.dv as i64) };
-        let mean = mean_damage(self.params.base_damage, a, dv);
+        let charge = kind == ActionKind::Charge && round == 1 && self.flanks(h) && !(self.ground.hills && self.fighters[h].side == Side::Attacker);
+        let bonus = self.ground_attack(h, kind) + if charge { self.params.charge_bonus * 100 } else { 0 };
+        let mean = mean_damage(a + bonus as i64, dv);
         let mut x = Pcts { num: mean as i128, den: 1 };
         if kind == ActionKind::Spell {
             x.mul(power);
@@ -861,10 +879,6 @@ impl Formation {
         }
         self.ground_pcts(h, t, kind, &mut x);
         self.ground_round_pcts(h, round, &mut x);
-        // Card: a charge that reaches anywhere (more_cards.rs). No bonus charging uphill.
-        if kind == ActionKind::Charge && round == 1 && self.flanks(h) && !(self.ground.hills && self.fighters[h].side == Side::Attacker) {
-            x.mul(100 + self.params.charge_bonus);
-        }
         x.mul(p.pct);
         self.arms_taken(t, kind, &mut x);
         // Card: a shield bearer (more_cards.rs).
@@ -885,13 +899,13 @@ impl Formation {
     }
 
     /// The expected damage of a missile's strike by `h` on `t` ([`missile_hit`]), in centi-HP:
-    /// `base_damage x 100 x A / (A + Dv)` times `missile_pct`. The ground's percentages do not
+    /// `A - Dv` ([`mean_damage`]) times `missile_pct`. The ground's percentages do not
     /// apply: it strikes from outside the field (the rules put the plot's own defence in its
     /// target's Dv instead, as before formation battles).
     pub fn missile_expected(&self, h: usize, t: usize) -> i32 {
         let p = self.pair(h, t);
         let (a, dv) = (p.a as i64, p.dv as i64);
-        let mean = mean_damage(self.params.base_damage, a, dv);
+        let mean = mean_damage(a, dv);
         let mut x = Pcts { num: mean as i128, den: 1 };
         x.mul(self.params.missile_pct);
         x.mul(p.pct);
@@ -926,38 +940,41 @@ impl Formation {
 
     /// The miss chance of a physical action of `kind` by `h` on `t`, in percent: 100 less its
     /// chance to hit, `h`'s accuracy less `t`'s evasion and what the kind takes off (SHOOT,
-    /// BOMBARD), within `100 - MAX_CHANCE..=100` (docs/UNIT_STATS.md).
+    /// BOMBARD), within `100 - MAX_MISS..=100` (docs/UNIT_STATS.md).
     pub fn miss_chance(&self, kind: ActionKind, h: usize, t: usize) -> i32 {
         100 - hit_chance(&self.params, kind, self.fighters[h].accuracy - self.fighters[t].evasion)
     }
 
-    /// `h`'s crit chance on a strike, charge, stab or shoot, in percent (at most `MAX_CHANCE`).
+    /// `h`'s crit chance on a strike, charge, stab or shoot, in percent (at most `MAX_CRIT`).
     pub fn crit_chance(&self, h: usize) -> i32 {
         crit_chance_of(self.fighters[h].crit)
     }
 }
 
-/// The mean of a hit of `a` against `dv` (both x100), in centi-HP: `base_damage x 100 x A / (A +
-/// Dv)`, before its percentages ([`Formation::expected_power`]). `a + dv` must not be 0.
-pub fn mean_damage(base_damage: i32, a: i64, dv: i64) -> i64 {
-    base_damage.max(0) as i64 * 100 * a / (a + dv)
+/// The least a hit deals before its halvings, centi-HP.
+pub const MIN_DAMAGE: i64 = 500;
+
+/// The mean of a hit of `a` against `dv` (both x100), in centi-HP: `A - Dv`, at least
+/// [`MIN_DAMAGE`], before its percentages ([`Formation::expected_power`]).
+pub fn mean_damage(a: i64, dv: i64) -> i64 {
+    (a - dv).max(MIN_DAMAGE)
 }
 
 /// The chance to hit of a physical action of `kind` whose hitter's accuracy less the target's
 /// evasion is `accuracy`, in percent: less what the kind takes off (SHOOT, BOMBARD), within
-/// `100 - MAX_CHANCE..=100` (docs/UNIT_STATS.md).
+/// `100 - MAX_MISS..=100` (docs/UNIT_STATS.md).
 pub fn hit_chance(p: &Params, kind: ActionKind, accuracy: i32) -> i32 {
     let extra = match kind {
         ActionKind::Shoot => p.shoot_miss_pct,
         ActionKind::Bombard => p.bombard_miss_pct,
         _ => 0,
     };
-    (accuracy - extra).clamp(100 - MAX_CHANCE, 100)
+    (accuracy - extra).clamp(100 - MAX_MISS, 100)
 }
 
-/// A crit chance of `crit` points, in percent: within `0..=MAX_CHANCE`.
+/// A crit chance of `crit` points, in percent: within `0..=MAX_CRIT`.
 pub fn crit_chance_of(crit: i32) -> i32 {
-    crit.clamp(0, MAX_CHANCE)
+    crit.clamp(0, MAX_CRIT)
 }
 
 /// Whether the hits of `kind` of a hitter that casts `spell` with its SPELL actions splash as
@@ -1711,7 +1728,7 @@ impl<'a> Run<'a> {
         // A heal spell in place of the damage spell when an ally is hurt by at least half its heal.
         if let (ActionKind::Spell, Some(hs), None) = (kind, f.fighters[h].heal_spell, forced) {
             let p = &f.params;
-            let half = p.base_damage.max(0) * hs.pct.max(0) / 2;
+            let half = p.heal_base.max(0) * hs.pct.max(0) / 2;
             if let Some(t) = f.heal_target(&self.s, h).filter(|&t| f.fighters[t].max_hp * 100 - self.s.hp[t] >= half) {
                 ev.kind = ActionKind::Heal;
                 ev.spell = Some(hs.id);
@@ -1864,7 +1881,7 @@ impl<'a> Run<'a> {
         let p = &f.params;
         let r = self.roll_floor(h, p.rand_min + rng.rand(p.rand_max - p.rand_min + 1, "Engagement heal"));
         let pct = pct * self.healing_pct(h) / 100;
-        let amount = (p.base_damage.max(0) as i64 * pct.max(0) as i64 * r as i64 / 100) as i32;
+        let amount = (p.heal_base.max(0) as i64 * pct.max(0) as i64 * r as i64 / 100) as i32;
         let row = self.s.row[t];
         let others: Vec<usize> = if pattern == AttackPattern::Sweep {
             (0..f.len())
@@ -1891,8 +1908,8 @@ impl<'a> Run<'a> {
         self.magic_revive(h, &ev);
     }
 
-    /// One hit of `h` on `t` (`crit`; its target or an `extra` hit), never below `floor`: r, the
-    /// target's armor off a physical hit (unless `h` pierces it; at least 1 centi-HP), then a
+    /// One hit of `h` on `t` (`crit`; its target or an `extra` hit), never below `floor`: r,
+    /// a Bulwark's cover off a physical hit (unless `h` pierces; at least 1 centi-HP), then a
     /// withdrawal from a killing hit (none from a hit of a pursuer).
     #[allow(clippy::too_many_arguments)]
     fn hit(&mut self, h: usize, t: usize, kind: ActionKind, crit: bool, extra: Extra, floor: i32, rng: &mut impl BattleRng) -> Hit {
@@ -1964,7 +1981,7 @@ impl<'a> Run<'a> {
         let mods = mods * self.personal_damage_pct(h, t, kind) / 100;
         let mut raw = (expected as i64 * pct * r as i64 / 10_000 * mods / 10_000).clamp(1, i32::MAX as i64) as i32;
         if kind.physical() && !f.fighters[h].pierce {
-            raw = (raw - f.fighters[t].armor.max(0) - self.cover(t)).max(1);
+            raw = (raw - self.cover(t)).max(1);
         }
         // Card: a spell's hit takes an illusion's HP.
         let raw = self.magic_landed(t, kind, raw.saturating_add(self.forged(h, extra)));

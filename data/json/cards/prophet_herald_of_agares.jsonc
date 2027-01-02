@@ -1,6 +1,6 @@
 // P10 Herald of Agares (docs/DECKS_ROUND8.md; C.4: renamed, UNIT_HERALD exists; the existing Fear
 // check; the deck's one Fear card). A faith card: the Ashen Veil. National unit 1, hard; tier 4
-// demon, HP 80, attack 120, defence 90. Its Fear is the Fear promotion: in every battle it fights,
+// demon, HP 113, ATK 44, DEF 12. Its Fear is the Fear promotion: in every battle it fights,
 // its side has Fear (the morale check, docs/ENGAGEMENTS.md).
 {
   "techs": [
@@ -33,7 +33,8 @@
   "units": [
     {
       "type": "UNIT_HERALD_OF_AGARES",
-      "stats": {"hp": 80, "attack": 120, "defense": 90, "magic": 0, "magic_defense": 68, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
+      "stats": {"hp": 113, "attack": 120, "defense": 90, "magic": 0, "magic_defense": 68, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
+      "battle_stats": {"attack": 44, "defense": 12, "magic": 0, "magic_defense": 10, "attack_growth": 100},
       "engage_rows": [
         {"action": "STRIKE", "count": 2},
         {"action": "STRIKE", "count": 1},
@@ -78,7 +79,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_HERALD_OF_AGARES": "Gate of Agares",
-    "TXT_KEY_TECH_CARD_HERALD_OF_AGARES_HELP": "[ICON_BULLET]Allows the Herald of Agares (one per player, 300 [ICON_PRODUCTION] at Normal speed, in a city with the Ashen Veil): a tier 4 demon, HP 80, attack 120, defence 90.[NEWLINE][ICON_BULLET]Fear: in every battle it fights, enemy units not immune to fear roll against it before the battle, and those that fail sit out.",
+    "TXT_KEY_TECH_CARD_HERALD_OF_AGARES_HELP": "[ICON_BULLET]Allows the Herald of Agares (one per player, 300 [ICON_PRODUCTION] at Normal speed, in a city with the Ashen Veil): a tier 4 demon, 113 HP, 44 ATK, 12 DEF.[NEWLINE][ICON_BULLET]Fear: in every battle it fights, enemy units not immune to fear roll against it before the battle, and those that fail sit out.",
     "TXT_KEY_TECH_CARD_HERALD_OF_AGARES_PEDIA": "When the Ashen Veil opens the gate, the Herald of the Pit steps through.",
     "TXT_KEY_UNIT_HERALD_OF_AGARES": "Herald of Agares",
     "TXT_KEY_UNIT_HERALD_OF_AGARES_PEDIA": "It speaks for Agares on the fields of the living. Soldiers who hear it drop their spears and run.",

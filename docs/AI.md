@@ -3494,7 +3494,7 @@ turn, to move casters and to promote them:
   its battle rule (`Outlook::archetype`: a judgement per rule, set so that the archetypes of a class
   stand about level against anyone, as the battle lab measured them), a Physician's 50. The unit's
   birthmark breaks ties only (a caster's sphere keeps its wider taste). A promotion's battle stat changes (docs/UNIT_STATS.md;
-  `units::stat_changes_value`) count as percentages of the unit's own stats, weighted by what the
+  `units::stat_changes_value`) count as the percentage they make of a usual hit dealt or taken (ATK less DEF), weighted by what the
   unit does with each: attack and defence as before (a defender the defence), magic for a unit
   that fights by it only (`units::fights_by_magic`: a caster whatever its job, a hero with more magic
   than attack; not a priest, whose heals do not use it), magic defence at a quarter (a third on the front line), HP by its percentage, accuracy and

@@ -26,10 +26,10 @@ use ffh_data::*;
 use super::arrange::Place;
 use super::engage::{damage_from_hp, Eng, Fought, Setup};
 use super::formation::{Bare, Fighter, IllusionSpell, Pair, Side, Spell, WonderOutcome};
-use super::stats::{magic_spell, HitCtx};
+use super::stats::{magic_spell, HitCtx, POINT_PER_FLAT};
 use crate::game::Game;
 use crate::ids::*;
-use crate::unit::apply_combat_modifier;
+use crate::unit::{CombatTerms, POINT_PER_PERCENT};
 
 impl Game {
     /// Unit `u`'s battle magic: its type's and its promotions' (`GameData::unit_battle_magic`).
@@ -92,18 +92,17 @@ impl Game {
         let sum = |f: &dyn Fn(&PromotionInfo) -> i32| held.iter().map(|&p| f(&d.promotions[p])).sum::<i32>();
         let stat = |s: StatType| (sum(&|i| i.stat_changes[s.idx()].flat), sum(&|i| i.stat_changes[s.idx()].percent));
         let typed = sum(&|i| i.damage_type_attack.iter().sum::<i32>());
-        // (Points, typed ones too, are x10 in a base x100: `engage_base_x100`.)
+        // (Points, typed ones too, are `POINT_PER_FLAT` in a base x100: `engage_base_x100`.)
         let pct = |with: i32, without: i32| (without.max(1) as i64 * 100 / with.max(1) as i64) as i32;
         let (fa, pa) = stat(StatType::Attack);
         let (fd, pd) = stat(StatType::Defense);
         let (fm, pm) = stat(StatType::MagicDefense);
         let a = self.engage_combat_terms(u, None, ctx, side, true, &mut crate::unit::TermLog::none());
         let dv = self.engage_combat_terms(u, None, ctx, side, false, &mut crate::unit::TermLog::none());
-        let a_bare = crate::unit::CombatTerms { base: a.base - (fa + typed) * 10, modifier: a.modifier - pa }.strength();
-        let dv_bare = crate::unit::CombatTerms { base: dv.base - (fd + typed) * 10, modifier: dv.modifier - pd }.strength();
+        let a_bare = CombatTerms { base: a.base - (fa + typed) * POINT_PER_FLAT, modifier: a.modifier - pa, ..a }.strength();
+        let dv_bare = CombatTerms { base: dv.base - (fd + typed) * POINT_PER_FLAT, modifier: dv.modifier - pd, ..dv }.strength();
         let md_with = self.engage_magic_x100(u, false);
-        let md_base = d.units[unit.unit_type].stats.map_or(0, |sheet| sheet[StatType::MagicDefense.idx()]) + unit.stat_flat[StatType::MagicDefense.idx()] - fm;
-        let md_bare = 1.max(apply_combat_modifier(md_base * 10, unit.stat_pct[StatType::MagicDefense.idx()] - pm + self.unit_guard_growth(u)));
+        let md_bare = md_with - fm * POINT_PER_FLAT - pm * POINT_PER_PERCENT;
         Some(Bare {
             a_pct: pct(a.strength(), a_bare),
             dv_pct: pct(dv.strength(), dv_bare),
@@ -334,7 +333,7 @@ mod tests {
         }
     }
 
-    /// Dispelled, a Blessed unit loses the 10 holy points Bless added to its attack and defence.
+    /// Dispelled, a Blessed unit loses the 10 holy points (2 ATK and 2 DEF) Bless added.
     #[test]
     fn a_dispelled_blessing_takes_its_own_points_only() {
         let (mut g, from, to, att, _) = world(&["UNIT_AXEMAN"], &["UNIT_WARRIOR"]);
@@ -342,10 +341,9 @@ mod tests {
         give(&mut g, axe, &["PROMOTION_BLESSED"]);
         let ctx = HitCtx::new(from, to);
         let bare = g.engage_bare(axe, Side::Attacker, &ctx).expect("Bless can be dispelled");
-        let sheet = g.d.units[g.units[axe].unit_type].stats.unwrap();
         for (s, got) in [(StatType::Attack, bare.a_pct), (StatType::Defense, bare.dv_pct)] {
-            let own = sheet[s.idx()] + g.units[axe].stat_flat[s.idx()];
-            let want = own * 100 / (own + 10);
+            let own = crate::engagement::stats::battle_base_x100(g.d, g.units[axe].unit_type, s, &g.units[axe].stat_flat);
+            let want = own * 100 / (own + 200);
             assert!((got - want).abs() <= 1, "{s:?}: {got}%, want {want}%");
         }
     }
@@ -372,12 +370,13 @@ mod tests {
     #[test]
     fn a_maddened_unit_keeps_its_terrain_specialty() {
         let params = crate::engagement::formation::params_from_defines(&ffh_data::global().defines);
-        for (specialty, percent) in [("PROMOTION_SPECIALTY_HILLS", 130), ("PROMOTION_SPECIALTY_VETERAN_HUNTER", 100)] {
+        for (specialty, more) in [("PROMOTION_SPECIALTY_HILLS", 600), ("PROMOTION_SPECIALTY_VETERAN_HUNTER", 0)] {
             let (mut g, from, to, att, def) = world(&["UNIT_AXEMAN", "UNIT_AXEMAN"], &["UNIT_WARRIOR"]);
             g.plot_set_plot_type(to, PlotType::PLOT_HILLS, false);
-            give(&mut g, att[0], &[specialty]);
             g.units[att[1]].level = g.units[att[0]].level + 1;
             let ctx = HitCtx::new(from, to);
+            let plain = g.engage_hit(att[0], att[1], Side::Attacker, &ctx).a;
+            give(&mut g, att[0], &[specialty]);
             let units = [att[0], att[1], def[0]];
             let sides = [Side::Attacker, Side::Attacker, Side::Defender];
             let mut fighters: Vec<Fighter> = (0..3).map(|i| g.engage_fighter(units[i], sides[i], (i as u8, 0), false, &ctx, &params)).collect();
@@ -389,7 +388,7 @@ mod tests {
                 }
             }
             g.engage_magic_setup(&units, &sides, &mut fighters, &mut pairs, &ctx);
-            assert_eq!(pairs[1].pct, g.engage_pair_pct(att[0], att[1]) * percent / 100, "{specialty}");
+            assert_eq!(pairs[1].a, plain + more, "{specialty}");
         }
     }
 
@@ -434,8 +433,8 @@ mod tests {
         let (mut g, _, _, att, def) = world(&["UNIT_AXEMAN"], &["UNIT_WARRIOR"]);
         let axe = att[0];
         give(&mut g, axe, &["PROMOTION_SPELLSWORD_FIREBOLT"]);
-        let sheet = g.d.units[g.units[axe].unit_type].stats.unwrap()[StatType::Attack.idx()];
-        assert_eq!(g.engage_magic_x100(axe, true), (apply_combat_modifier(sheet / 2 * 10, g.units[axe].stat_pct[StatType::Attack.idx()])).max(1));
+        let sheet = g.d.units[g.units[axe].unit_type].battle_stats[0];
+        assert_eq!(g.engage_magic_x100(axe, true), sheet * 50 + g.units[axe].stat_pct[StatType::Attack.idx()] * POINT_PER_PERCENT);
         let warrior = def[0];
         let fire = g.unit_get_damage_type_resist(warrior, DamageType::DAMAGE_FIRE);
         assert_eq!(g.engage_spell_pct(axe, Some(warrior)), (100 - fire).max(0));
@@ -581,8 +580,8 @@ mod tests {
         let params = crate::engagement::formation::params_from_defines(&g.d.defines);
         let d = g.d;
         let firebolt = d.t::<SpellType>("SPELL_FIREBOLT");
-        let sheet = d.units[g.units[bow].unit_type].stats.unwrap()[StatType::Attack.idx()] + g.units[bow].stat_flat[StatType::Attack.idx()];
-        let want = apply_combat_modifier(sheet * 10 * d.defines.engagement_innate_magic_percent / 100, g.units[bow].stat_pct[StatType::Attack.idx()]).max(1);
+        let sheet = d.units[g.units[bow].unit_type].battle_stats[0] * 100 + g.units[bow].stat_flat[StatType::Attack.idx()] * POINT_PER_FLAT + g.units[bow].stat_pct[StatType::Attack.idx()] * POINT_PER_PERCENT;
+        let want = sheet * d.defines.engagement_innate_magic_percent / 100;
         assert_eq!(d.defines.engagement_innate_magic_percent, 15);
         assert_eq!(g.engage_innate_magic_x100(bow), want);
         let f = g.engage_fighter(bow, Side::Attacker, (0, 2), false, &ctx, &params);

@@ -31,7 +31,8 @@
   "units": [
     {
       "type": "UNIT_WAR_DRUMMER",
-      "stats": {"hp": 40, "attack": 20, "defense": 25, "magic": 0, "magic_defense": 30, "accuracy": 90, "evasion": 10, "crit": 5, "speed": 4},
+      "stats": {"hp": 36, "attack": 20, "defense": 25, "magic": 0, "magic_defense": 30, "accuracy": 90, "evasion": 10, "crit": 5, "speed": 4},
+      "battle_stats": {"attack": 23, "defense": 8, "magic": 0, "magic_defense": 10, "attack_growth": 100},
       "engage_rows": [
         {"action": "STRIKE", "count": 1},
         {"action": "STRIKE", "count": 1},

@@ -453,7 +453,7 @@ pub struct LogPair {
     /// A of `h` against `t`, Dv of `t` against `h` (x100).
     pub a_x100: i32,
     pub dv_x100: i32,
-    /// Centi-HP: `ENGAGEMENT_BASE_DAMAGE x A / (A + Dv)`, before the hit's percentages.
+    /// Centi-HP: `A - Dv`, at least the least hit, before the hit's percentages.
     pub mean: i32,
     /// For `h`'s spells: its magic, `t`'s magic defence (x100), the percentage of the spell's
     /// damage `t` takes (its resistance to the spell's damage type) and the mean, centi-HP,

@@ -113,9 +113,9 @@ test("actions and reach in words", () => {
   const champ = field.fighters.find((f) => f.name === "Champion" && f.side === 0);
   assert.equal(L.actionText(champ, 0), "2 strikes");
   assert.equal(L.actionText(champ, 1), "1 strike");
-  // the charge's first-round damage is the ground's rule's, worded from its percent
-  assert.match(L.reachText("Charge", field.ground), /anywhere; double damage in the first round$/);
-  assert.match(L.reachText("Charge", { flanking: true, rules: [{ kind: "ChargeFirstRound", pct: 150, side: null, kinds: ["Charge"], first_round: true }] }), /anywhere; 150% damage in the first round$/);
+  // the charge's first-round damage is the ground's rule's, worded from its points
+  assert.match(L.reachText("Charge", field.ground), /anywhere; \+10 ATK in the first round$/);
+  assert.match(L.reachText("Charge", { flanking: true, rules: [{ kind: "ChargeFirstRound", attack: 10, side: null, kinds: ["Charge"], first_round: true }] }), /anywhere; \+10 ATK in the first round$/);
   assert.match(L.reachText("Charge", { flanking: true, rules: [] }), /anywhere$/);
   assert.match(L.reachText("Charge", { flanking: false }), /no flanking here/);
   assert.match(L.reachText("Shoot"), /back unit/);
@@ -128,12 +128,12 @@ test("actions and reach in words", () => {
   const elephant = field.fighters.find((f) => f.name === "War Elephant");
   const notes = L.specials(elephant, field.ground, field.params).join(" ");
   assert.match(notes, /Large/);
-  assert.match(notes, /Evasion 10: physical attacks on it hit 10 points less often/);
+  assert.match(notes, /Evasion 10: physical attacks on it hit 10 points less often, but never less than 25% of the time/);
   assert.match(notes, /Withdrawal 25%/);
-  assert.match(notes, /first-round charges deal double damage/);
-  assert.match(L.specials(elephant, { flanking: true, rules: [{ kind: "ChargeFirstRound", pct: 175, side: null, kinds: ["Charge"], first_round: true }] }, {}).join(" "), /Large: fills two cells.*first-round charges deal 175% damage/);
+  assert.match(notes, /first-round charges have \+10 ATK/);
+  assert.match(L.specials(elephant, { flanking: true, rules: [{ kind: "ChargeFirstRound", attack: 15, side: null, kinds: ["Charge"], first_round: true }] }, {}).join(" "), /Large: fills two cells.*first-round charges have \+15 ATK/);
   const bare = L.specials(elephant, { flanking: true, rules: [] }).join(" ");
-  assert.doesNotMatch(bare, /150%|double|first-round/, "no rule values without the params and the ground's rule");
+  assert.doesNotMatch(bare, /ATK|first-round/, "no rule values without the params and the ground's rule");
   assert.match(bare, /Large: fills two cells/);
   const catNotes = L.specials(cat, field.ground, field.params).join(" ");
   assert.match(catNotes, /Never takes a target below 25% of its HP/);
@@ -149,30 +149,30 @@ test("actions and reach in words", () => {
 
 test("the ground's rules in words, and what they do to a unit's hits", () => {
   const g = (k) => FIXTURES[k].preview.ground;
-  assert.deepEqual(L.groundRules(g("field"), null), ["Open ground: cavalry flanks, and its first-round charges deal double damage."]);
+  assert.deepEqual(L.groundRules(g("field"), null), ["Open ground: cavalry flanks, and its first-round charges have +10 ATK."]);
   assert.deepEqual(L.groundRules({ city: false, forest: false, hills: false, flanking: true, rules: [] }, null), ["Open ground: no damage changes; cavalry flanks."]);
   assert.deepEqual(L.groundRules(g("city"), FIXTURES.city.preview.plot), ["City: the attackers' arrows deal half damage; no flanking."]);
   assert.deepEqual(L.groundRules(g("forest"), FIXTURES.forest.preview.plot), ["Forest: arrows and stones deal half damage on both sides; no flanking."]);
-  assert.deepEqual(L.groundRules(g("hills"), null), ["Hills: the attackers deal 25% less damage; the defenders' arrows and stones deal 25% more; cavalry flanks, and its first-round charges deal double damage."]);
+  assert.deepEqual(L.groundRules(g("hills"), null), ["Hills: the attackers have −5 ATK; the defenders' arrows and stones have +5 ATK; cavalry flanks, and its first-round charges have +10 ATK."]);
   // the charge's rule: only where flanking works, and only in the first round
-  for (const k of ["field", "hills"]) assert.ok(g(k).rules.some((r) => r.kind === "ChargeFirstRound" && r.pct === 200), `${k}: the charge's rule`);
+  for (const k of ["field", "hills"]) assert.ok(g(k).rules.some((r) => r.kind === "ChargeFirstRound" && r.attack === 10), `${k}: the charge's rule`);
   for (const k of ["city", "forest", "raid"]) assert.ok(!g(k).rules.some((r) => r.kind === "ChargeFirstRound"), `${k}: no charge's rule`);
-  assert.equal(L.groundPct(g("field"), 0, "Charge"), 100);
-  assert.equal(L.groundPct(g("field"), 1, "Charge", { firstRound: true }), 200);
-  assert.equal(L.groundPct(g("field"), 0, "Strike", { firstRound: true }), 100);
-  assert.equal(L.groundPct(g("hills"), 0, "Charge", { firstRound: true }), 150);
+  assert.deepEqual(L.groundHit(g("field"), 0, "Charge"), { attack: 0, pct: 100 });
+  assert.deepEqual(L.groundHit(g("field"), 1, "Charge", { firstRound: true }), { attack: 10, pct: 100 });
+  assert.deepEqual(L.groundHit(g("field"), 0, "Strike", { firstRound: true }), { attack: 0, pct: 100 });
+  assert.deepEqual(L.groundHit(g("hills"), 0, "Charge", { firstRound: true }), { attack: 5, pct: 100 });
   const rider = { side: 0, actions: [{ kind: "Charge", n: 2 }, { kind: "Strike", n: 1 }, { kind: "Strike", n: 1 }] };
   assert.equal(L.groundNote(rider, g("field")), "");
-  assert.equal(L.groundNote(rider, g("hills")), "Here its charges deal 75% (150% in the first round), strikes deal 75% of normal damage.");
-  assert.equal(L.groundPct(g("city"), 0, "Shoot"), 50);
-  assert.equal(L.groundPct(g("city"), 1, "Shoot"), 100);
-  assert.equal(L.groundPct(g("forest"), 1, "Bombard"), 50);
-  assert.equal(L.groundPct(g("hills"), 0, "Strike"), 75);
-  assert.equal(L.groundPct(g("hills"), 0, "Shoot"), 75);
-  assert.equal(L.groundPct(g("hills"), 1, "Shoot"), 125);
-  assert.equal(L.groundPct(g("hills"), 1, "Strike"), 100);
+  assert.equal(L.groundNote(rider, g("hills")), "Here its charges have −5 ATK (+5 ATK in the first round), strikes have −5 ATK.");
+  assert.deepEqual(L.groundHit(g("city"), 0, "Shoot"), { attack: 0, pct: 50 });
+  assert.deepEqual(L.groundHit(g("city"), 1, "Shoot"), { attack: 0, pct: 100 });
+  assert.deepEqual(L.groundHit(g("forest"), 1, "Bombard"), { attack: 0, pct: 50 });
+  assert.deepEqual(L.groundHit(g("hills"), 0, "Strike"), { attack: -5, pct: 100 });
+  assert.deepEqual(L.groundHit(g("hills"), 0, "Shoot"), { attack: -5, pct: 100 });
+  assert.deepEqual(L.groundHit(g("hills"), 1, "Shoot"), { attack: 5, pct: 100 });
+  assert.deepEqual(L.groundHit(g("hills"), 1, "Strike"), { attack: 0, pct: 100 });
   const archer = FIXTURES.hills.preview.fighters.find((f) => f.side === 1 && f.name === "Archer");
-  assert.equal(L.groundNote(archer, g("hills")), "Here its shots deal 125% of normal damage.");
+  assert.equal(L.groundNote(archer, g("hills")), "Here its shots have +5 ATK.");
 });
 
 test("a one-round battle in words: passes for heads, its first round the whole battle", () => {
@@ -192,17 +192,17 @@ test("a one-round battle in words: passes for heads, its first round the whole b
   const heads = L.logLines(log).filter((l) => l.head).map((l) => l.text);
   assert.ok(heads.length > 1 && heads.every((t) => t === "Before the battle" || /^Pass \d+$/.test(t)), heads.join(", "));
   // the charge's bonus, the Trench, the old Wading: no "first round", "round 1"
-  assert.match(L.reachText("Charge", field.ground, one), /anywhere; double damage$/);
-  assert.match(L.reachText("Charge", field.ground, { rounds: 2 }), /anywhere; double damage in the first round$/);
+  assert.match(L.reachText("Charge", field.ground, one), /anywhere; \+10 ATK$/);
+  assert.match(L.reachText("Charge", field.ground, { rounds: 2 }), /anywhere; \+10 ATK in the first round$/);
   const elephant = field.fighters.find((f) => f.name === "War Elephant");
   const notes = L.specials(elephant, field.ground, one).join(" ");
-  assert.match(notes, /, and its charges deal double damage\./);
+  assert.match(notes, /, and its charges have \+10 ATK\./);
   assert.doesNotMatch(notes, /first-round/);
-  assert.deepEqual(L.groundRules(FIXTURES.field.preview.ground, null, one), ["Open ground: cavalry flanks, and its charges deal double damage."]);
-  assert.deepEqual(L.groundRules(FIXTURES.hills.preview.ground, null, one), ["Hills: the attackers deal 25% less damage; the defenders' arrows and stones deal 25% more; cavalry flanks, and its charges deal double damage."]);
+  assert.deepEqual(L.groundRules(FIXTURES.field.preview.ground, null, one), ["Open ground: cavalry flanks, and its charges have +10 ATK."]);
+  assert.deepEqual(L.groundRules(FIXTURES.hills.preview.ground, null, one), ["Hills: the attackers have −5 ATK; the defenders' arrows and stones have +5 ATK; cavalry flanks, and its charges have +10 ATK."]);
   // a unit's hits: every hit of the battle is of the first round
   const rider = { side: 0, actions: [{ kind: "Charge", n: 2 }, { kind: "Strike", n: 1 }, { kind: "Strike", n: 1 }] };
-  assert.equal(L.groundNote(rider, FIXTURES.hills.preview.ground, one), "Here its charges deal 150%, strikes deal 75% of normal damage.");
+  assert.equal(L.groundNote(rider, FIXTURES.hills.preview.ground, one), "Here its charges have +5 ATK, strikes have −5 ATK.");
   // a card's Moat
   const held = { ...field, params: one, events: [{ round: 1, pass: 1, actor: elephant.b, kind: "Strike", target: null, hits: [], note: "Held" }] };
   const text = (l) => l.parts.map((p) => p.text).join("");
@@ -219,13 +219,13 @@ test("Wading in words: a speed for the whole battle, or (a saved report's) first
   assert.equal(L.groundRules(ground([rule("Wading", null, 0, null, false, "not_river", { speed: -4 })]), null, { rounds: 1 }).at(-1), "Wading: the attackers' units without river crossing act at −4 speed.");
   assert.deepEqual(L.groundTags(now, null, { rounds: 1 }).at(-1), { label: "Wading", text: want });
   // a speed changes no hit's damage
-  for (const firstRound of [false, true]) assert.equal(L.groundPct(now, 0, "Strike", { firstRound }), 100);
+  for (const firstRound of [false, true]) assert.equal(L.groundHit(now, 0, "Strike", { firstRound }).pct, 100);
   assert.equal(L.groundNote({ side: 0, actions: [{ kind: "Strike", n: 1 }, { kind: "None", n: 0 }, { kind: "None", n: 0 }] }, now, { rounds: 1 }), "");
   // the old shape
   const old = ground([rule("Wading", 50, 0, null, true, "not_river")]);
   assert.equal(L.groundRules(old, null).at(-1), "Wading: the attackers' units without river crossing deal 50% in round 1.");
   assert.equal(L.groundRules(old, null, { rounds: 1 }).at(-1), "Wading: the attackers' units without river crossing deal 50%.");
-  assert.equal(L.groundPct(old, 0, "Strike", { firstRound: true }), 50);
+  assert.equal(L.groundHit(old, 0, "Strike", { firstRound: true }).pct, 50);
 });
 
 test("slots: the sum in words and the cap", () => {

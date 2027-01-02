@@ -193,7 +193,7 @@ fn report(g: &Game, c: CityId, logged: bool) -> BattleReport {
         slots: [0, 1].map(|_| SideSlots { base: 8, changes: vec![SlotChange { src: SlotSource::Hills, delta: -2 }], total: 6, river_only: 0 }),
         lanes: [3, 3],
         ground: Ground { city: false, forest: false, hills: true, open: false, marsh: false, crossing: false, trench_pct: 0 },
-        rules: vec![GroundRule::HillsAttacker { pct: 75 }, GroundRule::HillsDefenderRanged { pct: 125 }, GroundRule::Charge { pct: 200 }],
+        rules: vec![GroundRule::HillsAttacker { attack: -5 }, GroundRule::HillsDefenderRanged { attack: 5 }, GroundRule::Charge { attack: 10 }],
         ordered: [false, false],
         fighters: vec![fighter(Side::Attacker, UnitId(1000), LogFate::Standing), fighter(Side::Defender, UnitId(1001), LogFate::Fell { by: 0, round: 2 })],
         pairs: vec![LogPair { h: 0, t: 1, a_x100: 300, dv_x100: 375, mean: 1777, ma_x100: 300, md_x100: 375, spell_pct: 100, magic_mean: 1777, a_extra: vec![], dv_extra: vec![] }],

@@ -83,10 +83,11 @@ fn plot_idx_json(g: &Game, p: PlotIdx) -> Json {
 /// (no flanking: `flanking` false) or that changes nothing (a charge's first round at 100%).
 fn rule_json(r: &GroundRule) -> Option<Json> {
     let reach = r.reach();
-    let j = |kind: &str, pct: Option<i32>| {
+    let j = |kind: &str, pct: Option<i32>, attack: Option<i32>| {
         Some(crate::jobj! {
             "kind" => kind,
             "pct" => pct,
+            "attack" => attack,
             "side" => reach.side.map(side_ix),
             "kinds" => reach.kinds.map(|ks| Json::Arr(ks.iter().map(|&k| Json::from(kind_name(k))).collect())),
             "first_round" => reach.first_round,
@@ -98,17 +99,17 @@ fn rule_json(r: &GroundRule) -> Option<Json> {
         })
     };
     match *r {
-        GroundRule::CityShots { pct } => j("CityShots", Some(pct)),
-        GroundRule::ForestRanged { pct } => j("ForestRanged", Some(pct)),
-        GroundRule::HillsAttacker { pct } => j("HillsAttacker", Some(pct)),
-        GroundRule::HillsDefenderRanged { pct } => j("HillsDefenderRanged", Some(pct)),
-        GroundRule::Charge { pct } if pct != 100 => j("ChargeFirstRound", Some(pct)),
-        GroundRule::ForestStab { pct } => j("ForestStab", Some(pct)),
-        GroundRule::LargeDealt { pct } => j("LargeDealt", Some(pct)),
-        // Wading slows, it changes no hit: its speed (negative), no percentage.
-        GroundRule::Wading { speed } => j("Wading", None).map(|o| o.with("speed", -speed)),
-        GroundRule::Trench { pct } => j("Trench", Some(pct)),
-        GroundRule::Uphill { pct } if pct != 100 => j("Uphill", Some(pct)),
+        GroundRule::CityShots { pct } => j("CityShots", Some(pct), None),
+        GroundRule::ForestRanged { pct } => j("ForestRanged", Some(pct), None),
+        GroundRule::HillsAttacker { attack } => j("HillsAttacker", None, Some(attack)),
+        GroundRule::HillsDefenderRanged { attack } => j("HillsDefenderRanged", None, Some(attack)),
+        GroundRule::Charge { attack } if attack != 0 => j("ChargeFirstRound", None, Some(attack)),
+        GroundRule::ForestStab { attack } => j("ForestStab", None, Some(attack)),
+        GroundRule::LargeDealt { attack } => j("LargeDealt", None, Some(attack)),
+        // Wading slows, it changes no hit: its speed (negative).
+        GroundRule::Wading { speed } => j("Wading", None, None).map(|o| o.with("speed", -speed)),
+        GroundRule::Trench { pct } => j("Trench", Some(pct), None),
+        GroundRule::Uphill { attack } if attack != 0 => j("Uphill", None, Some(attack)),
         GroundRule::Charge { .. } | GroundRule::Uphill { .. } | GroundRule::NoFlanking => None,
     }
 }
@@ -168,7 +169,7 @@ pub(crate) fn actions_json(rows: &[RowActions; ROWS]) -> Json {
 // ---------------------------------------------------------------------------------------------
 // Parts: terms, stats, slots
 
-/// A term of A or Dv: `{src, pct}` and the source's payload (`promotion`, `terrain`, ...).
+/// A term of A or Dv: `{src, pct}` (10% is 1 point) and the source's payload (`promotion`, `terrain`, ...).
 pub fn term_json(t: &Term) -> Json {
     let j = |src: &str| crate::jobj! { "src" => src, "pct" => t.pct };
     match &t.src {

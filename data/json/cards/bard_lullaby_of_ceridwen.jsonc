@@ -32,8 +32,9 @@
   "units": [
     {
       "type": "UNIT_LUTIST",
+      "battle_stats": {"attack": 23, "defense": 5, "magic": 28, "magic_defense": 13, "attack_growth": 100},
       "stats": {
-        "hp": 30,
+        "hp": 26,
         "attack": 20,
         "defense": 15,
         "magic": 30,

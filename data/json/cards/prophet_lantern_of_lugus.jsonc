@@ -32,7 +32,8 @@
   "units": [
     {
       "type": "UNIT_DAWNBRINGER",
-      "stats": {"hp": 40, "attack": 50, "defense": 30, "magic": 0, "magic_defense": 40, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+      "stats": {"hp": 60, "attack": 50, "defense": 30, "magic": 0, "magic_defense": 40, "accuracy": 95, "evasion": 5, "crit": 10, "speed": 6},
+      "battle_stats": {"attack": 27, "defense": 6, "magic": 0, "magic_defense": 10, "attack_growth": 100},
       "engage_rows": [
         {"action": "SHOOT", "count": 1},
         {"action": "SHOOT", "count": 2},

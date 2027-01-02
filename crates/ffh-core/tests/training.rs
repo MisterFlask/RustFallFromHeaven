@@ -459,7 +459,7 @@ fn a_veteran_witch_hunter_still_beats_a_novice_duelist_in_a_melee_duel() {
     g.unit_set_level(veteran, 10);
     let experienced = chance(g);
     assert!(
-        peer < 500 && experienced >= 800,
+        peer < 500 && experienced >= 700,
         "Witch Hunter win rate per mille at Lv. 2/10: {peer}/{experienced}"
     );
 }
@@ -470,12 +470,12 @@ fn specialties_apply_only_in_the_named_matchup() {
     let u = w.unit("UNIT_WARRIOR", 10, 6);
     let t = w.unit("UNIT_WARRIOR", 11, 6);
     let ctx = HitCtx::new(w.g.unit_plot(u), w.g.unit_plot(t));
-    let dmg = |g: &Game| g.engage_hit(u, t, Side::Attacker, &ctx).pct;
+    let dmg = |g: &Game| g.engage_hit(u, t, Side::Attacker, &ctx).a;
     let base = dmg(&w.g);
     w.g.unit_set_has_promotion(u, w.g.d.t::<PromotionType>("PROMOTION_SPECIALTY_VETERAN_HUNTER"), true);
     assert_eq!(dmg(&w.g), base);
     w.g.unit_set_level(t, 2);
-    assert_eq!(dmg(&w.g), base * 130 / 100);
+    assert_eq!(dmg(&w.g), base + 600);
     w.g.unit_set_level(u, 3);
     assert_eq!(dmg(&w.g), base);
 }

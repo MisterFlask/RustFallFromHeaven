@@ -112,6 +112,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **A hit deals ATK - DEF** (2027-01-02, the owner's decision; save format 134; docs/SUBTRACTIVE_COMBAT.md).
+  A hit in a land battle dealt `40 x ATK / (ATK + DEF)`; it deals ATK less DEF now, at least 5, and a spell MAG
+  less MDEF. Every land unit has a battle sheet of its own (`battle_stats`), bonuses add points in place of
+  multiplying (10% is 1 point, a matchup's 30% is 6 ATK, a charge is +10), and armor is part of DEF. Levels
+  give ATK and HP, and an archetype's DEF comes once. A Duelist has 20 more evasion against melee (12 before),
+  archers have a melee unit's HP, city guards grow in HP only, and no attack misses more than 75% of the time
+  (95% before). Ships' duels are unchanged.
 - **Dominions and Tributaries** (2027-01-02, the owner's design; docs/VASSALS.md section 1, save format
   133). FFH2's vassals all keep their own technologies. Now a vassal its master founded (of its own
   cities, of a captured city, or by a card) is a Dominion: it has one tech tree with its master, its
@@ -909,7 +916,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     happiness or the barbarians' density;
   - the no-defender anger (`city_no_military_percent_anger`) ends with a living guard **(default)**;
   - guards fight last: a squad made only of guards defends only when no other squad on the plot
-    can fight; their HP, defence and magic defence grow with the city's defence;
+    can fight; their HP grows with the city's defence;
   - bombard: each guard takes the bombard rate, less the walls' bombard defence and
     `guard_ranged_resist`, with no floor, so a bombard can kill a guard (soldiers as before, never
     below 50%);
@@ -1437,7 +1444,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     every city. Adepts still cost half, other units 25% more.
   - *Republic*, for peace: +10% commerce while at peace (`peace_commerce_modifier`). A raid war is not a war here
     (`Game::team_at_peace`).
-- **Five Cultural Values with a use each** (2027-01-02, the owner's design; save format 134). In eight whole games
+- **Five Cultural Values with a use each** (2027-01-02, the owner's design; save format 135). In eight whole games
   before, Social Order was never run and Pacifism 5% of the time. Nationhood, Religion, Crusade, and Sacrifice the
   Weak are unchanged.
   - *Liberty*, for culture: each city's free specialist is a Bard (`free_specialists`), not one of any type. It still

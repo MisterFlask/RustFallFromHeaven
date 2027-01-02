@@ -18,7 +18,7 @@
 use crate::enums::*;
 use crate::idx::IdxVec;
 use crate::infos::{
-    read_battle_charm, read_battle_illusions, read_battle_kit, read_battle_magic, BattleIllusions, BattleKit, BattleMagic, read_engage_patterns, read_engage_row_order, read_engage_rows, read_pass_percent, read_stat_changes, read_stats, AttackPattern, BattleCharm,
+    read_battle_charm, read_battle_illusions, read_battle_kit, read_battle_magic, BattleIllusions, BattleKit, BattleMagic, read_engage_patterns, read_engage_row_order, read_engage_rows, read_pass_percent, read_stat_changes, read_battle_stats, read_stats, AttackPattern, BattleCharm,
     ActionKind, InfoBase, RowActions, StatChange,
     StatSheet, StatType, ROWS,
 };
@@ -223,7 +223,6 @@ pub struct PromotionInfo {
     /// kill the ally behind it (docs/ENGAGEMENTS.md, "Bodyguard").
     pub damage_vs: IdxVec<UnitCombatType, i32>,
     pub resist_vs: IdxVec<UnitCombatType, i32>,
-    pub armor: i32,
     pub armor_piercing: bool,
     pub pursuit: bool,
     pub bodyguard: bool,
@@ -415,7 +414,6 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         anti_flank: rd.bool("anti_flank"),
         damage_vs: rd.pairs_int::<UnitCombatType>("damage_vs", 0),
         resist_vs: rd.pairs_int::<UnitCombatType>("resist_vs", 0),
-        armor: rd.int("armor"),
         armor_piercing: rd.bool("armor_piercing"),
         pursuit: rd.bool("pursuit"),
         bodyguard: rd.bool("bodyguard"),
@@ -852,6 +850,8 @@ pub struct UnitInfo {
     /// Its battle numbers (`stats`; docs/UNIT_STATS.md); `None` for a type that never fights a land
     /// battle (ships, air units).
     pub stats: Option<StatSheet>,
+    /// Attack, defence, magic and magic defence per hit, in HP (`battle_stats`).
+    pub battle_stats: [i32; 5],
     /// `bLarge`: a large unit in a formation battle (giants, elephants, dragons, golems,
     /// treants, ...): it fills two cells side by side in one row and two slots, and has
     /// its own HP (its stat sheet).
@@ -877,11 +877,9 @@ pub struct UnitInfo {
     /// `no_upkeep`: it costs its owner nothing and is no soldier to the upkeep curve
     /// (docs/MUSTER.md, section 4).
     pub no_upkeep: bool,
-    /// `armor`: HP taken off each physical hit on it (at least 1 HP gets through).
-    pub armor: i32,
     /// `death_burst`: fire damage (HP) to every enemy in the front row when it falls in battle.
     pub death_burst: i32,
-    /// `armor_piercing`: its hits ignore armor.
+    /// `armor_piercing`: its hits ignore half of the target's defence, and a Bulwark's cover.
     pub armor_piercing: bool,
     /// `pursuit`: a hit of it cannot be withdrawn from.
     pub pursuit: bool,
@@ -1153,6 +1151,7 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         // ---- This game's own: engagement combat ----
         large: rd.bool("large"),
         stats: read_stats(rd, &rd.string("type")),
+        battle_stats: read_battle_stats(rd),
         engage_rows: read_engage_rows(rd, &rd.string("type")),
         engage_row_order: read_engage_row_order(rd, &rd.string("type")),
         engage_patterns: read_engage_patterns(rd, &rd.string("type")),
@@ -1163,7 +1162,6 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         death_burst: rd.int("death_burst"),
         gate_charge: rd.int("gate_charge"),
         no_upkeep: rd.bool("no_upkeep"),
-        armor: rd.int("armor"),
         armor_piercing: rd.bool("armor_piercing"),
         pursuit: rd.bool("pursuit"),
         heal_percent: rd.has("heal_percent").then(|| rd.int("heal_percent")),

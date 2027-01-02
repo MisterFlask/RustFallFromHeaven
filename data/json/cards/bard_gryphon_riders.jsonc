@@ -1,6 +1,6 @@
 // Gryphon Riders (docs/DECKS.md, section 12, batch 1, card 3; DECKS_ROUND8.md C.4: Wings of Faith cut
-// for it): national unit, 4, trained in a city with a Stable. Tier 3 mounted flanker: HP 50,
-// attack 65, defence 45, magic defence 34, accuracy 90, evasion 15, crit 10, speed 7; 3 moves.
+// for it): national unit, 4, trained in a city with a Stable. Tier 3 mounted flanker: HP 58,
+// ATK 35, DEF 8, MDEF 6, accuracy 90, evasion 15, crit 10, speed 7; 3 moves.
 // Flies (the Flying promotion: peaks and water at 1 move a plot, terrain costs ignored); it cannot
 // end a turn over water (`no_rest_on_water`). In battle its charge reaches any enemy unit, the rear
 // row included, in every round and on any ground (`charge_anywhere`).
@@ -33,7 +33,8 @@
   "units": [
     {
       "type": "UNIT_GRYPHON_RIDER",
-      "stats": {"hp": 50, "attack": 65, "defense": 45, "magic": 0, "magic_defense": 34, "accuracy": 90, "evasion": 15, "crit": 10, "speed": 7},
+      "stats": {"hp": 58, "attack": 65, "defense": 45, "magic": 0, "magic_defense": 34, "accuracy": 90, "evasion": 15, "crit": 10, "speed": 7},
+      "battle_stats": {"attack": 35, "defense": 8, "magic": 0, "magic_defense": 6, "attack_growth": 100},
       "engage_rows": [
         {"action": "CHARGE", "count": 2},
         {"action": "STRIKE", "count": 1},
@@ -75,7 +76,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_GRYPHON_RIDERS": "Gryphon Eyrie",
-    "TXT_KEY_TECH_CARD_GRYPHON_RIDERS_HELP": "[ICON_BULLET]Can train the Gryphon Riders (national unit, 4) in a city with a Stable: tier 3, mounted, HP 50, attack 65, defence 45, speed 7, 3 moves.[NEWLINE][ICON_BULLET]Flies: crosses peaks and water at 1 move a plot, terrain costs ignored. It cannot end a turn over water.[NEWLINE][ICON_BULLET]In battle its Charge works on any ground as it does on open ground: it reaches any enemy, the rear row included.",
+    "TXT_KEY_TECH_CARD_GRYPHON_RIDERS_HELP": "[ICON_BULLET]Can train the Gryphon Riders (national unit, 4) in a city with a Stable: tier 3, mounted, 58 HP, 35 ATK, 8 DEF, 7 speed, 3 moves.[NEWLINE][ICON_BULLET]Flies: crosses peaks and water at 1 move a plot, terrain costs ignored. It cannot end a turn over water.[NEWLINE][ICON_BULLET]In battle its Charge works on any ground as it does on open ground: it reaches any enemy, the rear row included.",
     "TXT_KEY_TECH_CARD_GRYPHON_RIDERS_PEDIA": "Riders climb to the eyrie for a chick and raise it on horse meat. The first flight down the mountain is their last test.",
     "TXT_KEY_UNIT_GRYPHON_RIDER": "Gryphon Riders",
     "TXT_KEY_UNIT_GRYPHON_RIDER_PEDIA": "They come over the walls and the trees, and find the archers and the mages first.",

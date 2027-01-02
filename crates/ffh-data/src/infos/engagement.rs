@@ -81,6 +81,12 @@ impl StatType {
     }
 
     /// Its short name (HP, ATK, DEF, MAG, MDEF, ACC, EVA, CRIT, SPD).
+    /// Attack, defence, magic and magic defence: in a battle a promotion's change of one is points
+    /// (docs/UNIT_STATS.md).
+    pub fn is_battle_points(self) -> bool {
+        matches!(self, StatType::Attack | StatType::Defense | StatType::Magic | StatType::MagicDefense)
+    }
+
     pub fn abbr(self) -> &'static str {
         match self {
             StatType::Hp => "HP",
@@ -143,6 +149,14 @@ pub fn read_stats(rd: &Rd, unit_type: &str) -> Option<StatSheet> {
         };
     }
     Some(out)
+}
+
+/// A unit type's `battle_stats` (ATK - DEF combat, docs/SUBTRACTIVE_COMBAT.md): its attack, defence,
+/// magic and magic defence in HP. The `stats` values of the same names are its rating outside
+/// battles. Last, the percent of its career's attack growth it takes: a one-blow unit gains more
+/// a level than a three-blow one.
+pub fn read_battle_stats(rd: &Rd) -> [i32; 5] {
+    rd.child("battle_stats").map_or([0; 5], |b| ["attack", "defense", "magic", "magic_defense", "attack_growth"].map(|k| b.int(k)))
 }
 
 /// A promotion's `stat_changes`: an object from stat keys to `{flat, percent}`.

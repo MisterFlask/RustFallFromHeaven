@@ -832,12 +832,14 @@ impl World {
     fn stat(&self, unit: &Entry, stat: &str) -> Vec<i64> {
         let row = self.row(unit);
         match stat {
-            "armor" | "tier" => vec![num(row, stat)],
+            "tier" => vec![num(row, stat)],
             "moves" => {
                 let own = num(row, "moves");
                 let more: i64 = keys(row, "free_promotions").iter().map(|p| num(self.promotion(p), "moves_change")).sum();
                 vec![own, own + more]
             }
+            // (A land unit's points in battle.)
+            "attack" | "defense" | "magic" if row.get("battle_stats").is_some() => vec![row.get("battle_stats").map_or(0, |s| num(s, stat))],
             _ => vec![row.get("stats").map_or(0, |s| num(s, stat))],
         }
     }
@@ -1412,10 +1414,20 @@ impl<'a> Sentence<'a> {
         if digits.is_none() {
             return;
         }
+        // "110 HP, 50 ATK, 12 DEF" (not "4 soldiers of 30 HP each", nor a unit healed to 1 HP).
+        // (The 5 of "+2.5 ATK" is no number of its own.)
+        let after = match next {
+            _ if one == "." || number(one).is_some() => None,
+            "hp" if m > 10 && self.at(i + 2) != "each" => Some("hp"),
+            "atk" => Some("attack"),
+            "def" => Some("defense"),
+            "mag" if one != "every" && one != "per" => Some("magic"),
+            _ => None,
+        };
         let stat = match one {
+            _ if after.is_some() => after,
             "hp" | "attack" | "magic" | "speed" if next != "damage" => Some(one),
             "defence" | "defense" => Some("defense"),
-            "armor" | "armour" => Some("armor"),
             "tier" => Some("tier"),
             _ if next == "move" && !["at", "have", "by", "cost"].contains(&one) && self.at(i + 2) != "les" => Some("moves"),
             _ => None,

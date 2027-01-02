@@ -274,14 +274,14 @@ fn the_staged_engagement_is_fought_through_engage_and_its_log_has_the_screens_fi
         let label = side.get("label").and_then(Json::as_str).unwrap();
         assert!(!label.contains("TXT_KEY"), "{label}");
     }
-    // The A and Dv parts: the strength before the role's percent, the role's, the total.
+    // The A and Dv parts: the sheet's, a point for each 10% of the terms, the total.
     for f in &fighters {
         for k in ["a", "dv", "mag", "mdef"] {
             let s = f.get(k).unwrap();
             let (base, total) = (int(s, "base_x100"), int(s, "total_x100"));
             let terms: i64 = arr(s, "terms").iter().map(|t| int(t, "pct")).sum();
-            let want = if terms >= 0 { base * (100 + terms) / 100 } else { base * 100 / (100 - terms) }.max(1);
-            assert!((want - total).abs() <= 2, "{k} of {f:?}: {base} x (100 + {terms})% is not {total}");
+            let want = (base + terms * 10).max(1);
+            assert!((want - total).abs() <= 2, "{k} of {f:?}: {base} and {terms}% in points is not {total}");
         }
     }
     let n = fighters.len() as i64;
@@ -602,11 +602,12 @@ fn republican_drill_is_visible_in_the_plan_and_the_replay() {
     let supported = fusilier(q(&s, &plan));
     assert_eq!(int(&supported, "accuracy"), aim + 25);
     assert_eq!(int(&supported, "speed"), speed + 1);
-    assert_eq!(int(&supported, "md_x100"), defense + 150);
+    assert_eq!(int(&supported, "md_x100"), defense + 300);
     assert!(arr(&supported, "calc")[0].as_str().unwrap().contains("same lane"));
 
     cmd(&mut s, &format!(r#"{{"c":"engage","army":{army},"to":{to}}}"#)).unwrap();
-    let played = fusilier(q(&s, r#"{"q":"battle_log","report":0}"#));
+    let report = s.g.battle_reports.last().expect("a report").id;
+    let played = fusilier(q(&s, &format!(r#"{{"q":"battle_log","report":{report}}}"#)));
     assert_eq!(int(&played, "speed"), int(&supported, "speed"));
     for key in ["accuracy", "md_x100", "calc"] {
         assert_eq!(supported.get(key), played.get(key), "{key}");

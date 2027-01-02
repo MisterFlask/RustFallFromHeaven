@@ -288,7 +288,7 @@ fn the_hill_clans_wake_on_hills_near_the_capital_and_their_hills_give_production
     assert_eq!(w.units_of(np, "UNIT_CLAN_GIANT").len(), 4);
     let thrumm = w.hero(np, "UNIT_THRUMM");
     assert!(d.units[w.g.units[thrumm].unit_type].large);
-    assert_eq!((w.stat(thrumm, StatType::Hp), w.stat(thrumm, StatType::Attack), w.stat(thrumm, StatType::Defense)), (100, 100, 100));
+    assert_eq!((w.stat(thrumm, StatType::Hp), w.stat(thrumm, StatType::Attack), w.stat(thrumm, StatType::Defense)), (138, 100, 100));
     assert!(w.vassal(np, w.p0), "the caster's vassal");
     // +1 production on its hills.
     assert_eq!(w.g.map.plots[hill].owner, Some(np));
@@ -661,7 +661,7 @@ fn the_brood_hatches_beside_its_site() {
     }
     let queen = w.hero(np, "UNIT_SPIDER_QUEEN");
     assert!(d.units[w.g.units[queen].unit_type].large);
-    assert_eq!((w.stat(queen, StatType::Hp), w.stat(queen, StatType::Attack)), (80, 90));
+    assert_eq!((w.stat(queen, StatType::Hp), w.stat(queen, StatType::Attack)), (94, 90));
     assert!(w.g.units[queen].damage_type_attack[DamageType::DAMAGE_POISON] > 0, "poisoned hits");
     // The Brood trains Giant Spiders at 60 hammers; nobody else trains them.
     let spider = d.t::<UnitType>("UNIT_BROOD_SPIDER");

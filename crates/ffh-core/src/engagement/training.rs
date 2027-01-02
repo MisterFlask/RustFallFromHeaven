@@ -19,7 +19,7 @@ impl Game {
                 .is_some_and(|p| matches!(d.promotions[p].training, Some(Training::Sphere(..)))),
             mutation: career.mutation,
             commander: caster.map(|id| id.0),
-            magic: self.unit_stat(u, StatType::Magic),
+            magic: self.engage_magic_x100(u, true) / 100,
             poison_resist: resist("DAMAGE_POISON"),
             venomous: unit.damage_type_attack[DamageType::DAMAGE_POISON] > 0,
             poisoned: opt_from_i32::<PromotionType>(d.defines.poisoned_promotion).is_some_and(|p| unit.has_promotion[p]),

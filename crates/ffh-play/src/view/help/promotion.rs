@@ -4,6 +4,7 @@
 //! `CvPediaPromotion.placePrereqs` and `placeUnitGroups`; the rules: C++
 //! `CvUnit::canAcquirePromotion`).
 
+use ffh_core::engagement::stats::{change_x100, points_change, MATCHUP_PER_PERCENT, POINT_PER_FLAT};
 use ffh_data::*;
 
 use super::{finish, pattern_mark, req, txt, Arg, NEWLINE};
@@ -13,6 +14,18 @@ use crate::names::{self, and_list, display, or_list};
 fn line(b: &mut String, d: &GameData, key: &str, args: &[Arg]) {
     b.push_str(NEWLINE);
     b.push_str(&txt(d, key, args));
+}
+
+/// A line of a percentage of attack, defence or both: in points for a unit of land battles
+/// (docs/UNIT_STATS.md: 10% is 1 point), in percent for a ship or an aircraft.
+pub(super) fn strength_line(b: &mut String, d: &GameData, key: &str, percent: i32, args: &[Arg], land: bool) {
+    b.push_str(NEWLINE);
+    let text = txt(d, key, args);
+    if land {
+        b.push_str(&text.replacen(&format!("{percent:+}%"), &points_change(percent * 10), 1));
+    } else {
+        b.push_str(&text);
+    }
 }
 
 /// A stat's name in the help (docs/UNIT_STATS.md).
@@ -131,12 +144,12 @@ pub(super) fn kit_lines(b: &mut String, k: &BattleKit) {
         say(format!("immune to {}", and_list(&immune)));
     }
     if *defender_defense != 0 {
-        say(format!("when its tile is attacked, the defender's units have {defender_defense:+}% defence"));
+        say(format!("when its tile is attacked, the defender's units have {} DEF", points_change(*defender_defense * 10)));
     }
 }
 
 /// The battle levers of a unit type or promotion (docs/UNIT_ROLES.md): damage against and
-/// resistance to unit combats, armor, armor piercing, pursuit; one line each.
+/// resistance to unit combats, piercing, pursuit; one line each.
 /// The unit combats of `per` with a value other than 0, grouped by value: each value with the names
 /// of its unit combats in the data's order, the groups in the order of their first unit combat.
 pub(super) fn by_percent(d: &GameData, per: &IdxVec<UnitCombatType, i32>) -> Vec<(i32, Vec<String>)> {
@@ -154,31 +167,36 @@ pub(super) fn by_percent(d: &GameData, per: &IdxVec<UnitCombatType, i32>) -> Vec
     out
 }
 
+/// The typed attack (`damage_type_attack`) the help names: in a land battle 5 of its points are 1.
+pub(super) fn typed_points(n: i32, land: bool) -> i32 {
+    if land { n * POINT_PER_FLAT / 100 } else { n }
+}
+
+/// A matchup's percent in points of attack: "+6".
+pub(super) fn matchup(percent: i32) -> String {
+    points_change(percent * MATCHUP_PER_PERCENT)
+}
+
 pub(super) fn lever_lines(
     b: &mut String,
     d: &GameData,
     damage_vs: &IdxVec<UnitCombatType, i32>,
     resist_vs: &IdxVec<UnitCombatType, i32>,
-    armor: i32,
     piercing: bool,
     pursuit: bool,
 ) {
     // One line per percentage, naming its unit combats (their names say "Units" themselves).
     for (v, names) in by_percent(d, damage_vs) {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: {v:+}% damage to {}", and_list(&names)));
+        b.push_str(&format!("[ICON_BULLET]In battle: {} ATK and MAG against {}", matchup(v), and_list(&names)));
     }
     for (v, names) in by_percent(d, resist_vs) {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: {:+}% damage from {}", -v, and_list(&names)));
-    }
-    if armor != 0 {
-        b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: armor {armor} (HP off each physical hit taken)"));
+        b.push_str(&format!("[ICON_BULLET]In battle: {} ATK and MAG for {} attacking it", matchup(-v), and_list(&names)));
     }
     if piercing {
         b.push_str(NEWLINE);
-        b.push_str("[ICON_BULLET]In battle: its hits ignore armor");
+        b.push_str("[ICON_BULLET]In battle: its hits ignore half of the target's DEF");
     }
     if pursuit {
         b.push_str(NEWLINE);
@@ -197,7 +215,7 @@ pub(super) fn ship_strength(points: i32) -> String {
     }
 }
 
-/// The battle stats a promotion changes, a line each: "+20% Attack", "+10 Defense", "-1 Speed". The
+/// The battle stats a promotion changes, a line each: "+2 Attack", "+20% HP", "-1 Speed". The
 /// duel of ships reads attack and defense only (docs/NAVAL.md): the other lines of a promotion ships
 /// may have (`naval`) say so, and one only the naval unit combat may have (`ships_only`) gives its
 /// points in strength, with the ratings of the naval types that have a stat sheet and no strength
@@ -211,7 +229,7 @@ fn stat_lines(b: &mut String, d: &GameData, changes: &[StatChange; StatType::NUM
         let rated: Vec<String> =
             d.units.keys().filter(|&u| d.units[u].unit_combat_type == combat && d.units[u].stats.is_some()).map(|u| display(d, u).into_owned()).collect();
         if !rated.is_empty() {
-            b.push_str(&format!(" ({}: {attack:+} Attack and Defense)", and_list(&rated)));
+            b.push_str(&format!(" ({}: {} Attack and Defense)", and_list(&rated), points_change(attack * POINT_PER_FLAT)));
         }
     }
     for s in StatType::ALL {
@@ -229,6 +247,15 @@ fn stat_lines(b: &mut String, d: &GameData, changes: &[StatChange; StatType::NUM
         }
         let where_ = if naval && !matches!(s, StatType::Attack | StatType::Defense) { " (land battles only)" } else { "" };
         let c = changes[s.idx()];
+        if s.is_battle_points() {
+            // Points in a land battle; the duel of ships reads the percentage.
+            if change_x100(&c) != 0 {
+                let sea = if naval && where_.is_empty() && c.percent != 0 { format!(" (ships: {:+}%)", c.percent) } else { String::new() };
+                b.push_str(NEWLINE);
+                b.push_str(&format!("[ICON_BULLET]{} {}{where_}{sea}", points_change(change_x100(&c)), stat_name(s)));
+            }
+            continue;
+        }
         if c.flat != 0 {
             b.push_str(NEWLINE);
             b.push_str(&format!("[ICON_BULLET]{:+} {}{where_}", c.flat, stat_name(s)));
@@ -246,7 +273,9 @@ fn short_changes(changes: &[StatChange; StatType::NUM]) -> Vec<String> {
         .into_iter()
         .filter_map(|s| {
             let c = changes[s.idx()];
-            if c.percent != 0 {
+            if s.is_battle_points() {
+                (change_x100(&c) != 0).then(|| format!("{} {}", points_change(change_x100(&c)), s.abbr()))
+            } else if c.percent != 0 {
                 Some(format!("{:+}% {}", c.percent, s.abbr()))
             } else if c.flat != 0 {
                 Some(format!("{:+} {}", c.flat, s.abbr()))
@@ -325,7 +354,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         anti_flank,
         damage_vs,
         resist_vs,
-        armor,
         armor_piercing,
         pursuit,
         bodyguard,
@@ -461,6 +489,9 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         let per_level = short_changes(growth);
         if !per_level.is_empty() {
             lines.push(format!("Each level after 1  ·  {}", per_level.join(", ")));
+            if growth[StatType::Attack.idx()].percent != 0 {
+                lines.push("ATK per level: ×1.5 for a unit with 1 attack per battle, ×0.7 with 3 or more".to_owned());
+            }
         }
         if let Some(mut rank) = choice.sphere() {
             for tier in ["I", "II", "III"] {
@@ -569,12 +600,12 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         || base.type_ == "PROMOTION_WOUNDED"
         || d.units.iter().any(|u| u.domain_type == Some(DomainType::DOMAIN_SEA) && u.free_promotions[p]);
     stat_lines(b, d, stat_changes, ships_have, ships_only);
-    lever_lines(b, d, damage_vs, resist_vs, *armor, *armor_piercing, *pursuit);
+    lever_lines(b, d, damage_vs, resist_vs, *armor_piercing, *pursuit);
     magic_lines(b, d, magic);
     kit_lines(b, kit);
     if *damage_vs_guards != 0 {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: {damage_vs_guards:+}% damage to city guards"));
+        b.push_str(&format!("[ICON_BULLET]In battle: {} ATK and MAG against city guards", matchup(*damage_vs_guards)));
     }
     let naval: Vec<String> = naval_damage_vs.iter_enumerated().filter(|x| *x.1 != 0).map(|(c, v)| format!("{v:+}% {}", display(d, c))).collect();
     if !naval.is_empty() {
@@ -610,26 +641,26 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     // Attack and defence: one "strength" line when they are equal (FfH BUG addon, Denev).
     if city_attack_percent == city_defense_percent {
         if *city_attack_percent != 0 {
-            line(b, d, "TXT_KEY_UNIT_CITY_STRENGTH_MOD", &[Arg::N(*city_attack_percent)]);
+            strength_line(b, d, "TXT_KEY_UNIT_CITY_STRENGTH_MOD", *city_attack_percent, &[Arg::N(*city_attack_percent)], !ships_only);
         }
     } else {
         if *city_attack_percent != 0 {
-            line(b, d, "TXT_KEY_PROMOTION_CITY_ATTACK_TEXT", &[Arg::N(*city_attack_percent)]);
+            strength_line(b, d, "TXT_KEY_PROMOTION_CITY_ATTACK_TEXT", *city_attack_percent, &[Arg::N(*city_attack_percent)], !ships_only);
         }
         if *city_defense_percent != 0 {
-            line(b, d, "TXT_KEY_PROMOTION_CITY_DEFENSE_TEXT", &[Arg::N(*city_defense_percent)]);
+            strength_line(b, d, "TXT_KEY_PROMOTION_CITY_DEFENSE_TEXT", *city_defense_percent, &[Arg::N(*city_defense_percent)], !ships_only);
         }
     }
     if hills_attack_percent == hills_defense_percent {
         if *hills_attack_percent != 0 {
-            line(b, d, "TXT_KEY_UNIT_HILLS_STRENGTH", &[Arg::N(*hills_attack_percent)]);
+            strength_line(b, d, "TXT_KEY_UNIT_HILLS_STRENGTH", *hills_attack_percent, &[Arg::N(*hills_attack_percent)], !ships_only);
         }
     } else {
         if *hills_attack_percent != 0 {
-            line(b, d, "TXT_KEY_UNIT_HILLS_ATTACK", &[Arg::N(*hills_attack_percent)]);
+            strength_line(b, d, "TXT_KEY_UNIT_HILLS_ATTACK", *hills_attack_percent, &[Arg::N(*hills_attack_percent)], !ships_only);
         }
         if *hills_defense_percent != 0 {
-            line(b, d, "TXT_KEY_PROMOTION_HILLS_DEFENSE_TEXT", &[Arg::N(*hills_defense_percent)]);
+            strength_line(b, d, "TXT_KEY_PROMOTION_HILLS_DEFENSE_TEXT", *hills_defense_percent, &[Arg::N(*hills_defense_percent)], !ships_only);
         }
     }
     for (n, key) in [
@@ -655,14 +686,14 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     let place_strength = |b: &mut String, attack: i32, defense: i32, place: &str| {
         if attack == defense {
             if attack != 0 {
-                line(b, d, "TXT_KEY_UNIT_STRENGTH", &[Arg::N(attack), Arg::S(place)]);
+                strength_line(b, d, "TXT_KEY_UNIT_STRENGTH", attack, &[Arg::N(attack), Arg::S(place)], !ships_only);
             }
         } else {
             if attack != 0 {
-                line(b, d, "TXT_KEY_PROMOTION_ATTACK_TEXT", &[Arg::N(attack), Arg::S(place)]);
+                strength_line(b, d, "TXT_KEY_PROMOTION_ATTACK_TEXT", attack, &[Arg::N(attack), Arg::S(place)], !ships_only);
             }
             if defense != 0 {
-                line(b, d, "TXT_KEY_PROMOTION_DEFENSE_TEXT", &[Arg::N(defense), Arg::S(place)]);
+                strength_line(b, d, "TXT_KEY_PROMOTION_DEFENSE_TEXT", defense, &[Arg::N(defense), Arg::S(place)], !ships_only);
             }
         }
     };
@@ -673,10 +704,10 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         place_strength(b, feature_attack_percent[f], feature_defense_percent[f], &display(d, f));
     }
     for uc in d.unit_combats.keys().filter(|&uc| unit_combat_modifier_percent[uc] != 0) {
-        line(b, d, "TXT_KEY_PROMOTION_VERSUS_TEXT", &[Arg::N(unit_combat_modifier_percent[uc]), Arg::S(&display(d, uc))]);
+        strength_line(b, d, "TXT_KEY_PROMOTION_VERSUS_TEXT", unit_combat_modifier_percent[uc], &[Arg::N(unit_combat_modifier_percent[uc]), Arg::S(&display(d, uc))], !ships_only);
     }
     for dom in d.domains.keys().filter(|&dom| domain_modifier_percent[dom] != 0) {
-        line(b, d, "TXT_KEY_PROMOTION_VERSUS_TEXT", &[Arg::N(domain_modifier_percent[dom]), Arg::S(&display(d, dom))]);
+        strength_line(b, d, "TXT_KEY_PROMOTION_VERSUS_TEXT", domain_modifier_percent[dom], &[Arg::N(domain_modifier_percent[dom]), Arg::S(&display(d, dom))], !ships_only);
     }
 
     // FfH.
@@ -686,7 +717,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     for dt in d.damages.keys() {
         let damage = display(d, dt);
         if damage_type_attack[dt] != 0 {
-            line(b, d, "TXT_KEY_DAMAGE_TYPE_COMBAT", &[Arg::N(damage_type_attack[dt]), Arg::S(&damage)]);
+            line(b, d, "TXT_KEY_DAMAGE_TYPE_COMBAT", &[Arg::N(typed_points(damage_type_attack[dt], !ships_only)), Arg::S(&damage)]);
         }
         if damage_type_resist[dt] == 100 {
             line(b, d, "TXT_KEY_PROMOTION_DAMAGE_TYPE_IMMUNE", &[Arg::S(&damage)]);
@@ -698,7 +729,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         line(b, d, "TXT_KEY_BONUS_AFFINITY", &[Arg::N(bonus_affinity[bonus]), Arg::S(&display(d, bonus))]);
     }
     if *combat_percent_in_borders != 0 {
-        line(b, d, "TXT_KEY_PROMOTION_COMBAT_PERCENT_IN_BORDERS", &[Arg::N(*combat_percent_in_borders)]);
+        strength_line(b, d, "TXT_KEY_PROMOTION_COMBAT_PERCENT_IN_BORDERS", *combat_percent_in_borders, &[Arg::N(*combat_percent_in_borders)], !ships_only);
     }
     if *bodyguard {
         line(b, d, "TXT_KEY_PROMOTION_BODYGUARD", &[]);
@@ -856,7 +887,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     // C++ reads the promotion it fights better against without checking it is set (none is
     // missing in FFH2's data): nothing then.
     if let Some(q) = promotion_combat_type.filter(|_| *promotion_combat_mod != 0) {
-        line(b, d, "TXT_KEY_PROMOTION_VERSUS_TEXT", &[Arg::N(*promotion_combat_mod), Arg::S(&display(d, q))]);
+        strength_line(b, d, "TXT_KEY_PROMOTION_VERSUS_TEXT", *promotion_combat_mod, &[Arg::N(*promotion_combat_mod), Arg::S(&display(d, q))], !ships_only);
     }
     if *betrayal_chance != 0 {
         line(b, d, "TXT_KEY_PROMOTION_BETRAYAL_CHANCE", &[Arg::N(*betrayal_chance)]);
@@ -1003,7 +1034,7 @@ mod tests {
     #[test]
     fn known_promotions_say_what_they_do() {
         let combat1 = of("PROMOTION_COMBAT1");
-        for part in ["[ICON_BULLET]+20% Attack", "[ICON_BULLET]+20% Defense", "[ICON_BULLET]+10% Magic (land battles only)", "[ICON_BULLET]+20% Magic defense (land battles only)", "[ICON_BULLET]+5 spell damage outside battles", "Grants the Empower I promotion to summoned units", "Available To: ", "Arcane Units", "Naval Units"] {
+        for part in ["[ICON_BULLET]+2 Attack (ships: +20%)", "[ICON_BULLET]+2 Defense (ships: +20%)", "[ICON_BULLET]+1 Magic (land battles only)", "[ICON_BULLET]+2 Magic defense (land battles only)", "[ICON_BULLET]+5 spell damage outside battles", "Grants the Empower I promotion to summoned units", "Available To: ", "Arcane Units", "Naval Units"] {
             assert!(combat1.contains(part), "{part}: {combat1}");
         }
         // The land fighters have careers instead.
@@ -1013,7 +1044,7 @@ mod tests {
         assert!(combat1.starts_with("[ICON_BULLET]"), "{combat1}");
 
         let shock = of("PROMOTION_SHOCK");
-        assert!(shock.contains("[ICON_BULLET]+40% vs. [LINK=literal]Melee Units[\\LINK]"), "{shock}");
+        assert!(shock.contains("[ICON_BULLET]+4 vs. [LINK=literal]Melee Units[\\LINK]"), "{shock}");
         // Of the old land tree: units start with it or are given it, none chooses it.
         assert!(!shock.contains("Requires") && !shock.contains("Available To"), "{shock}");
         // A requirement is not coloured as unmet: nothing is known of the unit.
@@ -1045,7 +1076,7 @@ mod tests {
 
         // A race.
         let elf = of("PROMOTION_ELF");
-        for part in ["Race: Elven", "Double Movement in Forest", "+10% Forest Attack", "-25% Resistance to Cold damage", "-20 work rate (a Worker has 100)"] {
+        for part in ["Race: Elven", "Double Movement in Forest", "+1 Forest Attack", "-25% Resistance to Cold damage", "-20 work rate (a Worker has 100)"] {
             assert!(elf.contains(part), "{part}: {elf}");
         }
         let undead = of("PROMOTION_UNDEAD");
@@ -1093,15 +1124,15 @@ mod tests {
             ("PROMOTION_FLANKING1", "[ICON_BULLET]+8 Evasion (land battles only)"),
             ("PROMOTION_FLANKING3", "[ICON_BULLET]+8 Evasion (land battles only)"),
             // The Airship takes the crews too, and has ratings in place of strength (F1498).
-            ("PROMOTION_BUCCANEERS", "[ICON_BULLET]+1 Strength (Airship: +10 Attack and Defense)"),
-            ("PROMOTION_SKELETON_CREW", "[ICON_BULLET]-1 Strength (Airship: -10 Attack and Defense)"),
+            ("PROMOTION_BUCCANEERS", "[ICON_BULLET]+1 Strength (Airship: +2 Attack and Defense)"),
+            ("PROMOTION_SKELETON_CREW", "[ICON_BULLET]-1 Strength (Airship: -2 Attack and Defense)"),
             // Two ship heroes and the Sailor's Dirge start with these (F1624).
-            ("PROMOTION_HERO", "[ICON_BULLET]+20% Magic defense (land battles only)"),
+            ("PROMOTION_HERO", "[ICON_BULLET]+2 Magic defense (land battles only)"),
             ("PROMOTION_HERO", "[ICON_BULLET]+5 Accuracy (land battles only)"),
-            ("PROMOTION_UNDEAD", "[ICON_BULLET]-20% Magic defense (land battles only)"),
-            ("PROMOTION_WOUNDED", "[ICON_BULLET]-20% Magic defense (land battles only)"),
+            ("PROMOTION_UNDEAD", "[ICON_BULLET]-2 Magic defense (land battles only)"),
+            ("PROMOTION_WOUNDED", "[ICON_BULLET]-2 Magic defense (land battles only)"),
             // A land unit's stats have no mark.
-            ("PROMOTION_PUPPET", "[ICON_BULLET]-20% Magic defense"),
+            ("PROMOTION_PUPPET", "[ICON_BULLET]-2 Magic defense"),
             ("PROMOTION_DRILL1", "[ICON_BULLET]+5 Accuracy"),
             ("PROMOTION_DRILL2", "[ICON_BULLET]+10 Crit"),
         ] {
@@ -1160,7 +1191,7 @@ mod tests {
             ("PROMOTION_VAMPIRE", &["Allows: Feast (Calabim only)"]),
             ("PROMOTION_FALSE_COLOURS", &["Ends for the whole stack at that battle, or at the end of the turn"]),
             ("PROMOTION_IMMORTAL", &["[ICON_BULLET]When killed: returns to your capital at 25% HP and loses this promotion"]),
-            ("PROMOTION_PRIMARY_METAMAGIC", &["+5% MAG, +5 spell damage outside battles, -5% target magic resistance outside battles"]),
+            ("PROMOTION_PRIMARY_METAMAGIC", &["+0.5 MAG, +5 spell damage outside battles, -5% target magic resistance outside battles"]),
         ];
         for (name, parts) in says {
             let t = of(name);
@@ -1180,7 +1211,7 @@ mod tests {
             assert!(!t.contains("chance of spreading"), "{t}");
         }
         // The secondary choice's ranks give the same three times; the other spheres' ranks give spells only.
-        assert_eq!(of("PROMOTION_SECONDARY_METAMAGIC").matches("+5% MAG, +5 spell damage").count(), 3);
+        assert_eq!(of("PROMOTION_SECONDARY_METAMAGIC").matches("+0.5 MAG, +5 spell damage").count(), 3);
         assert!(!of("PROMOTION_SECONDARY_FIRE").contains("outside battles"));
         // A Puppet never casts on the map, nor summons.
         let puppet = of("PROMOTION_PUPPET");

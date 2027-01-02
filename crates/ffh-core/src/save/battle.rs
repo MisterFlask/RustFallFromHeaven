@@ -25,15 +25,15 @@ persist_struct!(Ground { city, forest, hills, open, marsh, crossing, trench_pct 
 persist_enum!(GroundRule {
     0 => CityShots { pct },
     1 => ForestRanged { pct },
-    2 => HillsAttacker { pct },
-    3 => HillsDefenderRanged { pct },
-    4 => Charge { pct },
+    2 => HillsAttacker { attack },
+    3 => HillsDefenderRanged { attack },
+    4 => Charge { attack },
     5 => NoFlanking,
-    6 => ForestStab { pct },
-    7 => LargeDealt { pct },
+    6 => ForestStab { attack },
+    7 => LargeDealt { attack },
     8 => Wading { speed },
     9 => Trench { pct },
-    10 => Uphill { pct },
+    10 => Uphill { attack },
 });
 persist_struct!(SideSlots { base, changes, total, river_only });
 persist_struct!(SlotChange { src, delta });
@@ -384,9 +384,9 @@ mod tests {
             rules: vec![
                 GroundRule::CityShots { pct: 50 },
                 GroundRule::ForestRanged { pct: 50 },
-                GroundRule::HillsAttacker { pct: 75 },
-                GroundRule::HillsDefenderRanged { pct: 125 },
-                GroundRule::Charge { pct: 200 },
+                GroundRule::HillsAttacker { attack: -5 },
+                GroundRule::HillsDefenderRanged { attack: 5 },
+                GroundRule::Charge { attack: 10 },
                 GroundRule::NoFlanking,
             ],
             ordered: [true, false],

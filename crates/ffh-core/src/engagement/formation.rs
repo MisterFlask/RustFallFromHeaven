@@ -14,7 +14,7 @@ impl BattleRng for crate::rng::Rng {
 /// Builds formation battle `Params` from FFH2's `ENGAGEMENT_*` defines.
 pub fn params_from_defines(d: &Defines) -> Params {
     Params {
-        base_damage: d.engagement_base_damage,
+        heal_base: d.engagement_heal_base,
         rand_min: d.engagement_damage_rand_min,
         rand_max: d.engagement_damage_rand_max.max(d.engagement_damage_rand_min),
         rounds: d.engagement_rounds,
@@ -34,11 +34,11 @@ pub fn params_from_defines(d: &Defines) -> Params {
         shore_pct: d.engagement_shore_fire_percent,
         city_attacker_shot_pct: d.engagement_city_attacker_shot_percent,
         forest_ranged_pct: d.engagement_forest_ranged_percent,
-        hills_attacker_pct: d.engagement_hills_attacker_percent,
-        hills_defender_ranged_pct: d.engagement_hills_defender_ranged_percent,
-        forest_stab_pct: d.engagement_forest_stab_percent,
-        open_large_pct: d.engagement_open_large_percent,
-        rough_large_pct: d.engagement_rough_large_percent,
+        hills_attacker_attack: d.engagement_hills_attacker_attack,
+        hills_defender_ranged_attack: d.engagement_hills_defender_ranged_attack,
+        forest_stab_attack: d.engagement_forest_stab_attack,
+        open_large_attack: d.engagement_open_large_attack,
+        rough_large_attack: d.engagement_rough_large_attack,
         wading_speed: d.engagement_wading_speed_penalty,
     }
 }

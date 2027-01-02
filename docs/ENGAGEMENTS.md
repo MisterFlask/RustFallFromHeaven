@@ -247,15 +247,15 @@ The battle levers (docs/UNIT_ROLES.md, built 2026-11-06), each optional:
 | `resist_vs` | unit, promotion | percent less damage from units of each unit combat (below 0: more) | 0 |
 | `damage_vs_large` | unit | percent more damage to large units | 0 |
 | `damage_vs_guards` | unit, promotion | percent more damage of its hits to city guards (docs/SIEGES.md) | 0 |
-| `armor` | unit, promotion | HP off each physical hit it takes (at least 0.01 HP gets through) | 0 |
-| `armor_piercing` | unit, promotion | its hits ignore armor | no |
+| `armor_piercing` | unit, promotion | its hits ignore half of the target's defence, and a Bulwark's cover | no |
 | `pursuit` | unit, promotion | a hit of it cannot be withdrawn from | no |
 | `bodyguard` | promotion | once per battle it takes a hit that would kill the ally behind it ("Bodyguard" below) | no |
-| `heal_percent` | unit | its heal, in percent of `ENGAGEMENT_BASE_DAMAGE` (40; the game shows it in HP) | `ENGAGEMENT_HEAL_PERCENT` |
+| `heal_percent` | unit | its heal, in percent of `ENGAGEMENT_HEAL_BASE` (40; the game shows it in HP) | `ENGAGEMENT_HEAL_PERCENT` |
 | `target_preference` | unit | unit combats it goes for first | none |
 | `pass_percent` | unit | its hits' damage in passes 1, 2 and 3 (and later), percent (`round_percent`, by round, until 2026-11-29) | 100 each |
 
-A unit's `damage_vs`, `resist_vs` and `armor` are its type's plus its promotions'.
+A unit's `damage_vs` and `resist_vs` are its type's plus its promotions'. Each 10% is 2 points of
+attack (and magic) in the battle, one sum a pair. (`armor` was folded into defence on 2027-01-02.)
 
 ```jsonc
 "engage_rows": [{"action": "STRIKE", "count": 2}, {"action": "STRIKE", "count": 1}, {"action": "STRIKE", "count": 1}],
@@ -335,7 +335,7 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
 - CHARGE: where flanking works (the defended plot has no city and no forest or jungle), every
   enemy on the field, the target the one with the highest threat for its HP left (threat: its A
   times its actions from its current row; compared `threat_x x hp_y`), and
-  `ENGAGEMENT_CHARGE_BONUS` (50) % more damage (the cavalry's charge in the field, the owner's
+  `ENGAGEMENT_CHARGE_BONUS` (10) more attack (50% more damage until 2027-01-02; the cavalry's charge in the field, the owner's
   request; 100 in the first of two rounds until 2026-11-29). Elsewhere it is a STRIKE (front reach, no bonus, the normal choice; the log says
   strike). Physical; a crit knocks back.
 - STAB: any enemy. Physical.
@@ -370,7 +370,7 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
     innate spell (below). It draws nothing and lasts the battle, on the
     units of that side on the field as it is cast (the front row: row 0 then); the caster's SPELL
     actions are its damage spell or its heal. `damage` and `taken` are percent more damage dealt
-    and taken (each hit times `(100 + dealt)(100 + taken)` before armor); accuracy, evasion, crit
+    and taken (each hit times `(100 + dealt)(100 + taken)` before a Bulwark's cover); accuracy, evasion, crit
     and speed are points (speed orders the passes).
 
   * its **innate spell** (the owner's decision, 2026-12-10: "the spirit is: this unit is able to
@@ -535,21 +535,21 @@ field.
    what the hitter's combat limit lets it take, so a siege engine takes no kill. Ties by the higher
    A (the unit's A against nobody in particular), then lane, then row, never by list order.
 
-**Hits.** Expected damage, centi-HP: `ENGAGEMENT_BASE_DAMAGE (40) x 100 x A / (A + Dv)` (an even
-hit 20 HP; three kill a frontline unit of 60 HP); a SPELL's A and Dv are the caster's magic and the target's
+**Hits** (docs/SUBTRACTIVE_COMBAT.md). Expected damage, centi-HP: `A - Dv`, at least 500 (an even hit 20
+HP; three kill a frontline unit of 60 HP); a SPELL's A and Dv are the caster's magic and the target's
 magic defence, and its damage is times `100 -` the target's resistance to the spell's damage type
-(none for the magic bolt). Then times the hit's percentages (a spell's power, the ground's, the
-charge's bonus, the pair's type percentage: `100 +` the hitter's `damage_vs` against the
-target's unit combat (and `damage_vs_large`, `damage_vs_guards`), times `100 -` the target's
-`resist_vs` against the hitter's; the hitter's `pass_percent` for the pass; a splash's or pattern's) over one
-division. A hit: `max(1, expected x r)`, r in
+(none for the magic bolt). The matchup (the hitter's `damage_vs` against the target's unit combat,
+`damage_vs_large`, `damage_vs_guards`, less the target's `resist_vs` against the hitter's: 30% is 6
+points), the charge's bonus and the ground's points are on A before the subtraction. Then times the
+hit's percentages (a spell's power, the ground's, the hitter's `pass_percent` for the pass; a splash's
+or pattern's) over one division. A hit: `max(1, expected x r)`, r in
 `ENGAGEMENT_DAMAGE_RAND_MIN..=MAX` (80..120) %. A physical action hits with the hitter's accuracy
 less the target's evasion and the kind's (`ENGAGEMENT_SHOOT_MISS_PERCENT` 10, `_BOMBARD_` 15),
-within 5..100, rolled before the crit and the damage. Strike, charge, stab and shoot crit with the
+within 25..100 (`MAX_MISS`: at most a 75% miss), rolled before the crit and the damage. Strike, charge, stab and shoot crit with the
 hitter's crit (at most 95), for `ENGAGEMENT_CRIT_DAMAGE_PERCENT` (150) % of the hit; a strike's or a
 charge's crit knocks the target back a row when every cell behind it is free (it acts from that row
-then). A physical hit (a pattern's and a splash's too) loses the target's armor, at least 1 centi-HP
-getting through, unless the hitter has `armor_piercing`.
+then). `armor_piercing` ignores half of the target's defence. A physical hit (a pattern's and a splash's
+too) loses a Bulwark's cover, at least 1 centi-HP getting through, unless the hitter has it.
 
 **Withdrawal** replaces a killing hit: a unit with a withdrawal chance (attackers: FfH's
 `withdrawalProbability`; defenders: the defensive withdrawal) that a hit (a splash too) would kill
@@ -561,7 +561,7 @@ screen). Once per battle, a unit with it takes a hit that would kill the ally be
 (`Run::bodyguard`; `Hit::guarded` names the ally).
 - *Any hit of an action*: a strike, a shot, a spell, a pattern's or a splash's extra hit. Not the damage that
   follows one (Ignition, Bramblehide, an explosion) **(default)**.
-- *The damage* is worked out against the bodyguard (its defense, resistances, armor) with the hit's own roll
+- *The damage* is worked out against the bodyguard (its defense and resistances) with the hit's own roll
   and crit, and the hit's other effects (a knock-back, a pull, Frostbite) land on it. It can die of it.
 - *Who*: the nearest ally behind it in its lane, an empty cell between them or not; another bodyguard too (the
   owner's decision), but not an illusion **(default)**. A large unit behind two bodyguards has the one with the
@@ -617,7 +617,7 @@ it, in battles and forecasts alike:
   Bulwark or an Earth caster is never displaced, by a crit either. A Harpoonist's catch takes 10% more
   damage for the battle; an Abductor's skips its next action, and that hit deals 40% less.
 - *Defence.* A Juggernaut loses at most 30 HP to a hit; a Bulwark takes 3 HP off each
-  physical hit on an ally behind it in its lane, as armor does; a Life caster survives its first
+  physical hit on an ally behind it in its lane, unless it pierces; a Life caster survives its first
   lethal damage at 1 HP and cannot die for the rest of that pass; a Law caster takes no crits; a
   Duelist has 12 more evasion against strikes, charges and stabs and makes the first of them pass two
   accuracy rolls; a Mind caster makes the
@@ -640,14 +640,14 @@ apply, several multiply):
 | Ground | What it does |
 |---|---|
 | A city | the attacker's SHOOT deals `ENGAGEMENT_CITY_ATTACKER_SHOT_PERCENT` (50) %; no flanking |
-| A forest or jungle (`engagement_forest`: Forest, New Forest, Ancient Forest, Jungle) | SHOOT and BOMBARD deal `ENGAGEMENT_FOREST_RANGED_PERCENT` (50) % on both sides; STAB deals `ENGAGEMENT_FOREST_STAB_PERCENT` (150) %; large units deal `ENGAGEMENT_ROUGH_LARGE_PERCENT` (75) %; no flanking |
-| Hills | every attacker hit (spells too) deals `ENGAGEMENT_HILLS_ATTACKER_PERCENT` (75) %, the defender's SHOOT and BOMBARD `ENGAGEMENT_HILLS_DEFENDER_RANGED_PERCENT` (125) %; the attacker's charges get no charge bonus (uphill) |
-| Open ground (a flat plot of an `engagement_open` terrain without a forest or jungle: Grass, Plains, Desert, Tundra, Snow, Burning Sands, Fields of Perdition) | large units deal `ENGAGEMENT_OPEN_LARGE_PERCENT` (120) % |
-| A marsh (`engagement_mire`) | no flanking; large units deal 75 % |
+| A forest or jungle (`engagement_forest`: Forest, New Forest, Ancient Forest, Jungle) | SHOOT and BOMBARD deal `ENGAGEMENT_FOREST_RANGED_PERCENT` (50) % on both sides; STAB has `ENGAGEMENT_FOREST_STAB_ATTACK` (+10) attack; large units `ENGAGEMENT_ROUGH_LARGE_ATTACK` (-5); no flanking |
+| Hills | every attacker hit (spells too) has `ENGAGEMENT_HILLS_ATTACKER_ATTACK` (-5) attack, the defender's SHOOT and BOMBARD `ENGAGEMENT_HILLS_DEFENDER_RANGED_ATTACK` (+5); the attacker's charges get no charge bonus (uphill) |
+| Open ground (a flat plot of an `engagement_open` terrain without a forest or jungle: Grass, Plains, Desert, Tundra, Snow, Burning Sands, Fields of Perdition) | large units have `ENGAGEMENT_OPEN_LARGE_ATTACK` (+4) attack |
+| A marsh (`engagement_mire`) | no flanking; large units have -5 attack |
 | Across a river (the attacker crosses one) | the attacker's units that do not cross rivers freely (`bRiver`) act at their speed less `ENGAGEMENT_WADING_SPEED_PENALTY` (6), never below 0, the whole battle (wading; the owner's rule, 2026-11-29: they dealt `ENGAGEMENT_WADING_PERCENT` (50) % in round 1 before) |
 | The Trench (card, docs/CARDS.md) | the attacker's hits deal its `engagement_attacker_first_round_percent` (80) % the whole battle (60 % in round 1 until 2026-11-29) |
 
-Where flanking works a charge reaches anyone and deals `100 + ENGAGEMENT_CHARGE_BONUS` % (not the
+Where flanking works a charge reaches anyone with `ENGAGEMENT_CHARGE_BONUS` more attack (not the
 attacker's on hills). Each rule's reach (`GroundRule::reach`: side, action kinds, whether it holds in
 round 1 only (in a one-round battle, the whole battle), and which units: all, large, or those
 without `bRiver`) is served to the screens with it; wading changes speed, not damage (the log's
@@ -852,9 +852,9 @@ The squad rules are in `engagement/summons.rs` and the command resolver is in
 ## A and Dv per hit
 
 `Game::engage_hit` (stats.rs; G1, Q1, Q2, Q9): the hitter's A and the target's Dv are its base (its
-sheet's attack or defence plus its own points, x10, plus its typed strength scaled by the opponent's
-resistance) under one summed percentage modifier: its own percentage (`Unit::stat_pct`) and the
-duel's terms. Magic and magic defence take only the unit's own points and percentage
+`battle_stats` attack or defence plus its own points, plus its typed strength scaled by the opponent's
+resistance) plus a point for each 10% of one summed modifier: its own percentage (`Unit::stat_pct`) and
+the duel's terms (docs/SUBTRACTIVE_COMBAT.md; the modifier multiplied until 2027-01-02). Magic and magic defence take only the unit's own points and percentage
 (docs/UNIT_STATS.md). Revision 4
 changed two rows of the term table (stats.rs's module comment): **the defended plot's own defence
 no longer adds to Dv** (its terrain or feature cover, hills, a fort's improvement defence, the

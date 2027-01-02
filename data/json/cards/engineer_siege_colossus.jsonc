@@ -1,5 +1,5 @@
 // E15 Siege Colossus, the owner's rework (docs/DECKS_ROUND8.md C.7): national 1, hard; 400 hammers;
-// large, tier 4, HP 120, attack 120, defence 100, front row. The battle's first pass: BOMBARD, double damage
+// large, tier 4, HP 142, ATK 44, DEF 18, front row. The battle's first pass: BOMBARD, double damage
 // against city guards (`damage_vs_guards`); then STRIKE with TRAMPLE (`engage_first_pass`). On the map it bombards a city from 2
 // plots away (rate 30), and the city counts as besieged until its next turn.
 {
@@ -32,7 +32,8 @@
   "units": [
     {
       "type": "UNIT_SIEGE_COLOSSUS",
-      "stats": {"hp": 120, "attack": 120, "defense": 100, "magic": 0, "magic_defense": 75, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 3},
+      "stats": {"hp": 142, "attack": 120, "defense": 100, "magic": 0, "magic_defense": 75, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 3},
+      "battle_stats": {"attack": 44, "defense": 18, "magic": 0, "magic_defense": 16, "attack_growth": 100},
       "engage_rows": [
         {"action": "STRIKE", "count": 2, "pattern": "TRAMPLE"},
         {"action": "STRIKE", "count": 1, "pattern": "TRAMPLE"},
@@ -76,7 +77,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_SIEGE_COLOSSUS": "Forge of the Colossus",
-    "TXT_KEY_TECH_CARD_SIEGE_COLOSSUS_HELP": "[ICON_BULLET]Allows the Siege Colossus (one per player, 400 [ICON_PRODUCTION] at Normal speed): large, tier 4, HP 120, attack 120, defence 100; it stands in the front row.[NEWLINE][ICON_BULLET]In battle: the first pass, Bombard; then Strike with Trample. +100% damage to city guards.[NEWLINE][ICON_BULLET]On the map: bombards a city up to 2 tiles away (rate 30%); the city counts as besieged until its next turn.",
+    "TXT_KEY_TECH_CARD_SIEGE_COLOSSUS_HELP": "[ICON_BULLET]Allows the Siege Colossus (one per player, 400 [ICON_PRODUCTION] at Normal speed): large, tier 4, 142 HP, 44 ATK, 18 DEF; it stands in the front row.[NEWLINE][ICON_BULLET]In battle: the first pass, Bombard; then Strike with Trample. +20 ATK against city guards.[NEWLINE][ICON_BULLET]On the map: bombards a city up to 2 tiles away (rate 30%); the city counts as besieged until its next turn.",
     "TXT_KEY_TECH_CARD_SIEGE_COLOSSUS_PEDIA": "A hundred smiths work side by side to give the walking tower its bronze limbs.",
     "TXT_KEY_UNIT_SIEGE_COLOSSUS": "Siege Colossus",
     "TXT_KEY_UNIT_SIEGE_COLOSSUS_PEDIA": "It hurls stones from beyond the reach of the walls, then walks up to them and tears them down.",

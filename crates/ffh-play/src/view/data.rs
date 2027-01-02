@@ -176,10 +176,11 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
         "UnitType" => {
             let u = &d.units[UnitType::from_usize(i)];
             j.set("class", Json::opt_idx(u.unit_class_type));
-            // Its attack and defence on the stat sheet's scale (docs/UNIT_STATS.md, "Ratings"), its
-            // rating (the higher), and a ship's strength (land units have none).
-            j.set("attack", u.attack_rating());
-            j.set("defense", u.defense_rating());
+            // Its attack and defence in battle (a ship's or aircraft's ratings), its rating
+            // (docs/UNIT_STATS.md, "Ratings"), and a ship's strength (land units have none).
+            let battle = u.stats.is_some();
+            j.set("attack", if battle { u.battle_stats[0] } else { u.attack_rating() });
+            j.set("defense", if battle { u.battle_stats[1] } else { u.defense_rating() });
             j.set("rating", u.rating());
             if u.stats.is_none() {
                 j.set("strength", u.strength);
@@ -746,7 +747,7 @@ mod tests {
             ("IMPROVEMENT_PIRATE_COVE", &["Acts as a city for combat purposes"]),
             ("IMPROVEMENT_PIRATE_HARBOR", &["Acts as a city for combat purposes", "+10% heal rate"]),
             ("IMPROVEMENT_PIRATE_PORT", &["Acts as a city for combat purposes", "+20% heal rate"]),
-            ("IMPROVEMENT_CAIRN", &["In battles on this tile: +75% defense for the defender's units", "+2 to unit visibility range"]),
+            ("IMPROVEMENT_CAIRN", &["In battles on this tile: +7.5 DEF for the defender's units", "+2 to unit visibility range"]),
             ("IMPROVEMENT_TRENCH", &["In battles on this tile: the attacker's hits", "deal 80%"]),
             ("IMPROVEMENT_TRADING_POST", &["Built only outside all borders", "its builder's territory", "or more from every city"]),
             ("IMPROVEMENT_ENCLAVE", &["Requires Kuriotates civilization"]),

@@ -43,7 +43,7 @@ fn the_guard_types_and_their_ranks() {
     assert_eq!(d().units.iter().filter(|u| u.city_guard > 0).count(), ranks.len());
     let palace = &d().units[unit("UNIT_PALACE_GUARD")];
     assert_eq!(d().text.name(&palace.base.description), "Palace Guard");
-    assert_eq!(palace.stats, Some([60, 35, 35, 0, 28, 90, 0, 10, 4]));
+    assert_eq!(palace.stats, Some([43, 35, 35, 0, 28, 90, 0, 10, 4]));
     let treant = &d().units[unit("UNIT_TREANT_GUARD")];
     assert_eq!(treant.unit_combat_type, d().ty::<UnitCombatType>("UNITCOMBAT_MELEE"));
     assert!(treant.no_promotions);

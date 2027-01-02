@@ -162,11 +162,10 @@ fn the_guards_defend_last() {
     // (The real fight builds these squads from the squad layout: `army/squad.rs`.)
 }
 
-/// A guard's max HP, defence and magic defence grow with its city's defence; nothing else of it
-/// does, and a guard of no city (or against a missile, whose Dv counts the city's defence in the
-/// plot's) does not grow.
+/// A guard's max HP grows with its city's defence; nothing else of it does, and a guard of no city
+/// does not grow.
 #[test]
-fn a_guards_hp_and_defence_grow_with_its_city() {
+fn a_guards_hp_grows_with_its_city() {
     let mut w = world();
     let (p0, from) = (w.p0, w.from);
     let guard = w.guards("UNIT_TOWN_GUARD", 1)[0];
@@ -176,10 +175,10 @@ fn a_guards_hp_and_defence_grow_with_its_city() {
     let sheet = |s: StatType| d.unit_stat(ty, s);
     assert_eq!(w.g.unit_guard_growth(guard), DEFENSE);
     assert_eq!(w.g.unit_engage_max_hp(guard), sheet(StatType::Hp) * (100 + DEFENSE) / 100);
-    assert_eq!(w.g.engage_magic_x100(guard, false), sheet(StatType::MagicDefense) * 10 * (100 + DEFENSE) / 100);
+    assert_eq!(w.g.engage_magic_x100(guard, false), d.units[ty].battle_stats[3] * 100);
     let ctx = w.ctx();
     let dv = w.g.engage_stat(guard, Some(axe), Side::Defender, false, &ctx);
-    assert!(dv.terms.contains(&crate::engagement::report::Term { src: TermSource::CityDefense, pct: DEFENSE }), "{:?}", dv.terms);
+    assert!(!dv.terms.iter().any(|t| t.src == TermSource::CityDefense), "{:?}", dv.terms);
     let pair = w.g.engage_hit(axe, guard, Side::Attacker, &ctx);
     assert_eq!(pair.dv, dv.total_x100);
     let a = w.g.engage_stat(guard, Some(axe), Side::Defender, true, &ctx);
@@ -258,8 +257,8 @@ fn the_xp_percentages_hold_for_shared_kills() {
     }
 }
 
-/// `damage_vs_guards`: a siege engine's hits deal its percent more to a city guard, and not to
-/// other units.
+/// `damage_vs_guards`: a siege engine has more attack against a city guard (+100% is +20), and not
+/// against other units.
 #[test]
 fn siege_engines_deal_more_to_guards() {
     let mut w = world();
@@ -271,11 +270,12 @@ fn siege_engines_deal_more_to_guards() {
     let pct = |w: &World, t: UnitId, more: i32| {
         let up = w.g.unit_engage_damage_vs(cat, w.g.unit_get_unit_combat_type(t)) + more;
         let down = w.g.unit_engage_resist_vs(t, w.g.unit_get_unit_combat_type(cat));
-        (100 + up).max(0) * (100 - down).max(0) / 100
+        up - down
     };
-    assert_eq!(w.g.engage_pair_pct(cat, guard), pct(&w, guard, 100));
-    assert_eq!(w.g.engage_pair_pct(cat, warrior), pct(&w, warrior, 0));
-    assert_eq!(w.g.engage_hit(cat, guard, Side::Attacker, &w.ctx()).pct, pct(&w, guard, 100));
+    assert_eq!(w.g.engage_matchup(cat, guard), pct(&w, guard, 100));
+    assert_eq!(w.g.engage_matchup(cat, warrior), pct(&w, warrior, 0));
+    let (on_guard, on_warrior) = (w.g.engage_hit(cat, guard, Side::Attacker, &w.ctx()), w.g.engage_hit(cat, warrior, Side::Attacker, &w.ctx()));
+    assert_eq!(on_guard.a - on_warrior.a, (pct(&w, guard, 100) - pct(&w, warrior, 0)) * 20);
 }
 
 /// The map bombard (docs/SIEGES.md): each guard takes the bombard rate less the walls' bombard

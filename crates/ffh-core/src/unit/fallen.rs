@@ -15,10 +15,12 @@
 //!   turns run out during the spell's delay). Temporary summons, city guards, equipment and
 //!   world units are not remembered; a ship returns only to a coastal city or water.
 
+use crate::engagement::stats::points_change;
 use crate::game::Game;
 use crate::ids::*;
 use crate::log::{LogMark, LogTag};
 use crate::structs::SpellTarget;
+use crate::unit::POINT_PER_PERCENT;
 use ffh_data::*;
 
 /// Turns at normal speed a dead hero is away before it returns.
@@ -130,8 +132,14 @@ impl Game {
                 StatType::Crit => "Crit",
                 StatType::Speed => "Speed",
             };
-            parts.push(format!("{name} {}%", pct * n));
-            calc.push(format!("{name}: {pct}% × {n} = {}%.", pct * n));
+            if s.is_battle_points() {
+                let points = |percent: i32| points_change(percent * POINT_PER_PERCENT);
+                parts.push(format!("{name} {}", points(pct * n)));
+                calc.push(format!("{name}: {} × {n} = {}.", points(pct), points(pct * n)));
+            } else {
+                parts.push(format!("{name} {}%", pct * n));
+                calc.push(format!("{name}: {pct}% × {n} = {}%.", pct * n));
+            }
         }
         Some((format!("Wounds: {n}. {}.", parts.join(", ")), calc))
     }

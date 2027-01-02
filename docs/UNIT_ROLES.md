@@ -284,6 +284,10 @@ Steps 1 to 3 were built on 2026-11-06; step 4 was not.
 
 ## 9. As built
 
+**Since 2027-01-02** the sheets' attack and defence are in HP of damage, a matchup's percentages are
+points of attack, and armor is part of defence (docs/SUBTRACTIVE_COMBAT.md). Where this section and the
+data differ, the data is in force.
+
 **Engine** (docs/ENGAGEMENTS.md has the rules): attack patterns (VOLLEY, PIERCE, SWEEP, CLEAVE,
 TRAMPLE; a heal's SWEEP heals the row), `damage_vs` and `resist_vs` by unit combat as damage
 multipliers (and `damage_vs_large`, `damage_vs_guards`: `damage_vs_walls` until 2026-11-30), `armor`

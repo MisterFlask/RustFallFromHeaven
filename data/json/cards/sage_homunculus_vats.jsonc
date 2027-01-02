@@ -60,8 +60,9 @@
   "units": [
     {
       "type": "UNIT_HOMUNCULUS",
+      "battle_stats": {"attack": 22, "defense": 3, "magic": 28, "magic_defense": 12, "attack_growth": 100},
       "stats": {
-        "hp": 23,
+        "hp": 18,
         "attack": 15,
         "defense": 10,
         "magic": 33,

@@ -2000,7 +2000,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
             unit_engage_kind, unit_engage_anti_flank, unit_engage_max_hp, unit_engage_speed, unit_engage_accuracy,
             unit_engage_evasion, unit_engage_crit, unit_engage_rows, unit_engage_best_row, unit_engage_actions,
             unit_engage_flanks, unit_battle_spell, unit_battle_spells, unit_engage_spell, unit_innate_spell,
-            engage_innate_magic_x100, unit_innate_magic_calc, unit_engage_battle_spells, unit_engage_armor,
+            engage_innate_magic_x100, unit_innate_magic_calc, unit_engage_battle_spells,
             unit_engage_piercing, unit_engage_pursuit, unit_engage_bodyguard, unit_guard_growth, unit_known_summons, unit_bound_summon,
             unit_command_count, unit_battle_summons, unit_summon_places, unit_is_familiar, familiar_bind_target,
             unit_legion_city_to_choose, unit_buy_out_price, unit_buy_out_targets, unit_has_false_colours,

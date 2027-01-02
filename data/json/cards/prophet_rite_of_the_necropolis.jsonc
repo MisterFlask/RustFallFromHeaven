@@ -45,8 +45,9 @@
   "units": [
     {
       "type": "UNIT_LICH_PRINCE",
+      "battle_stats": {"attack": 31, "defense": 4, "magic": 39, "magic_defense": 14, "attack_growth": 100},
       "stats": {
-        "hp": 35,
+        "hp": 41,
         "attack": 50,
         "defense": 25,
         "magic": 70,
@@ -298,14 +299,14 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_RITE_OF_THE_NECROPOLIS": "Rite of the Necropolis",
-    "TXT_KEY_TECH_CARD_RITE_OF_THE_NECROPOLIS_HELP": "[ICON_BULLET]World spell, once: the Necropolis is born on the three City Ruins nearest your capital: three cities of size 2, each with Walls and two Pyre Zombies.[NEWLINE][ICON_BULLET]Its hero: the Lich-Prince (magic 70, Death Grip in battle, Immortal).[NEWLINE][ICON_BULLET]Its cities need no food (Fallow).[NEWLINE][ICON_BULLET]Each living unit killed in a battle on its land rises there as its Pyre Zombie.[NEWLINE][ICON_BULLET]+2 attitude toward you, -2 toward good civilizations.[NEWLINE][ICON_BULLET]Needs three City Ruins a city can stand on (unowned or yours).[NEWLINE][ICON_BULLET]Not drawn by good civilizations.",
+    "TXT_KEY_TECH_CARD_RITE_OF_THE_NECROPOLIS_HELP": "[ICON_BULLET]World spell, once: the Necropolis is born on the three City Ruins nearest your capital: three cities of size 2, each with Walls and two Pyre Zombies.[NEWLINE][ICON_BULLET]Its hero: the Lich-Prince (39 MAG, Death Grip in battle, Immortal).[NEWLINE][ICON_BULLET]Its cities need no food (Fallow).[NEWLINE][ICON_BULLET]Each living unit killed in a battle on its land rises there as its Pyre Zombie.[NEWLINE][ICON_BULLET]+2 attitude toward you, -2 toward good civilizations.[NEWLINE][ICON_BULLET]Needs three City Ruins a city can stand on (unowned or yours).[NEWLINE][ICON_BULLET]Not drawn by good civilizations.",
     "TXT_KEY_TECH_CARD_RITE_OF_THE_NECROPOLIS_PEDIA": "The old dead of the fallen cities do not lie quiet. Speak the rite over their ruins and they build again, in bone.[NEWLINE][NEWLINE]Expert: raise it on the ruins your rivals must march past, never beside your own expansion.",
     "TXT_KEY_SPELL_RITE_OF_THE_NECROPOLIS": "Rite of the Necropolis",
     "TXT_KEY_SPELL_RITE_OF_THE_NECROPOLIS_HELP": "[ICON_BULLET]The Necropolis is born on the three City Ruins nearest your capital: three cities of size 2, each with Walls and two Pyre Zombies, and the Lich-Prince.[NEWLINE][ICON_BULLET]+2 attitude toward you, -2 toward good civilizations.[NEWLINE][ICON_BULLET]Once per game. Needs three City Ruins a city can stand on (unowned or yours).",
     "TXT_KEY_BUILDING_PALACE_NECROPOLIS": "Palace",
     "TXT_KEY_UNIT_LICH_PRINCE": "Lich-Prince",
     "TXT_KEY_UNIT_LICH_PRINCE_PEDIA": "The Lich-Prince was a king once. He keeps the crown, and the court, and nothing else of that life.",
-    "TXT_KEY_UNIT_LICH_PRINCE_STRATEGY": "A Lich far above its era: magic 70 and Death Grip in battle. Immortal: once, killed, it returns to its capital.",
+    "TXT_KEY_UNIT_LICH_PRINCE_STRATEGY": "A Lich far above its era: 39 MAG and Death Grip in battle. Immortal: once, killed, it returns to its capital.",
     "TXT_KEY_CIV_NECROPOLIS_DESC": "The Necropolis",
     "TXT_KEY_CIV_NECROPOLIS_SHORT_DESC": "Necropolis",
     "TXT_KEY_CIV_NECROPOLIS_ADJECTIVE": "Necropolitan",

@@ -364,7 +364,7 @@ export function preferredRow(u) {
 /** The first of a unit's battle numbers: "ATK 40 · DEF 40 · HP 55/120" (the panel's line; the rest
  *  is on the unit card, its tooltip). */
 export function engageBrief(u) {
-  const st = (v) => Math.round((v ?? 0) / 10);
+  const st = (v) => Math.round((v ?? 0) / 100);
   const hp = battleHp(u);
   return `ATK ${st(u.engage_attack)} · DEF ${st(u.engage_defense)} · HP ${hp?.hp ?? 0}/${hp?.max ?? 0}`;
 }
@@ -381,19 +381,19 @@ export function battleHp(u) {
 
 /** A unit's battle numbers as the unit card's tiles (docs/UNIT_STATS.md), always these nine in
  *  this order: HP, ATK, DEF, MAG, MDEF, ACC, EVA, CRIT, SPD (`{key, label, value, off}`). HP is the
- *  battle's maximum (`engage_max_hp`); ATK, DEF, MAG and MDEF are the view's x100 values over 10,
- *  rounded; the rest as sent. A number the unit does not use (MAG for a non-caster: under 10) or
+ *  battle's maximum (`engage_max_hp`); ATK, DEF, MAG and MDEF are the view's x100 values over 100,
+ *  rounded; the rest as sent. A number the unit does not use (MAG for a non-caster: under 1) or
  *  the view does not send is `off`, its value "—", so the tiles never shift. Null without
  *  engagements (a sea or air unit). A unit type's `battle` reads the same (`{type, ...battle}`). */
 export function engageStats(u) {
   if (u?.engage_attack === undefined || u?.engage_attack === null) return null;
-  const st = (v) => (has(v) ? Math.round(v / 10) : null);
+  const st = (v) => (has(v) ? Math.round(v / 100) : null);
   const tile = (key, label, v, use = has(v)) => ({ key, label, value: use ? String(v) : "—", off: !use });
   return [
     tile("hp", "HP", u.engage_max_hp),
     tile("attack", "ATK", st(u.engage_attack)),
     tile("defense", "DEF", st(u.engage_defense)),
-    tile("magic", "MAG", st(u.engage_magic), (u.engage_magic ?? 0) >= 10),
+    tile("magic", "MAG", st(u.engage_magic), (u.engage_magic ?? 0) >= 100),
     tile("magic_defense", "MDEF", st(u.engage_magic_defense)),
     tile("accuracy", "ACC", u.engage_accuracy),
     tile("evasion", "EVA", u.engage_evasion),
@@ -516,7 +516,7 @@ export function cardRows(u, d = {}) {
     has(u.engage_innate) && u.engage_innate >= 0
       ? {
           spell: dname("SpellType", u.engage_innate),
-          magic: has(u.engage_innate_magic) ? String(Math.round(u.engage_innate_magic / 10)) : null,
+          magic: has(u.engage_innate_magic) ? String(Math.round(u.engage_innate_magic / 100)) : null,
           calc: Array.isArray(u.engage_innate_calc) ? u.engage_innate_calc : [],
           dmg: Array.isArray(u.engage_innate_dmg) && u.engage_innate_dmg.length ? u.engage_innate_dmg.map(String) : null,
           ...(u.engage_innate_unbound ? { unbound: true } : {}),

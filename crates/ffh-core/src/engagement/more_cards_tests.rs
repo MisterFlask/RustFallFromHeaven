@@ -225,12 +225,12 @@ fn the_kit_reaches_the_fighters() {
     let archer = w.unit(p0, "UNIT_ARCHER", from);
     // (A guard type outside a city: its hits' percentage reads its type only.)
     let guard = w.unit(p1, "UNIT_TOWN_GUARD", to);
-    let (guard_before, axe_before) = (w.g.engage_pair_pct(archer, guard), w.g.engage_pair_pct(archer, champion));
+    let (guard_before, axe_before) = (w.g.engage_matchup(archer, guard), w.g.engage_matchup(archer, champion));
     assert_eq!(w.g.unit_damage_vs_guards(archer), 0);
     w.promote(archer, "PROMOTION_FIRE_ARROWS");
     assert_eq!(w.g.unit_damage_vs_guards(archer), 100);
-    assert!(w.g.engage_pair_pct(archer, guard) > guard_before, "+100% to city guards");
-    assert_eq!(w.g.engage_pair_pct(archer, champion), axe_before, "nothing more against other units");
+    assert!(w.g.engage_matchup(archer, guard) > guard_before, "+100% to city guards");
+    assert_eq!(w.g.engage_matchup(archer, champion), axe_before, "nothing more against other units");
     w.g.unit_kill(guard, false, None);
     let gryphon = w.unit(p0, "UNIT_GRYPHON_RIDER", from);
     let rune = w.unit(p1, "UNIT_RUNEGUARD", to);

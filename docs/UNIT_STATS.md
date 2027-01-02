@@ -47,7 +47,10 @@ On day one the numbers were derived from the old data, so the game plays almost 
 
 ## 2. The stat sheet
 
-All values are integers on a x10 scale: an Axeman (strength 4) has Attack 40.
+**In battles ATK, DEF, MAG and MDEF come from `battle_stats` since 2027-01-02**, in HP of damage
+([Battle damage](SUBTRACTIVE_COMBAT.md)): an Axeman's ATK less the target's DEF is what its hit takes.
+HP, accuracy, evasion, crit and speed are still this sheet's, and its other four values are the
+unit's rating outside battles. They are integers on a x10 scale: an Axeman (strength 4) has Attack 40.
 
 | Stat | Abbr. | Does | Day-one value (derived) |
 |---|---|---|---|
@@ -80,23 +83,26 @@ crit 0..=95; accuracy 0..=200; the rest 0 and above):
 ```jsonc
 "stats": {"hp": 60, "attack": 40, "defense": 40, "magic": 0, "magic_defense": 40,
           "accuracy": 90, "evasion": 0, "crit": 10, "speed": 4},
+"battle_stats": {"attack": 30, "defense": 10, "magic": 0, "magic_defense": 6, "attack_growth": 100},
 ```
+
+`attack_growth` is the percent of a career's ATK growth the unit takes: 150 with one blow a battle, 70 with three.
 
 ## 3. Hits
 
 **Physical** (STRIKE, CHARGE, STAB, SHOOT, BOMBARD):
 
 - Hit chance = hitter ACC − target EVA − the action's penalty (SHOOT 10, BOMBARD 15), kept
-  within 5..100. The old miss chance was 10 + penalty + dodge, so day one is unchanged.
+  within 25..100 (`MAX_MISS`, 2027-01-02; 5..100 before). The old miss chance was 10 + penalty + dodge, so day one is unchanged.
 - Crit chance = hitter CRIT (at most 95). A crit deals 150% damage, and one on a STRIKE or CHARGE
   knocks the target back, as before. BOMBARD and splash never crit.
-- Expected damage = `40 x ATK / (ATK + DEF)` HP (decision 1). After that, the rest is the old
-  rules: ground percentages, the charge bonus, splash, the 80–120% roll, the siege floor and
+- Expected damage = `ATK - DEF` HP, at least 5 ([Battle damage](SUBTRACTIVE_COMBAT.md)). Matchups, the
+  charge and most ground rules add to ATK first. After that, the rest is the old rules: shots into cover, splash, the 80–120% roll, the siege floor and
   withdrawal.
 
 **Magic** (SPELL):
 
-- Expected damage = `40 x MAG / (MAG + MDEF)` x the spell's power x
+- Expected damage = `MAG - MDEF` (at least 5) x the spell's power x
   `(100 − the target's resistance to the spell's damage type)%`.
 - A battle spell used to ignore the target's elemental resistance. Now a Fire Elemental shrugs off
   Ring of Flames.
@@ -120,7 +126,8 @@ See [Promotions and veterancy](PROMOTIONS.md) for the current XP choices and the
 tables. A primary promotion's `growth` is applied once per level above 1, in addition to its
 fixed `stat_changes`, in the same two kinds as below. Upgrading or restoring a unit recalculates
 that growth from its level. A specialty is no stat change: it multiplies the damage of the hits it
-applies to (`Game::specialty_bonus`, or the promotion's `damage_vs`), spells included.
+applies to (`Game::specialty_bonus`, or the promotion's `damage_vs`), spells included; since
+2027-01-02 it adds to ATK and MAG (+30% is +6).
 
 The FFH2 promotions named in the rest of this section (Combat, Drill, Flanking, City Raider and the
 like) keep these effects on a unit that holds one, but since 2026-12-20 only ships still pick them
@@ -131,6 +138,9 @@ when they level. A land unit has one only as a grant.
 - **Flat:** points added to the stat.
 - **Percent:** summed with the stat's other percentages, then applied once. A positive sum applies
   as `x (100 + m) / 100`, a negative one as `x 100 / (100 − m)`, as the old strength.
+
+In battles both become points of ATK, DEF, MAG or MDEF: 10% is 1 point and a flat 10 is 2
+(`points_change`, `change_x100`; docs/SUBTRACTIVE_COMBAT.md). HP stays a percentage.
 
 ```jsonc
 "stat_changes": {"attack": {"percent": 20}, "defense": {"percent": 20}, "magic": {"percent": 5}},
@@ -270,7 +280,8 @@ data (`--apply`). In short:
 
 ## 9. Decisions (the owner chose each recommended answer, 2026-11-05)
 
-Decisions 5 and 6 were reversed later, as each says.
+Decisions 5 and 6 were reversed later, as each says, and decision 1 on 2027-01-02: the subtractive
+alternative is in force, with new sheets and smaller bonuses (docs/SUBTRACTIVE_COMBAT.md).
 
 1. **Damage formula.** Recommended: **keep the ratio `40 x ATK / (ATK + DEF)`**. It behaves across
    FFH's wide tier range (strength 2 to 33): a weak unit still chips a strong one, and today's

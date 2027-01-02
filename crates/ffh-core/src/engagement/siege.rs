@@ -10,7 +10,7 @@
 //! it can kill a guard) and every land unit at war with the bomber on the city's plot (half the
 //! rate, less its collateral protection, never below `SIEGE_BOMBARD_FLOOR_PERCENT` of its HP).
 //! The city's guards are its guard units (`city/guards.rs`); in a battle they are ordinary
-//! defenders, their HP, defence and magic defence grown by the city's defence (`stats.rs`).
+//! defenders, their HP grown by the city's defence (`stats.rs`).
 
 use ffh_data::*;
 

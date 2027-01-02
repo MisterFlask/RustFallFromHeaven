@@ -1,5 +1,5 @@
 // B13 Dragon's Oath (docs/DECKS_ROUND8.md; C.4: a dragon of its own, not Drifa: large, 90 HP,
-// attack 150 / defence 120, the dragons' movement, Breathe Fire, no Fear). Sylvarith, the Singing
+// ATK 48, DEF 16, the dragons' movement, Breathe Fire, no Fear). Sylvarith, the Singing
 // Wyrm, is a world unit: one in the world, never trained. It moves as Drifa does (3 moves, over
 // impassable terrain at a plain move's cost). It has no Dragon promotion (that one gives Fear), so
 // its Breathe Fire is its own copy of the dragons' spell. Rules: crates/ffh-core/src/ffh/cards/world_spells_2.rs.
@@ -32,7 +32,8 @@
   "units": [
     {
       "type": "UNIT_SYLVARITH",
-      "stats": {"hp": 90, "attack": 150, "defense": 120, "magic": 0, "magic_defense": 84, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 6},
+      "stats": {"hp": 127, "attack": 150, "defense": 120, "magic": 0, "magic_defense": 84, "accuracy": 90, "evasion": 0, "crit": 10, "speed": 6},
+      "battle_stats": {"attack": 48, "defense": 16, "magic": 0, "magic_defense": 13, "attack_growth": 100},
       "engage_rows": [
         {"action": "STRIKE", "count": 2},
         {"action": "STRIKE", "count": 1},
@@ -103,7 +104,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_DRAGONS_OATH": "Dragon's Oath",
-    "TXT_KEY_TECH_CARD_DRAGONS_OATH_HELP": "[ICON_BULLET]World spell, once a game: Dragon's Oath.[NEWLINE][ICON_BULLET]Sylvarith, the Singing Wyrm, joins you in your capital: a large dragon, HP 90, attack 150, defence 120, 3 moves over any land, peaks included, Breathe Fire. It has no Fear.[NEWLINE][ICON_BULLET]One Sylvarith in the world: not while another lives.",
+    "TXT_KEY_TECH_CARD_DRAGONS_OATH_HELP": "[ICON_BULLET]World spell, once a game: Dragon's Oath.[NEWLINE][ICON_BULLET]Sylvarith, the Singing Wyrm, joins you in your capital: a large dragon, 127 HP, 48 ATK, 16 DEF, 3 moves over any land, peaks included, Breathe Fire. It has no Fear.[NEWLINE][ICON_BULLET]One Sylvarith in the world: not while another lives.",
     "TXT_KEY_TECH_CARD_DRAGONS_OATH_PEDIA": "A song older than the elves calls a wyrm out of the high places, and it swears itself to the singer's people.",
     "TXT_KEY_SPELL_DRAGONS_OATH": "Dragon's Oath",
     "TXT_KEY_SPELL_DRAGONS_OATH_HELP": "[ICON_BULLET]Sylvarith, the Singing Wyrm, joins you in your capital.[NEWLINE][ICON_BULLET]Not while a Sylvarith lives.",
