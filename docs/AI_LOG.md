@@ -41,6 +41,12 @@ one, and nothing asked for it; and a governed city never takes an ordinary build
 above, 35 empires made to run Theocracy for 45 turns from turn 160 went from 39% of their cities with the state
 religion to 51%, and from 36% with it alone to 43%. Most of them lacked Priesthood then, so few had an inquisitor.
 
+In 8 whole games before and after (56 empires, the same seeds), Theocracy went from 0 empires to 14 and from 0% to 10%
+of the turns after 200, Magocracy from 10 to 19 and 3% to 11%, Republic stayed at 25 to 27 and 17% to 15%, and
+Aristocracy fell from 40% to 25%; 32 inquisitions were cast. The median empire got to Theocracy at turn 245 of about
+275. From turn-220 saves played 45 turns on, giving up the government the AI had picked cost output (production and
+commerce) in all 12 trials of the three: Magocracy 19% (3 empires), Theocracy 10% (5), Republic 9% (4).
+
 ## Rushing with population (2027-01-02, kept)
 
 With the rule (docs/PORTING.md, "Slavery's rush turns food into production"). The AI rushed only at the happiness
