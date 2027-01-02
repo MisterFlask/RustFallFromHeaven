@@ -1259,10 +1259,10 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         }
     }
 
-    // A priest for the inquisitions (Theocracy).
-    if safe && ctx.afford && !ctx.broke && crate::one_faith::wants_priest(g, p) {
-        if let Some(u) = best_unit(g, c, Role::Priest) {
-            return Some((Choice::Train(u, UnitAIType::UNITAI_MEDIC), "inquisitor"));
+    // One faith (Theocracy): a Temple, missionaries, and a priest for the inquisitions.
+    if safe {
+        if let Some(choice) = crate::one_faith::production(g, c).filter(|(ch, _)| !governor_builds(ch)) {
+            return Some(choice);
         }
     }
 
@@ -2392,17 +2392,14 @@ pub(crate) fn cities_to_convert(g: &Game, c: CityId, r: ReligionType) -> Vec<Cit
 /// production, step 9 of `decide`). `None` while one of ours lives or is in training. The city
 /// gains the happiness the state religion gives there, the gold a shrine of ours makes of it, and
 /// the best building the religion opens there, which its own hammers build after him: so a
-/// missionary for a Temple scores as the Temple would with his turns added. Where one faith pays
-/// (Theocracy), that too: half of it where an inquisitor must follow him. At the odds of the
+/// missionary for a Temple scores as the Temple would with his turns added. At the odds of the
 /// spread, about four in five as abroad.
 fn missionary_home(g: &Game, c: CityId) -> Option<(UnitType, i32)> {
     let d = g.d;
     let p = g.cities[c].owner;
     let r = g.player_get_state_religion(p)?;
     let without = cities_to_convert(g, c, r);
-    // (One at a time; while one faith pays, one more for every three cities.)
-    let one_faith = crate::one_faith::pays(g, p);
-    if without.is_empty() || missionaries_of(g, p, r) > if one_faith { without.len() as i32 / 3 } else { 0 } {
+    if without.is_empty() || missionaries_of(g, p, r) > 0 {
         return None;
     }
     let u = best_missionary(g, c, r)?;
@@ -2419,8 +2416,7 @@ fn missionary_home(g: &Game, c: CityId) -> Option<(UnitType, i32)> {
     let best = without
         .into_iter()
         .map(|o| {
-            let faith = if one_faith { crate::one_faith::city_points(g, o) * if g.city_religion_count(o) == 0 { 2 } else { crate::one_faith::share(g, o, r) / 50 } / 2 } else { 0 };
-            let at_once = shrine + faith + crate::valuation::happiness_points(g, o, g.players[p].state_religion_happiness.max(0));
+            let at_once = shrine + crate::valuation::happiness_points(g, o, g.players[p].state_religion_happiness.max(0));
             let building = opens.iter().filter(|&&b| g.city_num_building(o, b) == 0).map(|&b| {
                 let value = building_value(g, o, b, 0).max(0);
                 (at_once + value) * 100 / (turns + g.city_production_turns_left_building(o, b, 0).max(1))

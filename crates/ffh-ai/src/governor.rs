@@ -45,7 +45,8 @@ use crate::Ai;
 /// What a governed city builds now, and why: the garrison its quota asks for ([`garrison_need`];
 /// also a second defender, or more defenders while the garrison is missing or the threat
 /// overwhelms it, `oracle::garrison_endangered`), a probe's
-/// choice, the building that opens units ([`unit_building`]), its best ranked building
+/// choice, the building that opens units ([`unit_building`]), what one faith asks for
+/// ([`crate::one_faith::production`]), its best ranked building
 /// ([`ranked_buildings`]), a missionary, a process.
 pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
     dlog::production_starts();
@@ -98,6 +99,13 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
     // 2. A building that opens units (`unit_building`).
     if let Some(b) = unit_building(g, c, threat, defense) {
         return Some((Choice::Construct(b), "governor_unit_building"));
+    }
+
+    // One faith, for an AI (Theocracy): a Temple, missionaries, and a priest for the inquisitions.
+    if !g.players[p].human && threat * 2 <= defense {
+        if let Some(choice) = crate::one_faith::production(g, c) {
+            return Some(choice);
+        }
     }
 
     // 3. The best building for the role (an ambitious governor: the costliest it may build).

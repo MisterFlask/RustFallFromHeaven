@@ -1,8 +1,9 @@
 //! One faith (Theocracy, `CivicInfo::one_faith_yield_modifier`): a city where the state religion is
-//! the only religion gives more. The AI makes its cities so. A missionary brings the state religion
-//! (`production::missionary_home`, `units::missionary`), and a priest removes the others with
-//! Inquisition, which the civic lets him cast: one priest for it at a time.
+//! the only religion gives more. The AI makes its cities so ([`production`]). Missionaries bring the
+//! state religion (`units::missionary`), from a city with its Temple, and a priest removes the others
+//! with Inquisition, which the civic lets him cast: one priest for it at a time.
 
+use crate::production::{best_missionary, best_unit, cities_to_convert, missionaries_of, Choice, Role};
 use crate::units::{alive, first_with_a_way, move_to, skip};
 use crate::view::View;
 use ffh_core::game::Game;
@@ -11,6 +12,8 @@ use ffh_data::*;
 
 /// The turns an inquisitor travels at most to a city.
 const INQUISITOR_TURNS: i32 = 25;
+/// The turns a city spends at most on a missionary or a Temple for them.
+const MAX_TURNS: i32 = 10;
 
 /// The sum of the civics' one-faith modifiers of player `p`, by yield; none without a state religion.
 fn modifiers(g: &Game, p: PlayerId) -> [i32; YieldType::NUM] {
@@ -66,6 +69,46 @@ fn to_purge(g: &Game, p: PlayerId) -> Vec<CityId> {
     let Some(r) = g.player_get_state_religion(p).filter(|_| pays(g, p)) else { return Vec::new() };
     let mixed = |&c: &CityId| !g.cities[c].outpost && g.city_religion_count(c) > i32::from(g.cities[c].has_religion[r]) && can_purge(g, c, r);
     g.players[p].cities.iter().copied().filter(mixed).collect()
+}
+
+/// What city `c` makes for one faith while it pays: a missionary for a city it may bring to it, one
+/// and one more for every three such cities; a Temple, where missionaries are trained, in the city
+/// that reaches the most cities no Temple serves; a priest for the inquisitions. Units only while the
+/// empire affords them.
+pub(crate) fn production(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
+    let p = g.cities[c].owner;
+    let r = g.player_get_state_religion(p).filter(|_| pays(g, p))?;
+    let afford = crate::economy::can_afford_unit(g, p, true, crate::production::war_footing(g, p)) && !crate::production::financial_trouble(g, p);
+    let reached = |from: CityId| cities_to_convert(g, from, r).into_iter().filter(|&o| share(g, o, r) > 0);
+    if let Some(u) = best_missionary(g, c, r) {
+        let cities = reached(c).count() as i32;
+        if afford && cities > 0 && missionaries_of(g, p, r) <= cities / 3 && g.city_production_turns_left_unit(c, u, 0) <= MAX_TURNS {
+            return Some((Choice::Train(u, UnitAIType::UNITAI_MISSIONARY), "one_faith_missionary"));
+        }
+    } else if let Some(b) = temple(g, r).filter(|&b| g.city_can_construct(c, b, false, false, false) && g.city_production_turns_left_building(c, b, 0) <= MAX_TURNS) {
+        let served = |o: CityId| g.cities[o].has_religion[r] && (g.city_num_building(o, b) > 0 || o != c && g.city_production_building(o) == Some(b));
+        let mut unserved: Vec<CityId> = reached(c).collect();
+        for &o in g.players[p].cities.iter().filter(|&&o| served(o)) {
+            let there = cities_to_convert(g, o, r);
+            unserved.retain(|t| !there.contains(t));
+        }
+        // (Another city that reaches as many and is faster makes it instead.)
+        let rank = |o: CityId| (unserved.iter().filter(|&&t| cities_to_convert(g, o, r).contains(&t)).count(), g.city_yield_rate(o, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(o));
+        let better = |&o: &CityId| o != c && g.city_can_construct(o, b, false, false, false) && rank(o) > rank(c);
+        if !unserved.is_empty() && !g.players[p].cities.iter().any(better) {
+            return Some((Choice::Construct(b), "one_faith_temple"));
+        }
+    }
+    if afford && wants_priest(g, p) {
+        return best_unit(g, c, Role::Priest).map(|u| (Choice::Train(u, UnitAIType::UNITAI_MEDIC), "inquisitor"));
+    }
+    None
+}
+
+/// The building a missionary of religion `r` is trained with: its Temple.
+fn temple(g: &Game, r: ReligionType) -> Option<BuildingType> {
+    let info = |u: UnitType| &g.d.units[u];
+    g.d.units.keys().filter(|&u| info(u).unit_ai_type[UnitAIType::UNITAI_MISSIONARY] && info(u).religion_spreads[r] > 0).find_map(|u| info(u).prereq_building)
 }
 
 /// Whether player `p` wants a priest for its inquisitions: it has a city to purge, and no priest of
@@ -152,6 +195,31 @@ mod tests {
         g.set_holy_city(g.d.t("RELIGION_THE_ASHEN_VEIL"), Some(cities[1]), false);
         assert_eq!(share(&g, cities[1], order), 0, "the holy city of another religion");
         assert!(to_purge(&g, US).is_empty());
+    }
+
+    /// The city with the state religion makes a Temple, then a missionary, then the inquisitor.
+    #[test]
+    fn a_temple_comes_first_then_missionaries() {
+        for theocracy in [true, false] {
+            let (mut g, cities, order) = empire(theocracy);
+            let d = g.d;
+            let team = g.players[US].team;
+            for t in d.techs.keys() {
+                if d.techs[t].research_cost > 0 {
+                    g.teams[team].has_tech[t] = true;
+                }
+            }
+            g.city_change_population(cities[0], 9);
+            g.cities[cities[0]].base_yield_rate[YieldType::YIELD_PRODUCTION.idx()] = 40;
+            let temple = d.t::<BuildingType>("BUILDING_TEMPLE_OF_THE_ORDER");
+            let first = production(&g, cities[0]).map(|(_, why)| why);
+            assert_eq!(first, theocracy.then_some("one_faith_temple"));
+            assert_eq!(production(&g, cities[2]), None, "it has no religion");
+            g.city_set_num_real_building(cities[0], temple, 1);
+            assert_eq!(production(&g, cities[0]).map(|(_, why)| why), theocracy.then_some("one_faith_missionary"));
+            g.city_set_has_religion(cities[2], order, true, false, false);
+            assert_eq!(production(&g, cities[0]).map(|(_, why)| why), theocracy.then_some("inquisitor"));
+        }
     }
 
     /// A priest walks to the city with two religions and purges it, under Theocracy only.
