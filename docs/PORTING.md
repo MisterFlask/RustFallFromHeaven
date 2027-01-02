@@ -2659,7 +2659,7 @@ Those the data does have no longer come up either ("No random events" above).
   `player_legacy_score` for tools; no rule reads it. The final/victory variants of
   `getScoreComponent` (Hall of Fame, replays: not ported) were removed. Save format 2.
   Player-visible effects:
-  - **The turn limit** (when the Elohim are not in the game: "The Armageddon ending" above) goes to
+  - **The turn limit** ("The Armageddon ending" above) goes to
     the team with the largest share of the world at max turns (a tie
     still means no winner). In the 26 time-victory games of the score dataset the winner changed
     in 10.
@@ -2999,7 +2999,7 @@ that no player chooses):
 - **A crusade's Host is no civilization of its own** (2026-12-23): it is not in the list of world
   rituals, The Gilded Legion does not choose it, Name the Tithe does not name it, and Hellfire's
   Champions, Manes, Angels, and Carcosa never go to it though it has its target's civilization type.
-  Nor does it win the demonic victory beside the Infernals, or the turn limit's beside the Elohim.
+  Nor does it win the demonic victory beside the Infernals, or at the turn limit.
   No event names it. It has none of its target's powers: the cities it holds keep their religions
   (against the Republic of Ash, the Infernals, or the Mercurians) and gain no demonic building, Dwarven
   Vault, or hell terrain, and its battles raise no Cinder Angels, Pyre Zombies, or Angels. It is not the Infernals of

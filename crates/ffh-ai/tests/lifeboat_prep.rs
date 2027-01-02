@@ -329,6 +329,7 @@ fn two_players_do_not_take_turns_at_the_culture_bid() {
 #[test]
 fn a_bard_without_a_way_to_the_bids_city_is_left_to_other_uses() {
     let mut g = game();
+    last_third(&mut g);
     let d = g.d;
     let capital = g.player_get_capital_city(ELVES).unwrap();
     let floor = g.culture_threshold(d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL));

@@ -5264,7 +5264,8 @@ less 5 (`prep_turns`, `PREP_MARGIN`); the most cultured city is locked at 100.
   slider and coming back as it eased. The estimate moves with the slider itself, so a bid under way (the slider
   set, or a city turning production to culture) is kept down to four fifths of the mark and eases its
   slider only when the lesser effort is a tenth above it. It is due when the counter
-  reaches 100 (`turns_to_100`).
+  reaches 100 (`turns_to_100`), and not made before the last third of the doom clock: no estimate of every rival's
+  culture holds longer.
 - *Domination*: land at 78% - 2 per civ team ever alive (66% with 6 civs) and people 25 points
   above the runner-up's share; once we hold half the land needed, the cities still to take at
   30 turns each; off once the counter is at 100. *Conquest*: when our power is twice all the

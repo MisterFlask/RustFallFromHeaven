@@ -36,6 +36,9 @@ The seals came due in a bunch at the end. Median turn at each threshold, Normal:
 A seal fails for 30 turns. Before the cuts the four from 60 to 90 came due within 36 turns, because one +20
 starts two seals at once. Now they come 60 turns apart.
 
+Six Quick games with the final rules (seeds 1-6, checked every 20 turns) followed the clock exactly. Five
+reached 100; one was won by the Endless Winter at turn 192.
+
 **How it was measured.** 24 Quick games (seeds 1-24) and 16 Normal (seeds 1-16) before and after, the same
 seeds, with every change of the counter traced to its caller, up to the turn it reached 100. One Normal game after the cuts
 ended by domination at turn 303 without reaching it, and is left out of its median. In "before" a dying unit's Prophecy Mark is

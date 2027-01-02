@@ -28,7 +28,14 @@ The owner's rulings of docs/COUNTER_SOURCES.md. What the AI lost: the routes `Ho
 told the two apart. `doom_sites::due_in` is exact too. What it gained: `own::seal_ritual` in place of one Elegy or
 Hallowing a game.
 
-@@MEASURED@@
+The exact clock is long: at the start of the game it asked every civilization for culture bids 400 turns ahead (a test
+showed it). `culture_bid` now waits for the last third of the clock, which is as far as the old estimate ever looked.
+The Tower of Mastery and the final Altar have no such limit, so more civilizations may go for them, and earlier: not measured.
+
+Seven whole Quick games (Standard, six civilizations, seeds 1-6, seed 4 twice) followed the clock exactly. Seeds 2, 3, 5 and 6 ended with the
+timer on turn 468, seed 4 on 488 after a fight for the last seal, and seed 1 by the Endless Winter on 192. The rituals
+are rare: in three small games with the Sheaim and the Elohim one Elegy was made and no Hallowing. They cost 402 hammers at Quick, and a seal
+fails for 18 turns.
 
 ## The counter's lesser sources are gone (2027-01-02; a rules change the AI answered)
 
