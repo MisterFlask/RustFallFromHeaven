@@ -249,10 +249,6 @@ impl Controller for Ai {
             expansion::prepare_escorts(self, g, p); // early-expansion
             diplomacy::reconsider_deals(g, p);
             diplomacy::manage(g, &v);
-            // Capitulated into a puppet of its civilization (docs/VASSALS.md, 5.4): gone.
-            if !g.players[p].alive {
-                return;
-            }
             offers::to_humans(g, &v); // ai-offers: deals offered to human players
             // Crusades and loans (docs/CRUSADE.md): pledged units leave before ours move.
             crusade::deliver(g, p);

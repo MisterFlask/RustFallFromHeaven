@@ -53,10 +53,11 @@ impl Game {
         }
     }
 
-    /// Whether `p` draws Inspired techs: a living civilization (not the barbarians) with a city.
+    /// Whether `p` draws Inspired techs: a living civilization (not the barbarians) with a city, and
+    /// not a Dominion, whose research is its master's.
     fn player_draws_inspiration(&self, p: PlayerId) -> bool {
         let pl = &self.players[p];
-        pl.alive && !self.player_is_barbarian(p) && self.player_get_civilization_type(p).is_some() && !pl.cities.is_empty()
+        pl.alive && !self.player_is_dominion(p) && !self.player_is_barbarian(p) && self.player_get_civilization_type(p).is_some() && !pl.cities.is_empty()
     }
 
     /// At the start of `p`'s turn: when a window has opened since its last draw, the Inspired
@@ -184,8 +185,13 @@ impl Game {
             && !self.players[p].inspired_before.contains(&tech)
     }
 
-    /// The commerce `p` makes a turn, averaged over its last `COMMERCE_TURNS` turns (at least 1).
+    /// The commerce `p` makes a turn, averaged over its last `COMMERCE_TURNS` turns, and the research
+    /// its Dominions add now (at least 1).
     fn player_inspiration_commerce(&self, p: PlayerId) -> i64 {
+        self.player_inspiration_own_commerce(p) + self.player_dominions_research(p, None).max(0) as i64
+    }
+
+    fn player_inspiration_own_commerce(&self, p: PlayerId) -> i64 {
         let turn = self.game_turn();
         let hist = &self.players[p].economy_history;
         let (mut sum, mut n) = (0i64, 0i64);

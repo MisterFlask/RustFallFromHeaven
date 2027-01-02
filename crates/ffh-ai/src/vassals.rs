@@ -5,12 +5,12 @@
 //! - **Holding an enemy's capital** long enough (`ffh_core::capitulation`) -- demand its
 //!   capitulation, which it cannot refuse ([`demand`]). Nobody offers one.
 //!
-//! - **A vassal of its own cities** (docs/VASSALS.md, section 4): of the cities, at least
+//! - **A Dominion of its own cities** (docs/VASSALS.md, section 4): of the cities, at least
 //!   `VASSAL_MIN_CITIES`, that the best plan for the empire hands over (`city_plans::hand_over`;
 //!   [`form_own`]).
 //! - **A conquered city** (docs/VASSALS.md, section 5): kept unless the best plan does without it
-//!   (`city_plans::keeps`); then given to the vassal of the old owner's civilization with the most
-//!   cities, else a new one is formed of it when Form a vassal is offered ([`capture_choice`]). The
+//!   (`city_plans::keeps`); then given to the Dominion of the old owner's civilization with the most
+//!   cities, else a new one is formed of it when Form a Dominion is offered ([`capture_choice`]). The
 //!   human's advisor suggests the same.
 //!
 //! As the master: a vassal is taken unless its wars would drag us into one we would lose
@@ -367,8 +367,8 @@ mod tests {
         assert!((0..200).all(|k| !hands_over(&mut g, true, k * 10) || hands_over(&mut g, false, k * 10)), "a further option never costs a city");
     }
 
-    /// The capture rule (docs/VASSALS.md, section 5): a city worth its maintenance is kept, with
-    /// seven cities as with one; one that is not goes to the vassal of the old owner's
+    /// The capture rule (docs/VASSALS.md, section 5): a city worth its maintenance and its research as a
+    /// Dominion's is kept; one that is not goes to the Dominion of the old owner's
     /// civilization with the most cities, else a vassal is formed of it when Form is offered.
     #[test]
     fn a_conquered_city_is_handed_over_only_when_it_costs_more_than_it_makes() {
@@ -377,6 +377,9 @@ mod tests {
         let (a, b) = (PlayerId(1), PlayerId(2));
         let c = g.player_init_city(b, 17, 8, true, true);
         let mut q = ConqueredCityQuestion { can_raze: false, gift_to: None, form_vassal: CaptureVassalOffer::Offered, give_to: Vec::new(), keep_losses: KeepLosses::default() };
+        // (At the ordinary price it makes a little more than it costs, but less than the research it
+        // would bring as a Dominion's.)
+        dearer(&mut g, p, -50);
         assert_eq!(capture_choice(&g, p, c, &q, false), None, "it pays for itself");
         dearer(&mut g, p, 20_000);
         assert_eq!(capture_choice(&g, p, c, &q, false), Some(ConqueredCityChoice::FormVassal));

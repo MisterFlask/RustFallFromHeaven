@@ -132,7 +132,7 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
   |---|---|---|
   | A unit takes the city in battle or walks into it | `unit_set_xy` (`player_pick_conquered_city_owner`) | conquest |
   | A gift, a deal's city (`TRADE_CITIES`), a liberation (`TASK_LIBERATE`, or `TASK_GIFT` to the liberation player) | `TASK_GIFT`, `city_liberate` | hand-over |
-  | A master's transfer to its vassal, a vassal formed of one's own cities, a capitulation into a puppet (docs/VASSALS.md) | `player_transfer_city_to_vassal`, `player_form_vassal` (`player_found_vassal`), `team_absorb_capitulation` (`city_pass_intact`) | hand-over |
+  | A master's transfer to its vassal, a vassal formed of one's own cities (docs/VASSALS.md) | `player_transfer_city_to_vassal`, `player_form_vassal` (`player_found_vassal`; `city_pass_intact`) | hand-over |
   | Handed on at the capture: Give to a vassal of the old owner's civilization, Form a vassal of it (docs/VASSALS.md, section 5), a human conqueror's Gift to the liberation player | `player_give_conquered_city`, `player_form_capture_vassal`, `apply_conquered_city_answer` (`TASK_GIFT`) | hand-over (the conquest's weak squad passes on) |
   | Handed on at the capture: a crusade Host's capture to its victim, a loan general's to its borrower (docs/CRUSADE.md) | `crusade_after_city_acquired` | hand-over (the same) |
   | A crusade's dissolution: the draft, the unclaimed cities, a loan general's spoils (docs/CRUSADE.md) | `crusade/dissolve.rs`, `loan_hand_over_spoils` | hand-over |

@@ -264,7 +264,7 @@ impl Game {
             return;
         }
         let cost = self.team_get_research_cost(team, tech);
-        let gain = ((cost + 19) / 20).min(cost * 3 / 4 - self.teams[team].research_progress[tech]);
+        let gain = ((cost + 19) / 20).min(cost * 3 / 4 - self.team_get_research_progress(team, Some(tech)));
         if gain > 0 {
             self.team_change_research_progress(team, tech, gain, p);
             let turn = self.game_turn();

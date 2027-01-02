@@ -1272,6 +1272,7 @@ impl Game {
 
             if self.teams[t].vassal[master] {
                 self.teams[t].capitulated = capitulated;
+                self.teams[t].dominion.0 = false; // (`team_make_dominion`)
                 self.teams[t].vassal_mandate = crate::vassals::VassalMandate::Steady;
                 self.teams[t].vassal_war_offense = true;
                 self.teams[t].vassal_raid_offense = false;
@@ -1402,6 +1403,8 @@ impl Game {
                 }
 
                 self.teams[t].capitulated = false;
+                // A Dominion set free keeps the techs, and researches for itself from now on.
+                self.teams[t].dominion.0 = false;
                 self.teams[t].vassal_mandate = crate::vassals::VassalMandate::Steady;
                 self.teams[t].vassal_war_offense = true;
                 self.teams[t].vassal_raid_offense = false;

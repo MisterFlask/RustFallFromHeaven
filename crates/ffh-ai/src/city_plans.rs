@@ -3,10 +3,10 @@
 //! courthouses, and each way costs what the others would have brought.)
 //!
 //! A [`Plan`] is a government, a courthouse in each city where one pays for itself, and the cities
-//! handed to a vassal. Every plan is worth what the whole empire makes under it, a turn, over the
+//! handed to a Dominion. Every plan is worth what the whole empire makes under it, a turn, over the
 //! turns left in the game ([`Books::score`]): the output of the cities kept, less their
 //! maintenance as that plan leaves it, the change of government with its anarchy, the courthouses'
-//! hammers, and the tribute of the cities handed over. Savings therefore do not add up twice (a
+//! hammers, and the research the cities handed over still bring us (`ffh_core::dominion`). Savings therefore do not add up twice (a
 //! courthouse saves less under City States), and a city handed over costs all it would ever have
 //! made. Cities are handed over only when the best plan that does so beats the best that does not.
 //!
@@ -21,7 +21,6 @@
 use ffh_core::controller::ConqueredCityQuestion;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
-use ffh_core::vassals::VASSAL_TRIBUTE_PERCENT;
 use ffh_data::*;
 
 use crate::valuation as val;
@@ -31,9 +30,9 @@ use crate::valuation as val;
 struct Holding {
     city: CityId,
     population: i32,
-    /// What it makes for us, and what a vassal would send us of it.
+    /// What it makes for us, and the research it would bring us as a Dominion's.
     worth: i64,
-    tribute: i64,
+    research: i64,
     distance: i64,
     /// Its landmass, when no government center of ours is there (colony maintenance).
     colony: Option<AreaId>,
@@ -93,7 +92,19 @@ fn output(g: &Game, c: CityId, gold_w: i64) -> i64 {
     production + commerce(g, c, gold_w) + g.city_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE) as i64 * val::BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_CULTURE.idx()] as i64 / 100
 }
 
-/// The part of [`output`] a vassal's tribute is taken from: gold and research.
+/// The share of its gold and research a Dominion's AI makes as research: 82% over the 561 turns of 15
+/// Dominions in 12 games (docs/AI_LOG.md, 2027-01-02).
+const DOMINION_RESEARCH_PERCENT: i64 = 80;
+
+/// What city `c` would bring us a turn as a Dominion's, in civic points: its research is ours, its
+/// gold its own.
+fn dominion_research(g: &Game, c: CityId) -> i64 {
+    let rate = |k: CommerceType| g.city_commerce_rate_times100(c, k) as i64;
+    (rate(CommerceType::COMMERCE_GOLD) + rate(CommerceType::COMMERCE_RESEARCH)) * DOMINION_RESEARCH_PERCENT / HUNDRED
+        * val::BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_RESEARCH.idx()] as i64 / HUNDRED
+}
+
+/// The part of [`output`] that is gold and research.
 fn commerce(g: &Game, c: CityId, gold_w: i64) -> i64 {
     let rate = |k: CommerceType| g.city_commerce_rate_times100(c, k) as i64;
     (rate(CommerceType::COMMERCE_GOLD) * gold_w + rate(CommerceType::COMMERCE_RESEARCH) * val::BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_RESEARCH.idx()] as i64) / 100
@@ -158,7 +169,7 @@ impl Books {
                 city: c,
                 population: city.population,
                 worth: books.grown(now, age(c)),
-                tribute: commerce(g, c, gold_w) * VASSAL_TRIBUTE_PERCENT as i64 / 100,
+                research: dominion_research(g, c),
                 distance: g.city_calculate_distance_maintenance_times100(c) as i64 * 100 / dm,
                 colony: colony(g, p, c),
                 modifier: city.maintenance_modifier,
@@ -199,7 +210,7 @@ impl Books {
             city: c,
             population,
             worth: self.grown((self.each * population as i64 / HUNDRED / 2).min(self.typical), 0) * calm / self.turns,
-            tribute: commerce(g, c, self.gold_w) * VASSAL_TRIBUTE_PERCENT as i64 / 100,
+            research: dominion_research(g, c),
             distance: g.player_distance_maintenance_times100(self.p, city.x, city.y, population, None) as i64 * 100 / dm,
             colony: colony(g, self.p, c),
             modifier: 0,
@@ -233,7 +244,7 @@ impl Books {
             Some(i) => gov.by_city.get(i).copied().unwrap_or(0),
             None => gov.of_a_new_city(self),
         };
-        gov.gain + kept.iter().map(|&h| share(h)).sum::<i64>() + kept.iter().map(|h| h.worth).sum::<i64>() + gone.iter().map(|h| h.tribute).sum::<i64>() - self.maintenance(g, gov, kept)
+        gov.gain + kept.iter().map(|&h| share(h)).sum::<i64>() + kept.iter().map(|h| h.worth).sum::<i64>() + gone.iter().map(|h| h.research).sum::<i64>() - self.maintenance(g, gov, kept)
     }
 
     /// The government we have, and each other one we may adopt now, or once the technology under
@@ -296,7 +307,7 @@ pub fn hand_over(g: &Game, p: PlayerId, least: usize) -> Option<Vec<CityId>> {
     let whole = books.maintenance(g, &stay, &all);
     out.sort_by_cached_key(|h| {
         let rest: Vec<&Holding> = all.iter().copied().filter(|o| o.city != h.city).collect();
-        (h.worth - h.tribute - (whole - books.maintenance(g, &stay, &rest)), h.city)
+        (h.worth - h.research - (whole - books.maintenance(g, &stay, &rest)), h.city)
     });
     let split = |n: usize| -> (Vec<&Holding>, Vec<&Holding>) { all.iter().copied().partition(|h| !out[..n].iter().any(|o| o.city == h.city)) };
     // (Most empires' cheapest hand-over loses at once: no civic is valued then.)

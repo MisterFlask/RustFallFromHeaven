@@ -900,9 +900,10 @@ impl Game {
         }
         // The Infernals know the world's techs again (their first were those of the counter at
         // [`HYBOREM_COUNTER`]), and march out with a legion.
+        // (Not as a Dominion: its techs are its master's.)
         let team = self.players[holder].team;
         for tech in world::world_techs(self) {
-            if !self.team_is_has_tech(team, Some(tech)) {
+            if !self.player_is_dominion(holder) && !self.team_is_has_tech(team, Some(tech)) {
                 self.team_set_has_tech(team, tech, true, Some(holder), false, false);
             }
         }

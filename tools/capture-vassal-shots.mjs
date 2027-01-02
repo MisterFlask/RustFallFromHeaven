@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Screenshots of captured cities and puppets (docs/VASSALS.md, 5.9; docs/HUMAN.md, "Captured
+// Screenshots of captured cities and Dominions (docs/VASSALS.md, 5.9; docs/HUMAN.md, "Captured
 // cities"; CLAUDE.md, "Show UI changes in a screenshot"): phone-readable crops at
 // deviceScaleFactor 2 on the HD-2D map (`?renderer=hd2d&force3d=1`; SwiftShader here unless --gpu).
 //
@@ -7,15 +7,12 @@
 //                                       [--assets crates/ffh-play/assets] [--only a,b,..] [--gpu]
 //
 // On the stages of crates/ffh-play/src/stage/capture.rs:
-//   question.png          capture-vassal: the question (Keep, Raze, Form a vassal, each effect)
+//   question.png          capture-vassal: the question (Keep, Raze, Form a Dominion, each effect)
 //   formed-map.png        capture-vassal, Form taken: the city under its new owner
 //   formed.png            the same: the message, with its jump to the city
-//   question-give.png     capture-vassal-give: Give to a vassal of that civilization
+//   question-give.png     capture-vassal-give: Give to a Dominion of that civilization
 //   question-refused.png  capture-vassal-noleader: Form disabled with its reason
 //   question-carcosa.png  capture-vassal-carcosa: Form refused, no Raze and no Give
-//   capitulate.png        capitulate-puppet: the capitulation item with its text, before agreeing
-//   absorbed.png          the same, agreed: the message
-//   absorbed-affairs.png  the same: Foreign affairs with the puppet and without the old civilization
 //   capital-held.png      capital-held: Foreign affairs' row of an enemy whose capital you hold, not
 //                         long enough yet (`--only capital`: this and the rest)
 //   capital-due.png       capital-due: the same, long enough: Demand capitulation
@@ -176,38 +173,12 @@ async function shotsFormed(browser, bin, saves) {
     await settle(page);
     const p = await plotPos(page, st.x, st.y);
     await page.mouse.move(4, 4);
-    await messages(page, /your new vassal\./);
+    await messages(page, /your new Dominion\./);
     // The map around the city (its plate in its new owner's colour) above the message.
     const x0 = Math.max(0, Math.round(p.x - 230));
     const y0 = Math.max(0, Math.round(p.y - 150));
     await page.screenshot({ path: path.join(OUT, "formed-map.png"), clip: { x: x0, y: y0, width: Math.min(460, VIEW.width - x0), height: Math.min(260, VIEW.height - y0) }, timeout: 300000 });
     await cropUnion(page, ["#bottom-body .shot-group"], "formed.png");
-  });
-}
-
-// ---- `capitulate-puppet`: the item's text before agreeing, then the absorption ----
-async function shotsCapitulate(browser, bin, saves) {
-  await onStage(browser, bin, saves, "capitulate-puppet", async (page, st) => {
-    await page.evaluate(() => void window.ffh.openScreen("diplomacy"));
-    const trade = `.modal[data-tag="diplomacy"] button[data-trade="${st.enemy}"]`;
-    await until(() => page.evaluate((s) => !!document.querySelector(s), trade), "the Trade button", 30000);
-    await page.click(trade);
-    const item = '.trade-side:last-child .trade-item[data-item="TRADE_SURRENDER"]';
-    await until(() => page.evaluate((s) => !!document.querySelector(s), item), "the capitulation item", 30000);
-    await sleep(800);
-    await page.click(`${item} button`);
-    await sleep(1500);
-    await cropUnion(page, [item, ".modal .trade-summary, .modal .trade + *"], "capitulate.png");
-    await page.evaluate(() => [...document.querySelectorAll(".modal .modal-buttons button")].find((b) => b.textContent === "Propose").click());
-    await until(() => page.evaluate((e) => window.ffh.S.players?.get?.(e)?.alive === false || !(window.ffh.S.view?.players ?? []).some((p) => p.id === e && p.alive), st.enemy), "the capitulation", 60000).catch(() => null);
-    await sleep(2500);
-    await settle(page);
-    await messages(page, /capitulate: their cities pass to/);
-    await cropUnion(page, ["#bottom-body .shot-group"], "absorbed.png");
-    await page.evaluate(() => void window.ffh.openScreen("diplomacy"));
-    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="diplomacy"] table.diplo')), "Foreign affairs", 30000);
-    await sleep(800);
-    await cropUnion(page, ['.modal[data-tag="diplomacy"] table.diplo'], "absorbed-affairs.png");
   });
 }
 
@@ -309,7 +280,6 @@ async function main() {
     if (want("give")) await onStage(browser, bin, saves, "capture-vassal-give", (page, st) => question(page, st, "question-give.png"));
     if (want("refused")) await onStage(browser, bin, saves, "capture-vassal-noleader", (page, st) => question(page, st, "question-refused.png"));
     if (want("carcosa")) await onStage(browser, bin, saves, "capture-vassal-carcosa", (page, st) => question(page, st, "question-carcosa.png"));
-    if (want("capitulate")) await shotsCapitulate(browser, bin, saves);
     if (want("capital") || want("hold")) await shotsHold(browser, bin, saves);
     if (want("capital")) await shotsCapital(browser, bin, saves);
   } finally {

@@ -1,19 +1,16 @@
-//! Captured cities and puppets (docs/VASSALS.md, sections 5 and 5.9): staged saves for the
-//! capture's question and a capitulation into a puppet, built by hand on a duel (seed 11, turn 4),
+//! Captured cities and Dominions (docs/VASSALS.md, sections 5 and 5.9): staged saves for the
+//! capture's question and a capital held, built by hand on a duel (seed 11, turn 4),
 //! no seed's story.
 //!
 //! The world: the human at war with the AI, which has its capital and a second city of size 5
 //! with a library, a granary and a market (the target) on the best free site; the target
 //! undefended, a human warrior beside it that takes it by walking in; a
 //! leader of the AI's civilization free.
-//! - `capture-vassal`: the capture is next (the question offers Keep, Raze, Form a vassal).
-//! - `capture-vassal-give`: also a vassal of the human of the AI's civilization (Give shown).
+//! - `capture-vassal`: the capture is next (the question offers Keep, Raze, Form a Dominion).
+//! - `capture-vassal-give`: also a Dominion of the human's of the AI's civilization (Give shown).
 //! - `capture-vassal-noleader`: every leader of the AI's civilization in play (Form refused).
-//! - `capture-vassal-carcosa`: the target is Carcosa, and the human has a vassal of the AI's
+//! - `capture-vassal-carcosa`: the target is Carcosa, and the human has a Dominion of the AI's
 //!   civilization (Raze and Give are not offered, Form refused).
-//! - `capitulate-puppet`: the human knows Code of Laws and has a vassal of the AI's civilization
-//!   (the puppet), and has held the AI's capital long enough to demand its capitulation: its
-//!   cities then pass to the puppet.
 //! - `capital-target`: the human knows Code of Laws and the ground round the AI's capital, at war.
 //! - `capital-held`, `capital-due`: the human knows Code of Laws and has held the AI's capital for
 //!   three turns, or long enough.
@@ -110,7 +107,7 @@ pub fn capture_vassal(dir: &Path, kind: &str) -> Result<Json, String> {
         }
     }
     let mut vassal = None;
-    // A vassal of the human of the AI's civilization (the puppet).
+    // A Dominion of the human's of the AI's civilization.
     let make_vassal = |g: &mut Game| -> Result<PlayerId, String> {
         let l = sundering::faction_leader(g, civ, &[]).ok_or("no free leader")?;
         let v = g.add_player(l, civ);
@@ -120,6 +117,7 @@ pub fn capture_vassal(dir: &Path, kind: &str) -> Result<Json, String> {
         g.team_meet(my, vt, false);
         g.team_meet(their, vt, false);
         g.team_assign_vassal(my, vt, false);
+        g.team_make_dominion(my, vt);
         if !g.players[v].alive || !g.teams[vt].vassal[my] {
             return Err("the staged vassal is not one".into());
         }
@@ -143,12 +141,6 @@ pub fn capture_vassal(dir: &Path, kind: &str) -> Result<Json, String> {
                     return Err("the leaders never run out".into());
                 }
             }
-        }
-        "capitulate-puppet" => {
-            vassal = Some(make_vassal(g)?);
-            g.team_set_has_tech(my, d.t::<TechType>("TECH_CODE_OF_LAWS"), true, Some(h), false, false);
-            hold_capital(g, h, enemy, None)?;
-            g.player_kill_units(enemy);
         }
         "capital-target" => {
             g.team_set_has_tech(my, d.t::<TechType>("TECH_CODE_OF_LAWS"), true, Some(h), false, false);
