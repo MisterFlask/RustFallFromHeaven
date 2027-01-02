@@ -241,7 +241,7 @@ impl Game {
                             self.log.msg_at(turn, Some(owner), at, || format!("{name}: delivery stopped. {why}"));
                         }
                         (_, Some((rec, b))) => {
-                            let (name, civ) = (self.bonus_name(b), self.player_get_civilization_short_description(rec));
+                            let (name, civ) = (self.bonus_name(b), self.player_nation(rec));
                             self.log.msg_at(turn, Some(owner), at, || format!("{name}: delivered to {civ}. Premium +{premium}%."));
                         }
                         _ => {}
@@ -249,9 +249,9 @@ impl Game {
                 } else if let Some((rec, b)) = new.filter(|_| old_premium != premium) {
                     let owner = self.routes[r].owner;
                     let at = self.route_origin_xy(r);
-                    let (name, civ) = (self.bonus_name(b), self.player_get_civilization_short_description(rec));
+                    let (name, civ) = (self.bonus_name(b), self.player_nation(rec));
                     let has = self.player_has_bonus_apart_from_caravans(rec, b);
-                    self.log.msg_at(turn, Some(owner), at, || if has && premium < old_premium { format!("{civ} now has {name}. Premium +{premium}%.") } else { format!("{name} to {civ}: premium +{premium}%.") });
+                    self.log.msg_at(turn, Some(owner), at, || if has && premium < old_premium { format!("{} now has {name}. Premium +{premium}%.", crate::log::capital(&civ)) } else { format!("{name} to {civ}: premium +{premium}%.") });
                 }
                 self.routes[r].slots[slot].premium = premium;
             }

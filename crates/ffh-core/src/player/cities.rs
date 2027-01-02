@@ -440,7 +440,7 @@ impl Game {
                 let turn = self.game_turn();
                 let name = city_name(self, old_city).to_string();
                 let old_owner_name = self.player_get_name(old_owner);
-                let civ = self.player_get_civilization_description(p);
+                let civ = self.player_people_named(p);
                 let at = (self.cities[old_city].x, self.cities[old_city].y);
                 self.log.msg_marked(turn, Some(p), at, LogMark::City, LogTag::None, || format!("You have captured {name}!"));
                 let to = self.audience_revealed_city(old_city);
@@ -1090,7 +1090,7 @@ impl Game {
         if self.log.enabled {
             let turn = self.game_turn();
             let name = city_name(self, city).to_string();
-            let civ = self.player_get_civilization_description(p);
+            let civ = self.player_people_named(p);
             let at = (self.cities[city].x, self.cities[city].y);
             self.log.msg_marked(turn, Some(p), at, LogMark::City, LogTag::None, || format!("You have destroyed {name}!"));
             let to = self.audience_revealed_city(city);

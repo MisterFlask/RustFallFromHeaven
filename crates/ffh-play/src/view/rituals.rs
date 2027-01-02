@@ -286,7 +286,7 @@ pub fn target_confirm(g: &Game, h: PlayerId, spell: SpellType, target: ffh_core:
     if d.ty::<SpellType>("SPELL_NAME_THE_TITHE") != Some(spell) {
         return None;
     }
-    let civ = civ_name(g, rival);
+    let civ = g.player_nation(rival);
     let (t, o) = (g.players[h].team, g.players[rival].team);
     let text = if g.teams[t].at_war[o] { format!("Name {civ}?") } else { format!("Name {civ}? This declares war on {civ}.") };
     Some(crate::jobj! { "title" => crate::names::display(d, spell).into_owned(), "text" => text, "ok" => "Name" })

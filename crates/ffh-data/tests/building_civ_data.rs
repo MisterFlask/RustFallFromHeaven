@@ -581,3 +581,22 @@ fn civilization_homelands() {
     assert_eq!(d().civilizations.iter().filter(|i| !i.home_biome.is_empty()).count(), 10);
     assert_eq!(d().civilizations.iter().filter(|i| i.home_coast).count(), 1);
 }
+
+/// Every civilization has a nation, an adjective and a people of its own in the text table, and the
+/// three read as they should in a sentence.
+#[test]
+fn every_civilization_names_its_nation_and_its_people() {
+    let d = d();
+    for (_, c) in d.civilizations.iter_enumerated() {
+        for key in [&c.short_description_key, &c.adjective_key, &c.people_key] {
+            assert!(!key.is_empty() && d.text.name(key) != key.as_str(), "{}: {key}", c.base.type_);
+        }
+    }
+    let names = |t: &str| {
+        let c = d.t::<CivilizationType>(t);
+        (d.civ_nation(c), d.text.name(&d.civilizations[c].adjective_key), d.civ_people(c))
+    };
+    assert_eq!(names("CIVILIZATION_INFERNAL"), ("Hell".to_string(), "Infernal", "Infernals"));
+    assert_eq!(names("CIVILIZATION_MERCURIANS"), ("Heaven".to_string(), "Mercurian", "Mercurians"));
+    assert_eq!(names("CIVILIZATION_KURIOTATES"), ("the Kuriotate".to_string(), "Kuriote", "Kuriotes"));
+}

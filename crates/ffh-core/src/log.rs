@@ -297,6 +297,12 @@ pub struct CombatNote {
     pub defender_stack: i32,
 }
 
+/// `s` with its first letter a capital: a name that begins a sentence (`The Kuriotate`).
+pub fn capital(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map_or_else(String::new, |f| f.to_uppercase().collect::<String>() + c.as_str())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

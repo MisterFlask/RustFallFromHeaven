@@ -241,7 +241,7 @@ impl Game {
                 let turn = self.game_turn();
                 // The team and those who met it are told who; the others, that someone did.
                 let (to, unknown) = (self.audience_met(t), self.audience_where(|p| !self.player_knows_team(p, t)));
-                let a = self.team_label(t);
+                let a = self.team_people(t);
                 self.log.msg_to(turn, to, || format!("The {a} have circumnavigated the globe (+{free_moves} sea moves)."));
                 self.log.msg_to(turn, unknown, || "An unknown civilization has circumnavigated the globe!".to_string());
             }

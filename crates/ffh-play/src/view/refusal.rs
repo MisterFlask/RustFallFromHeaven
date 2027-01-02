@@ -92,7 +92,7 @@ pub fn train_refusal_text(g: &Game, c: CityId, unit: UnitType, r: TrainRefusal) 
         TrainRefusal::Player(r) => player_train_text(g, c, r),
         TrainRefusal::Upgrade(u) => format!("Replaced by {}.", n(g, u)),
         TrainRefusal::Plot(r) => plot_train_text(g, c, unit, r),
-        TrainRefusal::PrereqCiv(civ) => format!("Only for {}.", the(&n(g, civ))),
+        TrainRefusal::PrereqCiv(civ) => format!("Only for {}.", the(g.d.civ_people(civ))),
         TrainRefusal::GameOption(o) => format!("Game option: {}.", n(g, o)),
         TrainRefusal::Py(r) => match r {
             PyTrainRefusal::Population { have, need } => format!("Population: {have} of {need}."),
@@ -182,7 +182,7 @@ pub fn construct_refusal_text(g: &Game, c: CityId, building: BuildingType, r: Co
         ConstructRefusal::MaxLatitude { have, max } => format!("Latitude: {have}; at most {max}."),
         ConstructRefusal::MinLatitude { have, min } => format!("Latitude: {have}; at least {min}."),
         ConstructRefusal::Building(b) => format!("Requires {} in this city.", n(g, b)),
-        ConstructRefusal::PrereqCiv(civ) => format!("Only for {}.", the(&n(g, civ))),
+        ConstructRefusal::PrereqCiv(civ) => format!("Only for {}.", the(g.d.civ_people(civ))),
         ConstructRefusal::Trait(t) => format!("Requires the trait {}.", n(g, t)),
         ConstructRefusal::PlotRadius(r) => format!("City radius: {r} already."),
         ConstructRefusal::NotCivBuilding => "Not a building of this civilization.".to_string(),
@@ -240,7 +240,7 @@ pub fn create_refusal_text(g: &Game, c: CityId, project: ProjectType, r: CreateR
     let owner = g.cities[c].owner;
     match r {
         CreateRefusal::Outpost => "The city is an outpost.".to_string(),
-        CreateRefusal::PrereqCiv(civ) => format!("Only for {}.", the(&n(g, civ))),
+        CreateRefusal::PrereqCiv(civ) => format!("Only for {}.", the(g.d.civ_people(civ))),
         CreateRefusal::GlobalCounter { have, need } => format!("Armageddon Counter: {have} of {need}."),
         CreateRefusal::Player(r) => match r {
             PlayerCreateRefusal::Barbarian => "Not for the barbarians.".to_string(),
@@ -259,7 +259,7 @@ pub fn create_refusal_text(g: &Game, c: CityId, project: ProjectType, r: CreateR
             PyCreateRefusal::NoStateReligion => "Requires a state religion.".to_string(),
             PyCreateRefusal::StateReligion(r) => format!("Requires {} as state religion.", n(g, r)),
             PyCreateRefusal::NoInfernals => "Requires the Infernals in the game.".to_string(),
-            PyCreateRefusal::Civilization(civ) => format!("Not for {}.", the(&n(g, civ))),
+            PyCreateRefusal::Civilization(civ) => format!("Not for {}.", the(g.d.civ_people(civ))),
             PyCreateRefusal::CounterFixed => "The Armageddon Counter can no longer change.".to_string(),
             PyCreateRefusal::ChargeHeld => "This city holds its charge.".to_string(),
             PyCreateRefusal::NotCoastal { min_area } => coast_text(min_area),

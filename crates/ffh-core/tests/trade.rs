@@ -311,7 +311,7 @@ fn each_refusal() {
     assert_eq!(w.g.route_destination_refusal(w.p0, w.capital, w.far), Some(RouteRefusal::AtWar(w.p1)));
     let _ = z;
     // Every refusal has bare text.
-    assert_eq!(RouteRefusal::NoOpenBorders(w.p1).text(&w.g), format!("No open borders with {}.", w.g.player_get_civilization_short_description(w.p1)));
+    assert_eq!(RouteRefusal::NoOpenBorders(w.p1).text(&w.g), format!("No open borders with {}.", w.g.player_nation(w.p1)));
 }
 
 // ---- The path (3.5) ----

@@ -11,7 +11,7 @@
 // path preview and the interface-mode targets are drawn over them each frame. A minimap shows
 // the whole map and the viewport.
 
-import { S, tname, dname, info, me, isBarbarian, ORDER_KINDS, observing } from "./state.js";
+import { S, tname, dname, civPeople, info, me, isBarbarian, ORDER_KINDS, observing } from "./state.js";
 import * as T from "./tiles.js";
 import { stackHead, stackReady } from "./stacks.js";
 import { drawnImprovement, manaSchool, manaColour, manaInk, MANA_SPHERES } from "./mana-art.js";
@@ -2305,7 +2305,7 @@ function plateTipNodes(hit) {
   const wonderInfo = city.wonder !== null && city.wonder !== undefined ? S.data?.tables?.TechType?.[city.wonder] : null;
   const wonderHelp = wonderInfo?.help ? wonderInfo.help.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim() : null;
   const tip = plateTip(hit.kind, city, {
-    civ: owner?.civ !== null && owner?.civ !== undefined ? dname("CivilizationType", owner.civ) : null,
+    civ: owner?.civ !== null && owner?.civ !== undefined ? civPeople(owner.civ) : null,
     wonderName,
     wonderTier,
     wonderHelp,

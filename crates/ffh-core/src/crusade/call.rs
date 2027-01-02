@@ -48,9 +48,9 @@ impl Game {
 
         let name = match kind {
             CrusadeKind::Loan { borrower } => {
-                format!("Host of {} against {}", self.player_get_civilization_description(borrower), self.player_get_civilization_description(target_leader))
+                format!("Host of {} against {}", self.player_nation_named(borrower), self.player_nation_named(target_leader))
             }
-            _ => format!("Crusade against {}", self.player_get_civilization_description(target_leader)),
+            _ => format!("Crusade against {}", self.player_nation_named(target_leader)),
         };
         self.crusade_activate_host(host, target, name);
 

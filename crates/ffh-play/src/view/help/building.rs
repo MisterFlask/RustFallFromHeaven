@@ -415,13 +415,13 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     if let Some(c) = class {
         let unique = |h: &mut String| {
             for &civ in &civs {
-                add(h, "TXT_KEY_UNIQUE_BUILDING", &[Arg::S(&display(d, civ))]);
+                add(h, "TXT_KEY_UNIQUE_BUILDING", &[Arg::S(&display(d, civ)), Arg::S(d.civ_article(civ))]);
             }
         };
         match default {
             Some(_) if default_is_one_civs(d, c) => {
                 for &civ in civs.iter().filter(|&&civ| d.civilizations[civ].civilization_building_overrides[c].is_some()) {
-                    add(&mut h, "TXT_KEY_UNIQUE_BUILDING", &[Arg::S(&display(d, civ))]);
+                    add(&mut h, "TXT_KEY_UNIQUE_BUILDING", &[Arg::S(&display(d, civ)), Arg::S(d.civ_article(civ))]);
                 }
             }
             Some(def) if def != b => {
@@ -1327,8 +1327,8 @@ mod tests {
     #[test]
     fn a_needed_building_names_the_civilizations_that_go_without() {
         for (b, line) in [
-            ("BUILDING_CATACOMB_LIBRALUS", "Requires Mage Guild (except Doviello and Clan of Embers)"),
-            ("BUILDING_NATIONAL_EPIC", "Requires Library (except Doviello and Clan of Embers)"),
+            ("BUILDING_CATACOMB_LIBRALUS", "Requires Mage Guild (except Doviella and Clan of Embers)"),
+            ("BUILDING_NATIONAL_EPIC", "Requires Library (except Doviella and Clan of Embers)"),
         ] {
             says(b, &[line]);
         }
@@ -1371,7 +1371,7 @@ mod tests {
     /// none (the entity audit, F1761).
     #[test]
     fn a_free_building_names_the_civilizations_that_get_none() {
-        says("BUILDING_CATACOMB_LIBRALUS", &["Free Mage Guild in Every City (except Doviello and Clan of Embers)"]);
+        says("BUILDING_CATACOMB_LIBRALUS", &["Free Mage Guild in Every City (except Doviella and Clan of Embers)"]);
         let hammers = says("BUILDING_GUILD_OF_HAMMERS", &[" in Every City"]);
         assert!(!hammers.contains("(except"), "{hammers}");
     }

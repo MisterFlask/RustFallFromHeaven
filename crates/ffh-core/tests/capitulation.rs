@@ -116,7 +116,7 @@ fn a_capital_held_five_turns_and_one_a_city_is_a_capitulation() {
     assert!(w.g.at_war(w.t[0], w.t[1]));
     w.turns(1);
     assert!(w.due() && w.surrender_offered());
-    let name = w.g.raid_war_team_name(w.t[1]);
+    let name = w.g.team_people(w.t[1]);
     let told = |g: &Game| g.log.entries.iter().filter(|e| e.player == Some(P0.0) && e.text == format!("You can now demand the capitulation of the {name}.")).count();
     assert_eq!(told(&w.g), 1);
     w.turns(1);

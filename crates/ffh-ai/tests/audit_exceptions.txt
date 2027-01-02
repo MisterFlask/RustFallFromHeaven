@@ -139,7 +139,7 @@ flag | CivilizationInfo | plunder_research_percent | raids and captured cities g
 flag | CivilizationInfo | fades shade_level | units Hidden at the start of a turn in their borders, killed veterans back as Shades (Sidar) | handled | the rules do both without an order; world_spells.rs times Into the Mist for the turns they fade abroad; units.rs settles a Shade as a great person (UNITAI_SCIENTIST from the rules)
 flag | CivilizationInfo | hero civilization_free_units_class civilization_free_building_class civilization_free_techs start_squads civilization_initial_civics home_biome home_coast | the start of the game | plain | given or placed once, by the rules
 flag | CivilizationInfo | playable ai_playable leaders | who may be chosen in the setup | plain | not a rule of play
-flag | CivilizationInfo | short_description_key adjective_key city_names male_names female_names | - | plain | names, shown and never judged
+flag | CivilizationInfo | short_description_key adjective_key people_key article city_names male_names female_names | - | plain | names, shown and never judged
 flag | CivilizationInfo | civilization_disable_techs best_defender1 best_defender2 best_defender3 best_patrol1 best_patrol2 best_patrol3 derivative_civ | - | dormant | no civilization sets one
 
 # --- Religions -----------------------------------------------------------------------------------

@@ -293,7 +293,7 @@ pub fn ending_json(v: &Viewer) -> Json {
             }
             if g.max_turns() > 0 && !a.reached {
                 let limit = g.game_turn() - g.elapsed_game_turns + g.max_turns();
-                lines.push(format!("Turn limit: turn {limit}. If the counter is still below {ARMAGEDDON_COUNTER}, the Elohim win, and so does the highest score among the others (not the demonic side)."));
+                lines.push(format!("Turn limit: turn {limit}. If the counter is still below {ARMAGEDDON_COUNTER}, the Elohimites win, and so does the highest score among the others (not the demonic side)."));
             }
         }
     }
@@ -345,7 +345,7 @@ pub fn ending_json(v: &Viewer) -> Json {
 pub fn raze_own_refusal_text(r: RazeOwnRefusal) -> String {
     match r {
         RazeOwnRefusal::NotOwner => "Not your city.".to_string(),
-        RazeOwnRefusal::NotDemonic => "Only the Infernals, the Republic of Ash, the Sheaim, and a civilization of Hyborem's Contract raze their own cities.".to_string(),
+        RazeOwnRefusal::NotDemonic => "Only Hell, the Republic of Ash, Sheaim, and a civilization of Hyborem's Contract raze their own cities.".to_string(),
         RazeOwnRefusal::NoCityRazing => "City razing is off in this game.".to_string(),
         RazeOwnRefusal::LastCity => "Your last city cannot be razed.".to_string(),
         RazeOwnRefusal::Carcosa => "Carcosa cannot be razed.".to_string(),

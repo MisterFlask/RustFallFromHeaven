@@ -26,9 +26,9 @@ pub fn label(g: &Game) -> String {
     g.d.ty::<KeywordType>(KEYWORD).map_or_else(|| "Raid war".to_string(), |k| crate::view::keywords::name(g.d, k))
 }
 
-/// Team `t` as the raid war's texts name it: `the Bannor` (its leader's civilization).
+/// Team `t` as the raid war's texts name it: `the Bannorians` (its leader's civilization).
 pub fn the(g: &Game, t: TeamId) -> String {
-    format!("the {}", g.raid_war_team_name(t))
+    format!("the {}", g.team_people(t))
 }
 
 /// The state of the raid war between `us` and `them`, from `us`'s side: `squads on their land 1

@@ -482,8 +482,8 @@ fn spell_oath_of_fealty(g: &mut Game, caster: UnitId, _call: &PyCall) {
     g.team_make_peace(team, qt, true);
     g.team_assign_vassal(team, qt, true);
     let turn = g.game_turn();
-    let (name, by) = (g.player_get_civilization_description(q), g.player_get_civilization_description(p));
-    g.log.msg(turn, Some(p), || format!("{name} swears fealty to {by}"));
+    let (name, by) = (g.player_nation_named(q), g.player_nation_named(p));
+    g.log.msg(turn, Some(p), || format!("{} swears fealty to {by}", crate::log::capital(&name)));
 }
 
 // ---------------------------------------------------------------------------------------------

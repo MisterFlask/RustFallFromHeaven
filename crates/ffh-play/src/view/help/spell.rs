@@ -233,9 +233,9 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     if let Some(x) = civilization_prereq.filter(|_| *place_on_charge) {
         // Placed by the player: no unit "uses" it.
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]World spell of {}.", the(&display(d, x))));
+        b.push_str(&format!("[ICON_BULLET]World spell of {}.", the(d.civ_people(x))));
     } else if let Some(x) = civilization_prereq {
-        line(b, d, "TXT_KEY_SPELL_CIVILIZATION_PREREQ", &[Arg::S(&display(d, *x))]);
+        line(b, d, "TXT_KEY_SPELL_CIVILIZATION_PREREQ", &[Arg::S(&display(d, *x)), Arg::S(d.civ_article(*x))]);
     }
     if let Some(x) = corporation_prereq {
         // FFH2 has no text for this key (no FFH2 spell needs a corporation): the port adds it
@@ -631,7 +631,7 @@ mod tests {
         assert!(!seas.contains("once per game"), "{seas}");
         for part in [
             "[ICON_BULLET]Cast when its [KW=KEYWORD_WORLD_RITUAL]world ritual[\\KW], Ritual: Raging Seas, completes, by any unit of yours",
-            "[ICON_BULLET]Can only be used by the [LINK=literal]Lanun[\\LINK] civilization",
+            "[ICON_BULLET]Can only be used by [LINK=literal]Lanun[\\LINK]",
             "[ICON_BULLET]Requires the [LINK=literal]Optics[\\LINK] technology",
         ] {
             assert!(seas.contains(part), "{part}: {seas}");
@@ -642,10 +642,10 @@ mod tests {
         // One without a target takes effect without its hero, with its ritual's tech.
         let whisper = of("SPELL_HYBOREMS_WHISPER");
         assert!(whisper.contains("[ICON_BULLET]Requires the [LINK=literal]Way of the Wicked[\\LINK] technology"), "{whisper}");
-        for (spell, civ) in [("SPELL_HYBOREMS_WHISPER", "Infernal"), ("SPELL_DIVINE_RETRIBUTION", "Mercurians")] {
+        for (spell, civ) in [("SPELL_HYBOREMS_WHISPER", "Hell"), ("SPELL_DIVINE_RETRIBUTION", "Heaven")] {
             let text = of(spell);
             assert!(!text.contains("Can only be used by a ") && !text.contains("Can only be used by an "), "{text}");
-            assert!(text.contains("Can only be used by the ") && text.contains(civ), "{text}");
+            assert!(text.contains(&format!("Can only be used by [LINK=literal]{civ}[")), "{text}");
         }
 
         // A spell that pays its caster does not "cost" the gold.

@@ -74,7 +74,7 @@ impl Game {
         let who = match killer {
             None => String::new(),
             Some(k) if self.player_is_barbarian(k) => " to the barbarians".to_string(),
-            Some(k) => format!(" to {}", self.player_get_civilization_short_description(k)),
+            Some(k) => format!(" to {}", self.player_nation(k)),
         };
         let at = at_plot.map(|q| self.map.xy(q)).unwrap_or_else(|| self.route_origin_xy(r));
         self.log.msg_at(turn, Some(owner), at, || format!("Caravan of {on} to {dn} lost{who}. Growth: {growth}%."));

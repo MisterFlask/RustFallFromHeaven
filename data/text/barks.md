@@ -17,9 +17,9 @@ names), `#### Moment` headings as above, one line per `- ` bullet. `[CT_NAME]` i
 leader's name, `[OUR_NAME]` the speaker's. A line fits any leader of either civilization: it
 names neither and calls neither he or she.
 
-## Amurites
+## Amuria
 
-### Amurites → Balseraphs
+### Amuria → Balseraphia
 
 #### First contact
 - So the Tower of Eyes did not hold. Our father built it for the one pupil he could neither cure nor kill, and we have read the inventories.
@@ -76,17 +76,17 @@ names neither and calls neither he or she.
 - You want our tomes for nothing. Here is a jest in return: no.
 - The answer is no, and it does not rhyme, so you cannot mistake it for anything else.
 
-### Amurites → Bannor
+### Amuria → Bannor
 
 #### First contact
-- So you are the Bannor. Your priests have written about us at length; we have read every page and corrected the grammar.
+- So you are the Bannorians. Your priests have written about us at length; we have read every page and corrected the grammar.
 - The Children of Kylorin greet the soldiers of Junil. We study every kind of power. Yours, we are told, is obedience.
 - We are scholars, not heretics, whatever your confessors say. Keep the crusade away from our schools and we will be good neighbours.
 
 #### Declares war
 - Your priesthood has finally added us to its list of the damned. Let us see how the Order's steel fares against the arcane.
 - You wanted to teach us repentance. We will teach you what a fireball does to a shield wall.
-- Every Bannor farm is a little castle, they say. Our siege-mages have been eager for the practice.
+- Every Bannorian farm is a little castle, they say. Our siege-mages have been eager for the practice.
 
 #### Refuses to talk
 - Your envoy came with a confessor and a list of our sins. We kept the list and sent back the envoy. That will do.
@@ -95,7 +95,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, [CT_NAME]. We have been considering a show of support for the Order, should the Veil come for us both.
-- Ah, the Bannor: disciplined, punctual, never late to an audience. How refreshing, after a week among my colleagues.
+- Ah, the Bannorians: disciplined, punctual, never late to an audience. How refreshing, after a week among my colleagues.
 - Speak freely. Our adepts can sanctify a tainted field as well as any priest of Junil, and we would rather do it alongside you.
 
 #### Greeting (hostile)
@@ -105,7 +105,7 @@ names neither and calls neither he or she.
 
 #### Accepts a deal
 - Agreed. Your Law is tiresome, but your contracts are dependable.
-- Done. No one has ever accused the Bannor of reading a treaty loosely.
+- Done. No one has ever accused the Bannorians of reading a treaty loosely.
 - A sound exchange. Record it in your codex, and we will record it in ours.
 
 #### Thanks for a gift
@@ -133,7 +133,7 @@ names neither and calls neither he or she.
 - You have every right to ask, and we every right to laugh. We are laughing.
 - Our gold builds universities, not penance. No.
 
-### Amurites → Calabim
+### Amuria → Calabim
 
 #### First contact
 - Vampires who farm men. Fascinating, from a strictly academic distance. Kindly keep it a great distance.
@@ -190,7 +190,7 @@ names neither and calls neither he or she.
 - No. You have taken enough from the living already.
 - Our answer is a ward, and it does not open for your kind.
 
-### Amurites → Clan of Embers
+### Amuria → Clan of Embers
 
 #### First contact
 - Orcs who remember Bhall. Our father borrowed her fire to cleanse Patria, once. You are what was left in the hearth.
@@ -247,7 +247,7 @@ names neither and calls neither he or she.
 - No. Our coin buys tomes, not axes.
 - Ask again, and the answer will arrive on fire.
 
-### Amurites → Doviello
+### Amuria → Doviella
 
 #### First contact
 - The Doviello. Our grandfathers met your pack in the snow, and the wolf learned to heel. We trust it remembers.
@@ -304,10 +304,10 @@ names neither and calls neither he or she.
 - No. Hunt somewhere else.
 - The answer is no, and a wolf should know better than to ask a mage twice.
 
-### Amurites → Elohim
+### Amuria → Elohim
 
 #### First contact
-- The Elohim. You keep the holy places and the memory of the Compact. We would very much like to read your archives.
+- The Elohimites. You keep the holy places and the memory of the Compact. We would very much like to read your archives.
 - You stood witness when the Godslayer passed to Finner. We have only one question: what did it look like?
 - We are the Children of Kylorin. Your monks will find us curious, polite, and frequently in your libraries.
 
@@ -333,12 +333,12 @@ names neither and calls neither he or she.
 
 #### Accepts a deal
 - Agreed. Honest dealing from honest keepers, as always.
-- Done, and gladly. The word of the Elohim has outlasted empires.
+- Done, and gladly. The word of the Elohimites has outlasted empires.
 - A fair bargain. We expected nothing less from the heirs of Immanuel Logos.
 
 #### Thanks for a gift
 - Thank you. The followers of Immanuel are as generous as the histories say.
-- A gift! Our archmages will raise a toast to the Elohim at their next interminable meeting.
+- A gift! Our archmages will raise a toast to the Elohimites at their next interminable meeting.
 - Our gratitude, keeper. Should you ever wish to lend us your archives, it would be greater still.
 
 #### Turns down a deal
@@ -349,7 +349,7 @@ names neither and calls neither he or she.
 #### Agrees to peace
 - Peace, gladly. You were never meant for war, and we were never meant to fight you.
 - We accept. Go and tend your shrines; the hells are rising, and Erebus needs its keepers more than its corpses.
-- Gladly, then. Let no one say the Amurites stood against the Elohim while the Veil grew.
+- Gladly, then. Let no one say the Amurites stood against the Elohimites while the Veil grew.
 
 #### Refuses peace
 - Not yet. The shrines you guard sit on our nodes, and your monks are too stubborn to share.
@@ -361,11 +361,11 @@ names neither and calls neither he or she.
 - No, keeper. Tend the poor with your own coin, as you always have.
 - The Amurites do not tithe, not even to the kindest people in Erebus.
 
-### Amurites → Grigori
+### Amuria → Grigori
 
 #### First contact
-- The Grigori. You turned from the gods, and we never paid them much attention. I think we will understand each other.
-- A Lanun captain once set out for our shores carrying a gift from your founder, and the ice swallowed him. We still wonder what it was.
+- The Grigorites. You turned from the gods, and we never paid them much attention. I think we will understand each other.
+- A Lanunese captain once set out for our shores carrying a gift from your founder, and the ice swallowed him. We still wonder what it was.
 - People without gods, meet people who worship magic. Shall we compare notes?
 
 #### Declares war
@@ -376,11 +376,11 @@ names neither and calls neither he or she.
 #### Refuses to talk
 - You wanted to be left alone. So be it.
 - Your envoy urged us to think for ourselves. We did. The answer is no.
-- We need no guidance from the Grigori, and we will not sit through it.
+- We need no guidance from the Grigorites, and we will not sit through it.
 
 #### Greeting (friendly)
 - Welcome, [CT_NAME]. Two peoples who do without the gods' favours; shall we also do without each other's enmity?
-- Ah, the Grigori. Your Adventurers would make remarkable students, if they could bear to sit still.
+- Ah, the Grigorites. Your Adventurers would make remarkable students, if they could bear to sit still.
 - Your cities shelter the curious, and so do our schools. What brings you, friend?
 
 #### Greeting (hostile)
@@ -418,10 +418,10 @@ names neither and calls neither he or she.
 - No. Ask your god above the gods.
 - You of all people should know we owe you nothing.
 
-### Amurites → Hippus
+### Amuria → Hippus
 
 #### First contact
-- The Hippus. Your riders hunted Patria's rogue mages at our father's call. We remember who answered Kylorin.
+- The Hippians. Your riders hunted Patria's rogue mages at our father's call. We remember who answered Kylorin.
 - Horse lords and sellswords. We may have work for you, and we pay in gold, not glory.
 - Greetings. Keep your herds off the hills near our border; we suspect your shepherds already know to.
 
@@ -446,7 +446,7 @@ names neither and calls neither he or she.
 - You smell of horse and broken contracts. Be brief.
 
 #### Accepts a deal
-- Agreed. Payment on delivery, as always with the Hippus.
+- Agreed. Payment on delivery, as always with the Hippians.
 - Done. Gold for speed is a good trade.
 - Very well. May your herds grow, and your clans stop raiding each other.
 
@@ -462,7 +462,7 @@ names neither and calls neither he or she.
 
 #### Agrees to peace
 - Peace. Go and find a richer employer.
-- We accept. The Hippus and the Amurites fought side by side once; let us remember it this time.
+- We accept. The Hippians and the Amurites fought side by side once; let us remember it this time.
 - Very well. Ride home and count what you have left.
 
 #### Refuses peace
@@ -475,7 +475,7 @@ names neither and calls neither he or she.
 - No. We pay mercenaries for work, not for threats.
 - You may ride around our walls as long as you like. The answer stays no.
 
-### Amurites → Illians
+### Amuria → Illiand
 
 #### First contact
 - The men of Letum Frigus. Our father walked into the ice with a glowing blade, and the winter ended. You will remember it differently.
@@ -532,7 +532,7 @@ names neither and calls neither he or she.
 - No. You will have to freeze it out of us.
 - Our answer is the one our father gave Mulcarn.
 
-### Amurites → Infernal
+### Amuria → Hell
 
 #### First contact
 - So the Veil's rituals did weaken the walls. We studied those rites as a warning, and you are the consequence.
@@ -577,7 +577,7 @@ names neither and calls neither he or she.
 #### Agrees to peace
 - Peace. We both know it is only a pause.
 - We accept. Turn your eyes elsewhere, and keep your hellhounds leashed.
-- Very well. And may the Elohim never learn that we signed it.
+- Very well. And may the Elohimites never learn that we signed it.
 
 #### Refuses peace
 - No. A demon's peace is a weapon held in the other hand.
@@ -589,7 +589,7 @@ names neither and calls neither he or she.
 - No. Take your demands to the Ashen Veil; they enjoy your bargains.
 - Here is our answer: a circle of salt and a closed door.
 
-### Amurites → Khazad
+### Amuria → Khazadhold
 
 #### First contact
 - The Khazad. We know your people distrust magic, so let us say at once that our gold is entirely real.
@@ -646,10 +646,10 @@ names neither and calls neither he or she.
 - No. Be content with your own gold.
 - Even the cleverest clockwork will not wind us into paying.
 
-### Amurites → Kuriotates
+### Amuria → Kuriotate
 
 #### First contact
-- The Kuriotates. You welcome every people, and we welcome every magic. Let us see if that makes us friends.
+- The Kuriotes. You welcome every people, and we welcome every magic. Let us see if that makes us friends.
 - We hear your lamia command great respect among your magi. Our archmages are most eager to meet them.
 - Centaurs, giants and men all under one crown. A remarkable binding, if it is a spell at all.
 
@@ -665,7 +665,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, [CT_NAME]. How fare your lamia? Our archmages ask after them constantly.
-- Ah, the Kuriotates. You offer asylum to everyone; have you room for a few scholars?
+- Ah, the Kuriotes. You offer asylum to everyone; have you room for a few scholars?
 - Your great cities are as learned as they are large. Sit, and tell me what they need.
 
 #### Greeting (hostile)
@@ -703,10 +703,10 @@ names neither and calls neither he or she.
 - Tribute to the confederacy? We are not one of your settlements.
 - The answer is no, with all courtesy to your crown.
 
-### Amurites → Lanun
+### Amuria → Lanun
 
 #### First contact
-- The Lanun. Your ancestors ferried Patria's fleeing mages and then sold ships to the priests hunting them. We still have the receipts.
+- The Lanunese. Your ancestors ferried Patria's fleeing mages and then sold ships to the priests hunting them. We still have the receipts.
 - Pirates and traders. We are scholars; you can only rob us of things we have not written down twice.
 - Greetings, captains. A ship of yours once set sail for our shores under a captain named Malus and never arrived. Do you know what it carried?
 
@@ -718,11 +718,11 @@ names neither and calls neither he or she.
 #### Refuses to talk
 - We do not parley with privateers.
 - Go and sail somewhere far away.
-- The word of a Lanun lasts as long as a tide. No talks.
+- The word of a Lanunese lasts as long as a tide. No talks.
 
 #### Greeting (friendly)
 - Welcome, [CT_NAME]. Have you brought any curiosities from distant shores?
-- Ah, the Lanun. Tell me, have your priests heard from Danalin yet? We are professionally curious.
+- Ah, the Lanunese. Tell me, have your priests heard from Danalin yet? We are professionally curious.
 - Speak, captain. We always pay well for strange things dredged from the deep.
 
 #### Greeting (hostile)
@@ -742,7 +742,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. That cargo will be worth half as much by the time it reaches port.
-- We decline. Our father's empire learned what Lanun bargains cost.
+- We decline. Our father's empire learned what Lanunese bargains cost.
 - Not enough. Even pirates must pay for spells.
 
 #### Agrees to peace
@@ -760,12 +760,12 @@ names neither and calls neither he or she.
 - No. Go and plunder someone without wards.
 - The Amurites pay for knowledge, not for threats.
 
-### Amurites → Ljosalfar
+### Amuria → Ljosalfheim
 
 #### First contact
 - The elves of the Summer Court. We hear Evermore trains archmages as fine as ours. We should like to test that.
 - You crept back from your hidden groves; we came out of the ice. Survivors both, it seems.
-- Your archmages once confiscated a Calabim grimoire of necromancy. We would pay handsomely to read it, through proper channels.
+- Your archmages once confiscated a Calabimite grimoire of necromancy. We would pay handsomely to read it, through proper channels.
 
 #### Declares war
 - Your groves sit on mana you barely use. We will use it.
@@ -817,10 +817,10 @@ names neither and calls neither he or she.
 - Tribute? Ask your treants for it.
 - The Amurites give nothing to those who merely ask.
 
-### Amurites → Luchuirp
+### Amuria → Luchuirp
 
 #### First contact
-- The Luchuirp. You give clockwork a kind of life, which we find wonderfully improper. Let us talk.
+- The Luchuirians. You give clockwork a kind of life, which we find wonderfully improper. Let us talk.
 - Greetings, heirs of the Open-Skiers. Your golems are the only magic a dwarf ever trusted.
 - We admire your enchanters. Your golems, we would very much like to take apart.
 
@@ -836,7 +836,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, [CT_NAME]. How go your enchantments? Our faculty would love a demonstration.
-- Ah, the Luchuirp. Clockwork that walks and obeys. I never tire of it.
+- Ah, the Luchuirians. Clockwork that walks and obeys. I never tire of it.
 - Speak. Your enchanters and our adepts have more in common than either will admit.
 
 #### Greeting (hostile)
@@ -851,7 +851,7 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - Thank you. Is it a golem? Please tell me it is a golem.
-- Our thanks. Luchuirp gifts always seem to tick a little.
+- Our thanks. Luchuirian gifts always seem to tick a little.
 - Generous. We shall take it apart lovingly.
 
 #### Turns down a deal
@@ -867,17 +867,17 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. Your golems keep coming, so we keep breaking them.
 - Not yet. The faculty has not finished studying your wrecks.
-- We refuse. The Age of Ice could not finish the Luchuirp; we are more thorough.
+- We refuse. The Age of Ice could not finish the Luchuirians; we are more thorough.
 
 #### Rejects a demand
 - No. Build it yourself; you are good at that.
 - Tribute for the workshop? We pay for golems, not for threats.
 - Ask again, and we will dispel your messenger.
 
-### Amurites → Malakim
+### Amuria → Malakim
 
 #### First contact
-- The Malakim. A desert people who took their faith from an elf found freezing in the snow. Our own founding is stranger, if you can believe it.
+- The Malakimites. A desert people who took their faith from an elf found freezing in the snow. Our own founding is stranger, if you can believe it.
 - Your Empyrean judges each case on its merits rather than by a codex. Our tribunals do the same; we should get along.
 - Greetings, children of the sun. You prize wisdom, and we prize learning. Let us not split hairs over the difference.
 
@@ -893,7 +893,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, [CT_NAME]. Your Vicars ask better questions than most priests. Sit down.
-- Ah, the Malakim. Lugus values wisdom and we value learning; between us, we may even arrive at the truth.
+- Ah, the Malakimites. Lugus values wisdom and we value learning; between us, we may even arrive at the truth.
 - Speak. Your deserts hide ruins from the Age of Magic, and our scholars dream of them nightly.
 
 #### Greeting (hostile)
@@ -909,7 +909,7 @@ names neither and calls neither he or she.
 #### Thanks for a gift
 - Thank you. The desert gives rarely, so we value it all the more.
 - Our thanks. Generosity is the best light your faith has shown us.
-- A gift! The faculty will drink to the Malakim tonight, and argue about you until dawn.
+- A gift! The faculty will drink to the Malakimites tonight, and argue about you until dawn.
 
 #### Turns down a deal
 - No. Consult on the merits of this case, and you will find none.
@@ -931,7 +931,7 @@ names neither and calls neither he or she.
 - Tribute for the sun? It shines for free.
 - We give nothing to those who come bearing demands instead of wisdom.
 
-### Amurites → Mercurians
+### Amuria → Heaven
 
 #### First contact
 - Angels who broke the Compact. We find you fascinating. You will find our summoners less so, I suspect.
@@ -951,7 +951,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome, [CT_NAME]. Our adepts can sanctify a tainted land; perhaps that is of use to your war.
 - Ah, the Mercurians. What news from the hells?
-- Speak. Our firebows face the Infernal too, you know.
+- Speak. Our firebows face the Infernals too, you know.
 
 #### Greeting (hostile)
 - Your soldiers smashed a summoning circle in one of our schools, and the students in it. Explain.
@@ -988,10 +988,10 @@ names neither and calls neither he or she.
 - Tribute for the war in hell? Our schools fight their own wars.
 - We give nothing to angels who hold mortals in contempt.
 
-### Amurites → Sheaim
+### Amuria → Sheaim
 
 #### First contact
-- The Sheaim. Some of your people learned their first runes in our schools, I suspect. We would like our books back.
+- The Sheaimites. Some of your people learned their first runes in our schools, I suspect. We would like our books back.
 - Greetings, gate-openers. We study power for its own sake. You study it for the end of everything.
 - Your Armageddon rites are a fascinating field of study. We regulate fascinating fields.
 
@@ -1007,7 +1007,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - I will speak with you, [CT_NAME], though I do not care for the smell of your gates.
-- Ah, the Sheaim. Your runes are elegant; your aims are less so.
+- Ah, the Sheaimites. Your runes are elegant; your aims are less so.
 - Speak. I am curious, if not trusting.
 
 #### Greeting (hostile)
@@ -1045,7 +1045,7 @@ names neither and calls neither he or she.
 - No. Why would you want gold, when everything is about to end?
 - The answer is no. Add it to your apocalypse.
 
-### Amurites → Sidar
+### Amuria → Sidara
 
 #### First contact
 - The Sidar. You traded your souls for time to study. We admire the scholarship and question the method.
@@ -1102,7 +1102,7 @@ names neither and calls neither he or she.
 - Tribute to ghosts? Collect it in your next life, if you kept one.
 - No, and the answer will not change in a century.
 
-### Amurites → Svartalfar
+### Amuria → Svartalfheim
 
 #### First contact
 - The Unseelie court. You were always the more arcane of the elves. We look forward to learning your secrets, one way or another.
@@ -1159,9 +1159,9 @@ names neither and calls neither he or she.
 - Tribute to the Winter Court? The court is closed for the season.
 - We give nothing to those who would put a knife in us afterwards.
 
-## Balseraphs
+## Balseraphia
 
-### Balseraphs → Amurites
+### Balseraphia → Amuria
 
 #### First contact
 - Kylorin's other children! Old Kylorin built a tower of eyes to keep Jubilee in, you know. We got out. Did he never mention it?
@@ -1218,10 +1218,10 @@ names neither and calls neither he or she.
 - Your schools want our toys? Make your own, clever children.
 - No! The court has voted, and every one of us laughed.
 
-### Balseraphs → Bannor
+### Balseraphia → Bannor
 
 #### First contact
-- Oh, the Bannor! You swore to fight chaos forever, and here we are. Isn't that lucky?
+- Oh, the Bannorians! You swore to fight chaos forever, and here we are. Isn't that lucky?
 - Such straight lines, such shiny helmets, such grim faces. Does anyone in your country ever smile?
 - Greetings, soldiers of Junil. We are the reason your priests tell children to say their prayers.
 
@@ -1233,12 +1233,12 @@ names neither and calls neither he or she.
 #### Refuses to talk
 - I'm busy. Come back when you've learned a joke.
 - Your heralds only quote scripture. I've heard all the verses.
-- No talks with the Bannor! The court has decided to sulk.
+- No talks with the Bannorians! The court has decided to sulk.
 
 #### Greeting (friendly)
 - [CT_NAME], what a surprise! I promise, nothing chaotic has happened all week.
 - Come in, soldier. Shall we play at cards? You can be the side with all the rules.
-- The Bannor, visiting Jubilee! Your confessors must be fainting.
+- The Bannorians, visiting Jubilee! Your confessors must be fainting.
 
 #### Greeting (hostile)
 - Your confessors have been preaching in my circus tents again. They frighten the Freaks.
@@ -1251,8 +1251,8 @@ names neither and calls neither he or she.
 - A bargain! I'll put it in the scrapbook next to the wanted posters you nailed up about us.
 
 #### Thanks for a gift
-- A present from the Bannor! Are you sure Junil allows this?
-- Oh, splendid! I shall wear it at the next masquerade, dressed as a Bannor general.
+- A present from the Bannorians! Are you sure Junil allows this?
+- Oh, splendid! I shall wear it at the next masquerade, dressed as a Bannorian general.
 - How sweet. We shall keep it in the room with the other relics we didn't steal.
 
 #### Turns down a deal
@@ -1268,17 +1268,17 @@ names neither and calls neither he or she.
 #### Refuses peace
 - But we are having so much fun!
 - Your Crusade only just started. Leaving now would ruin the second act.
-- Not yet. I want to see how far a Bannor march can go before it trips.
+- Not yet. I want to see how far a Bannorian march can go before it trips.
 
 #### Rejects a demand
 - A demand from the Law-givers? Isn't asking for free things a little bit like stealing?
 - No, no, and no. One for each of your Orders.
 - That hardly seems fair. And you, of all people, care about fair.
 
-### Balseraphs → Calabim
+### Balseraphia → Calabim
 
 #### First contact
-- The Calabim! We keep slaves for the masque; you keep cattle for supper. We shall have so much to talk about.
+- The Calabimites! We keep slaves for the masque; you keep cattle for supper. We shall have so much to talk about.
 - Greetings, cousins of the night. We do adore a court with a few corpses in it.
 - How charming, a kingdom run by its appetites. Ours is run by its whims; they're very similar.
 
@@ -1332,7 +1332,7 @@ names neither and calls neither he or she.
 - Demanding things of us! How rude. Do vampires have no manners?
 - No. Suck it out of somebody else.
 
-### Balseraphs → Clan of Embers
+### Balseraphia → Clan of Embers
 
 #### First contact
 - Orcs! Big ones! Have you ever considered a career in the circus?
@@ -1389,7 +1389,7 @@ names neither and calls neither he or she.
 - No, and if you sulk, I'll send a Harlequin to cheer you up.
 - Orcs never ask nicely, and we never answer nicely. No.
 
-### Balseraphs → Doviello
+### Balseraphia → Doviella
 
 #### First contact
 - The Doviello! You ran free in the winter while we hid from the White Hand. How rude of you to enjoy it.
@@ -1446,11 +1446,11 @@ names neither and calls neither he or she.
 - No. Bark louder.
 - The pack asks the jester for tribute? The jester says no, with bells on.
 
-### Balseraphs → Elohim
+### Balseraphia → Elohim
 
 #### First contact
 - Pilgrims and monks and holy places! You'll be pleased to hear we have a shrine as well. It's to us.
-- The Elohim. Sirona's sisters once kept one of our court in an asylum, you know. It ended very badly for the sisters.
+- The Elohimites. Sirona's sisters once kept one of our court in an asylum, you know. It ended very badly for the sisters.
 - Monks who fight without weapons! Can they juggle without hands, too?
 
 #### Declares war
@@ -1465,7 +1465,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Come in, [CT_NAME], and don't mind the cages; they're decorative.
-- The Elohim! Have you come to tend the sick? Our court is full of them, and we like them that way.
+- The Elohimites! Have you come to tend the sick? Our court is full of them, and we like them that way.
 - Welcome, keeper. Tell me the story of the Compact again, the part with the Godslayer. It's my favourite.
 
 #### Greeting (hostile)
@@ -1479,7 +1479,7 @@ names neither and calls neither he or she.
 - A bargain! Even saints have to shop.
 
 #### Thanks for a gift
-- A gift from the Elohim! Is it blessed? Will it burn when I touch it?
+- A gift from the Elohimites! Is it blessed? Will it burn when I touch it?
 - How kind. It shall go in our chapel, between the juggling skulls.
 - Charity, for us! I am almost moved. Almost.
 
@@ -1503,10 +1503,10 @@ names neither and calls neither he or she.
 - You're asking us for charity? Isn't that backwards, holy one?
 - No. Pray for it.
 
-### Balseraphs → Grigori
+### Balseraphia → Grigori
 
 #### First contact
-- The Grigori! A whole nation that thinks for itself. How exhausting. Our people let us do it for them.
+- The Grigorites! A whole nation that thinks for itself. How exhausting. Our people let us do it for them.
 - You turned your backs on the gods, and we turned our backs on sanity. Shall we compare notes?
 - Greetings, free folk. Your Adventurers look like they would make wonderful acts.
 
@@ -1560,10 +1560,10 @@ names neither and calls neither he or she.
 - No. Help yourself; isn't that your whole creed?
 - Tribute, from people who bow to no one? Bow to us first, and then we'll discuss it.
 
-### Balseraphs → Hippus
+### Balseraphia → Hippus
 
 #### First contact
-- The Hippus! Your raiders once took our coin to fetch us some dwarves and came back with none. We still laugh about it. Mostly.
+- The Hippians! Your raiders once took our coin to fetch us some dwarves and came back with none. We still laugh about it. Mostly.
 - Horse lords! Do your horses dance? Ours did, before they were eaten.
 - Greetings, sellswords. We pay well, we pay strangely, and we always need riders for the parade.
 
@@ -1579,7 +1579,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - [CT_NAME]! Bring your riders in; the stables are full of monsters, but friendly ones.
-- Ah, the Hippus. We have another job for you, and this time the dwarves are smaller.
+- Ah, the Hippians. We have another job for you, and this time the dwarves are smaller.
 - Welcome! How's business? Ours is booming; everyone is terrified.
 
 #### Greeting (hostile)
@@ -1609,7 +1609,7 @@ names neither and calls neither he or she.
 
 #### Refuses peace
 - No, no. I promised the court a cavalry charge, with real cavalry.
-- No. You owe us dwarves, and we'll take it out in Hippus instead.
+- No. You owe us dwarves, and we'll take it out in Hippians instead.
 - Stop? Your riders haven't even fallen off yet.
 
 #### Rejects a demand
@@ -1617,7 +1617,7 @@ names neither and calls neither he or she.
 - No. Mercenaries are paid for work, and asking isn't work.
 - Your threats would frighten us more if you had ever delivered those dwarves.
 
-### Balseraphs → Illians
+### Balseraphia → Illiand
 
 #### First contact
 - The White Hand! We spent the whole Age of Ice hiding from your priests. Shall we play hide-and-seek again?
@@ -1674,7 +1674,7 @@ names neither and calls neither he or she.
 - Tribute for the winter? We paid that for a whole age, shivering in the dark.
 - You want our toys? Make snowmen.
 
-### Balseraphs → Infernal
+### Balseraphia → Hell
 
 #### First contact
 - A demon lord! Our nursery was full of your little cousins. The imps send their love.
@@ -1731,7 +1731,7 @@ names neither and calls neither he or she.
 - No. Take a soul out of someone duller.
 - Our souls are ours to waste, thank you very much.
 
-### Balseraphs → Khazad
+### Balseraphia → Khazadhold
 
 #### First contact
 - Dwarves! Your grandfathers traded their finest work to tricksters for baubles and illusions. We are the grandchildren of those tricksters. Hello!
@@ -1788,7 +1788,7 @@ names neither and calls neither he or she.
 - No. Your vaults are deeper than our pockets.
 - Tribute? Our conjurers will make you a chest of it. It vanishes at sunrise, mind.
 
-### Balseraphs → Kuriotates
+### Balseraphia → Kuriotate
 
 #### First contact
 - Centaurs and giants and lamia! The Freaks of Jubilee are dying to meet your citizens.
@@ -1845,11 +1845,11 @@ names neither and calls neither he or she.
 - No. Grow up first.
 - This isn't the way we do things around here. Ha! I've always wanted to say that to you.
 
-### Balseraphs → Lanun
+### Balseraphia → Lanun
 
 #### First contact
 - Sailors! Your captains come all the way to our waters for the wine, you know. We put things in it.
-- The Lanun. You keep Dreamers with needles in them for your Overlords. We keep madmen too, but ours sing.
+- The Lanunese. You keep Dreamers with needles in them for your Overlords. We keep madmen too, but ours sing.
 - Pirates! We love pirates. They're jesters with boats.
 
 #### Declares war
@@ -1902,7 +1902,7 @@ names neither and calls neither he or she.
 - No. Try charm; I hear some of your captains have it.
 - Sharing is for crews, and we are not your crew.
 
-### Balseraphs → Ljosalfar
+### Balseraphia → Ljosalfheim
 
 #### First contact
 - Elves! The pretty ones! Your Summer Court must throw such wonderful parties.
@@ -1959,10 +1959,10 @@ names neither and calls neither he or she.
 - You want gifts? Go and ask your Fellowship.
 - Tribute to the Summer Court? It's always winter in our pockets.
 
-### Balseraphs → Luchuirp
+### Balseraphia → Luchuirp
 
 #### First contact
-- The Luchuirp! One of your lords once danced for our court, diving into the mud for a coin. We still sing the song.
+- The Luchuirians! One of your lords once danced for our court, diving into the mud for a coin. We still sing the song.
 - Come, people, come, behold, the gnomes who make their men of gold! Oh, they're iron? Never mind.
 - Clockwork toys that walk! Will you sell us one? Will you sell us two?
 
@@ -1979,7 +1979,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - [CT_NAME]! Did you bring a golem? Please say you brought a golem.
 - Welcome, little craftsman. We let all your people go in the end. Well, most of them.
-- Ah, the Luchuirp, Kilmorph's darlings. What shall we build, or break, today?
+- Ah, the Luchuirians, Kilmorph's darlings. What shall we build, or break, today?
 
 #### Greeting (hostile)
 - Your golems trampled our travelling show. The bearded lady is furious.
@@ -2016,10 +2016,10 @@ names neither and calls neither he or she.
 - No. Wind up a golem and send it to fetch some.
 - Tribute? We know how your people like to earn their gold: head first, in the mud.
 
-### Balseraphs → Malakim
+### Balseraphia → Malakim
 
 #### First contact
-- The Malakim! People who worship the truth. Oh dear. We shall have to be very careful what we say.
+- The Malakimites! People who worship the truth. Oh dear. We shall have to be very careful what we say.
 - Children of the sun! We prefer torchlight; it's kinder to masks.
 - Greetings from Jubilee. We ride Sand Lions too, you know. Ours wear little hats.
 
@@ -2036,7 +2036,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - [CT_NAME]! Take off that honest face and put on a mask; it's a party.
 - Welcome, sun-folk! We lit a thousand candles for you. One of them is a trick.
-- Ah, the Malakim. Tell me a truth and I'll tell you a lie, and we'll see which one you believe.
+- Ah, the Malakimites. Tell me a truth and I'll tell you a lie, and we'll see which one you believe.
 
 #### Greeting (hostile)
 - Your Vicars keep telling our slaves the truth. It upsets them terribly.
@@ -2073,7 +2073,7 @@ names neither and calls neither he or she.
 - No. And that's the honest truth, which you love so much.
 - The light reveals all, you say. Then it reveals that our purse is empty.
 
-### Balseraphs → Mercurians
+### Balseraphia → Heaven
 
 #### First contact
 - Angels! Real ones! You carve prayers into your own skin, I hear. How wonderfully theatrical.
@@ -2130,10 +2130,10 @@ names neither and calls neither he or she.
 - No. You'd only spend it on hammers.
 - Smite me if you like. You'll still be poorer than we are.
 
-### Balseraphs → Sheaim
+### Balseraphia → Sheaim
 
 #### First contact
-- The Sheaim! You once sent a very pretty spy to our court. We kept the mirror she whispered into. Would you like it back?
+- The Sheaimites! You once sent a very pretty spy to our court. We kept the mirror she whispered into. Would you like it back?
 - Gate-openers! You want to end the world? But the party has barely started!
 - Greetings, doom-mongers. Your last guest at court stayed a very long time, and left us quite a souvenir.
 
@@ -2144,12 +2144,12 @@ names neither and calls neither he or she.
 
 #### Refuses to talk
 - Not now; the world is ending, didn't you hear?
-- No talks. The last Sheaim we let into the palace was a spy, and look how that turned out.
+- No talks. The last Sheaimite we let into the palace was a spy, and look how that turned out.
 - Go and stare into your gates.
 
 #### Greeting (friendly)
 - [CT_NAME]! Is the world ending today? No? Then let's have tea.
-- Ah, the Sheaim. Keep your mirrors covered while you're here; we know how you use them.
+- Ah, the Sheaimites. Keep your mirrors covered while you're here; we know how you use them.
 - Welcome, fellow monsters! Do the gates still sing at night?
 
 #### Greeting (hostile)
@@ -2187,7 +2187,7 @@ names neither and calls neither he or she.
 - No. Take it out of the apocalypse fund.
 - Ask your spies to steal it. They're good at that.
 
-### Balseraphs → Sidar
+### Balseraphia → Sidara
 
 #### First contact
 - The Sidar! You traded away laughter and music for a few extra centuries? The worst bargain ever struck.
@@ -2244,7 +2244,7 @@ names neither and calls neither he or she.
 - No. Buy it with your soul. Oh, wait.
 - Tribute to ghosts? We burn paper money for those.
 
-### Balseraphs → Svartalfar
+### Balseraphia → Svartalfheim
 
 #### First contact
 - The Unseelie! Masks, poison and betrayal; we'll get along beautifully until one of us wins.
@@ -2303,12 +2303,12 @@ names neither and calls neither he or she.
 
 ## Bannor
 
-### Bannor → Amurites
+### Bannor → Amuria
 
 #### First contact
 - The Children of Kylorin. Our priests have read of your schools, where necromancy is licensed instead of forbidden. We will be watching your scholars closely.
 - Greetings, mages. Our cities are gracious and our friendship unwavering, so long as your arts stay within the bounds of Law.
-- You worship magic for its own sake, we are told. The Bannor worship Junil, and we have seen what power without a master becomes.
+- You worship magic for its own sake, we are told. The Bannorians worship Junil, and we have seen what power without a master becomes.
 
 #### Declares war
 - You regulate the dark arts when you should root them out. The priesthood has judged, and the Orders march.
@@ -2318,12 +2318,12 @@ names neither and calls neither he or she.
 #### Refuses to talk
 - Your envoy argued doctrine like a lawyer and lied like a conjurer. We have heard enough.
 - There is nothing to discuss until your necromancers are in chains.
-- Send your clever words elsewhere. The Bannor answer with steel.
+- Send your clever words elsewhere. The Bannorians answer with steel.
 
 #### Greeting (friendly)
 - Welcome, [CT_NAME]. Your adepts have stood with us against the Veil, and the Halls remember it.
 - Come, make your case, but be quick. Evil's reach grows by the year, and even scholars must prepare for the end.
-- Speak freely, mage. Your people keep their own laws strictly, and the Bannor respect any people with laws.
+- Speak freely, mage. Your people keep their own laws strictly, and the Bannorians respect any people with laws.
 
 #### Greeting (hostile)
 - There could have been nobility in your schools. Instead you license the very arts that feed the hells.
@@ -2333,7 +2333,7 @@ names neither and calls neither he or she.
 #### Accepts a deal
 - A just and equitable deal for us both, I think.
 - Agreed. Let our scribes and your scholars record it with equal care.
-- Done. The Bannor keep their word, and we expect the same of those who study the arcane.
+- Done. The Bannorians keep their word, and we expect the same of those who study the arcane.
 
 #### Thanks for a gift
 - Our thanks. Generosity is a virtue even Junil's sternest priest must honour.
@@ -2342,11 +2342,11 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. Our gold will not be spent on your laboratories.
-- We cannot accept this. It asks the Bannor to trust magic, and magic has never earned our trust.
+- We cannot accept this. It asks the Bannorians to trust magic, and magic has never earned our trust.
 - Unbalanced and unjust. Bring us a fair offer or none.
 
 #### Agrees to peace
-- Peace, then. Turn your arts against the Veil, and you will find the Bannor beside you.
+- Peace, then. Turn your arts against the Veil, and you will find the Bannorians beside you.
 - We accept. Remember that the Law spared you, and keep your necromancers in their cells.
 - Enough. I am tired of old men dreaming up wars for young men to die in.
 
@@ -2357,15 +2357,15 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - A just ruler provides for the needs of their people, but not like this. Look to your own treasuries.
-- The Bannor tithe to Junil and to no academy. No.
+- The Bannorians tithe to Junil and to no academy. No.
 - You ask for gold to fund your studies? Study humility first.
 
-### Bannor → Balseraphs
+### Bannor → Balseraphia
 
 #### First contact
 - So this is the mad court. Our fathers swore in the fires of hell to war against chaos forever. You are what they meant.
 - Greetings, Balseraphs. Our priests have sermons about your Harlequins, and none of them end well for you.
-- A kingdom of slaves, masks and madness. Know that the Bannor see what lies behind every mask.
+- A kingdom of slaves, masks and madness. Know that the Bannorians see what lies behind every mask.
 
 #### Declares war
 - Our forefathers bound themselves and every child of theirs to battle chaos. Today we keep that oath on your borders.
@@ -2383,7 +2383,7 @@ names neither and calls neither he or she.
 - Welcome. Leave your jesters at the border, and we may yet do honest business.
 
 #### Greeting (hostile)
-- Our scouts found Bannor captives performing in your circus. You will explain this, and then you will release them.
+- Our scouts found Bannorian captives performing in your circus. You will explain this, and then you will release them.
 - You laugh as though nothing matters. Everything matters, and Junil keeps the account.
 - Your Puppets have been seen in our free lands. Be very careful what you say next.
 
@@ -2408,7 +2408,7 @@ names neither and calls neither he or she.
 - Very well. The Law rests for a season. It does not forget.
 
 #### Refuses peace
-- Every Order is in the field. There will be no peace while a single Bannor wears your chains.
+- Every Order is in the field. There will be no peace while a single Bannorian wears your chains.
 - You offer peace with a painted smile. We will see your true face first.
 - No. Chaos must be broken, not bargained with.
 
@@ -2420,7 +2420,7 @@ names neither and calls neither he or she.
 ### Bannor → Calabim
 
 #### First contact
-- The Calabim. Your nobles drink the blood of their own people. Know that the Bannor are the natural enemy of everything you are.
+- The Calabimites. Your nobles drink the blood of their own people. Know that the Bannorians are the natural enemy of everything you are.
 - So the vampire lords have a kingdom now. Our priests had hoped the Age of Ice finished your kind.
 - We greet you because Law requires courtesy. It does not require us to forget what feeds in your castles.
 
@@ -2432,15 +2432,15 @@ names neither and calls neither he or she.
 #### Refuses to talk
 - We will not sit at a table with those who drink from the living.
 - Your envoys smile with too many teeth. No more talk.
-- There is nothing to say to the Calabim that a crusader's blade cannot say better.
+- There is nothing to say to the Calabimites that a crusader's blade cannot say better.
 
 #### Greeting (friendly)
-- Speak, [CT_NAME], and keep your hunger far from Bannor lands.
+- Speak, [CT_NAME], and keep your hunger far from Bannorian lands.
 - We have kept the peace with you because Law demands it. Do not mistake that for friendship.
 - You may speak. Our confessors are present, and they are not afraid of you.
 
 #### Greeting (hostile)
-- Bannor villages along your border are emptying by night. We know what hunts there. Speak, if you dare.
+- Bannorian villages along your border are emptying by night. We know what hunts there. Speak, if you dare.
 - There is no nobility in you, only appetite. What do you want?
 - Every word you say tastes of the grave. Be brief.
 
@@ -2457,10 +2457,10 @@ names neither and calls neither he or she.
 #### Turns down a deal
 - No. Nothing that passes through your hands comes away clean.
 - We will not barter with the masters of the herds.
-- Refused. The Bannor do not grow fat on trade with the undead.
+- Refused. The Bannorians do not grow fat on trade with the undead.
 
 #### Agrees to peace
-- Peace, then. Feed on no Bannor, and the Orders will stay on their side of the river.
+- Peace, then. Feed on no Bannorian, and the Orders will stay on their side of the river.
 - We accept, for now. Your herds will be waiting when the Law returns.
 - Very well. Let there be no more disappearances in the night.
 
@@ -2470,41 +2470,41 @@ names neither and calls neither he or she.
 - Peace with the vampire lords would only mean a slower slaughter. We refuse.
 
 #### Rejects a demand
-- You want tribute from the Bannor? You have drunk enough from mankind.
+- You want tribute from the Bannorians? You have drunk enough from mankind.
 - No. Find your nourishment somewhere other than our treasury.
-- We give nothing to the Calabim but steel and prayers for your victims.
+- We give nothing to the Calabimites but steel and prayers for your victims.
 
 ### Bannor → Clan of Embers
 
 #### First contact
 - Orcs of Braduk. We remember the fire, the pit, and the hell your goddess dragged our fathers into. We remember Orthus.
-- The Ember Banner. The Bannor have been at war with your kind since the day we stepped out of your sacred flame.
-- You burned our soldiers alive to honour Bhall. Know that every Bannor child is taught the names of the ones you burned.
+- The Ember Banner. The Bannorians have been at war with your kind since the day we stepped out of your sacred flame.
+- You burned our soldiers alive to honour Bhall. Know that every Bannorian child is taught the names of the ones you burned.
 
 #### Declares war
-- The Bannor were forged for one purpose: to break the Clan. The war of the Age of Rebirth resumes today.
+- The Bannorians were forged for one purpose: to break the Clan. The war of the Age of Rebirth resumes today.
 - We walked out of hell through your fires once. Now we walk back in, and Braduk will burn for its own sins.
 - The priesthood has spoken the old judgement against the Clan. No orc camp will stand between our walls and the sea.
 
 #### Refuses to talk
 - We do not parley with the people who threw our sons into Bhall's fire.
 - Get back to your burning pits. There is no word between us but the sword.
-- The Bannor speak to orcs only across a shield wall.
+- The Bannorians speak to orcs only across a shield wall.
 
 #### Greeting (friendly)
 - Speak, [CT_NAME]. Our priests do not believe orcs can keep a treaty. Prove them wrong.
 - You have kept the peace, which is more than any orc has done before you. Say what you came to say.
-- One of your own was raised among us once, and the Bannor learned that orcs can learn. Speak.
+- One of your own was raised among us once, and the Bannorians learned that orcs can learn. Speak.
 
 #### Greeting (hostile)
 - Your warbands raided another of our fortress farms. Every one of them will be repaid in kind.
 - I smell the smoke of Braduk on you. What do you want?
-- Orthus once laughed at Bannor women too, until one of them gutted him. Choose your words.
+- Orthus once laughed at Bannorian women too, until one of them gutted him. Choose your words.
 
 #### Accepts a deal
 - Agreed. We will see whether an orc keeps a bargain.
 - Done. Hold to it, and the Orders will hold back.
-- The terms are fair. Mark them well; the Bannor do not forgive a broken word.
+- The terms are fair. Mark them well; the Bannorians do not forgive a broken word.
 
 #### Thanks for a gift
 - The Clan gives instead of taking? We accept, and wonder what it means.
@@ -2527,14 +2527,14 @@ names neither and calls neither he or she.
 - Peace with the Clan has always been a breath before the next raid. Not this time.
 
 #### Rejects a demand
-- Tribute to the Clan? Come and take it, and meet every Bannor man and woman with a blade.
+- Tribute to the Clan? Come and take it, and meet every Bannorian man and woman with a blade.
 - No. We paid you in blood for an age; the account is closed.
-- The orc asks the Bannor for gold. The Bannor answer with iron.
+- The orc asks the Bannorians for gold. The Bannorians answer with iron.
 
-### Bannor → Doviello
+### Bannor → Doviella
 
 #### First contact
-- The Doviello. You let the weak die and called it strength. The Bannor call it damnation.
+- The Doviello. You let the weak die and called it strength. The Bannorians call it damnation.
 - We are told you hunted alongside Mulcarn's winter, preying on those the White Hand cast out. The Law has a long memory.
 - Greetings, northmen. Our villages are forts and our farmers are soldiers. Your wolves will find no easy prey here.
 
@@ -2551,7 +2551,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Speak, [CT_NAME]. You have kept the peace with us; perhaps the pack can learn order after all.
 - Come, sit. Even a Doviello is welcome in our halls if Law is kept.
-- Your hunters are strong and fearless. If you ever turn them against true evil, the Bannor will fight beside you.
+- Your hunters are strong and fearless. If you ever turn them against true evil, the Bannorians will fight beside you.
 
 #### Greeting (hostile)
 - Your raiders left one of our farm-castles burning and its children in the snow. Speak, before I lose my patience.
@@ -2581,17 +2581,17 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. The pack only begs for peace when it is starving. We remember what it does when fed.
 - The Orders ride on. Your raids will end with your strongholds.
-- There will be no peace while Bannor children are buried in the snow you left them in.
+- There will be no peace while Bannorian children are buried in the snow you left them in.
 
 #### Rejects a demand
-- Tribute to the pack? The Bannor feed their own weak, and that is all.
+- Tribute to the pack? The Bannorians feed their own weak, and that is all.
 - No. You are not strong enough to take it, and we will not give it.
 - Howl if you must. The answer remains no.
 
 ### Bannor → Elohim
 
 #### First contact
-- The Elohim, who tended the broken through every age of the world. The Bannor honour your monks, though we think a sword would serve them better.
+- The Elohimites, who tended the broken through every age of the world. The Bannorians honour your monks, though we think a sword would serve them better.
 - Keepers of the holy places, the soldiers of Junil greet you. Where your shrines are threatened, call on us.
 - You witnessed the Compact itself. Then you know as we do how much evil still waits to be loosed upon Erebus.
 
@@ -2606,24 +2606,24 @@ names neither and calls neither he or she.
 - No talks. Words were your choice; the sword was forced on ours.
 
 #### Greeting (friendly)
-- Welcome, [CT_NAME]. The noble halls of the Bannor will ever be open to the Elohim.
+- Welcome, [CT_NAME]. The noble halls of the Bannorians will ever be open to the Elohimites.
 - Come, friend. Between your monks and our Orders, the shrines of Erebus will want for no protector.
-- Speak freely. There are few in this world the Bannor trust, and you are among them.
+- Speak freely. There are few in this world the Bannorians trust, and you are among them.
 
 #### Greeting (hostile)
-- You signed a peace with the Infernal. Our priests cannot understand it, and neither can I.
+- You signed a peace with the Infernals. Our priests cannot understand it, and neither can I.
 - Gentleness is a virtue until evil takes advantage of it. What do you want?
 - Your pilgrims preach against our Crusade in our own markets. Explain yourselves.
 
 #### Accepts a deal
-- Honest terms from honest people. We expected nothing less of the Elohim.
+- Honest terms from honest people. We expected nothing less of the Elohimites.
 - Agreed, with gladness. May the shrines prosper by it.
 - Done. Your word is as sacred as your sites, and ours is no less.
 
 #### Thanks for a gift
-- Thank you, friend. The Elohim give as they have always given, without counting.
+- Thank you, friend. The Elohimites give as they have always given, without counting.
 - Our gratitude. This will help keep the Veil from the shrines you tend.
-- Generous, as the stories say. The Bannor will not forget it.
+- Generous, as the stories say. The Bannorians will not forget it.
 
 #### Turns down a deal
 - We cannot, friend. It would leave our garrisons short when the darkness comes.
@@ -2648,13 +2648,13 @@ names neither and calls neither he or she.
 ### Bannor → Grigori
 
 #### First contact
-- The Grigori. You follow an angel who turned from the gods. The Bannor keep faith with Junil, who has never turned from us.
+- The Grigorites. You follow an angel who turned from the gods. The Bannorians keep faith with Junil, who has never turned from us.
 - We are told your cities shelter any man who wishes to live without the gods. Some of our own deserters, perhaps.
 - You call our faith servitude. We call it the only wall between mankind and the pit.
 
 #### Declares war
 - A people who answer to no god answer to no Law. The priesthood has declared you damned.
-- Your cities harbour apostates who fled the Bannor. We come to bring them home, and you to judgement.
+- Your cities harbour apostates who fled the Bannorians. We come to bring them home, and you to judgement.
 - You would leave men alone in the dark to fend for themselves. We bring them the light, whether you like it or not.
 
 #### Refuses to talk
@@ -2663,7 +2663,7 @@ names neither and calls neither he or she.
 - Your people abandoned heaven; we will not abandon it to talk with you.
 
 #### Greeting (friendly)
-- Speak, [CT_NAME]. You are godless, but you are not lawless, and the Bannor respect that much.
+- Speak, [CT_NAME]. You are godless, but you are not lawless, and the Bannorians respect that much.
 - Welcome. Your Adventurers fight the Veil as fiercely as any crusader; on that we can agree.
 - Come, make your case. Even heretics are owed a fair hearing.
 
@@ -2684,7 +2684,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. We will not fund the cities that steal our faithful.
-- Your terms favour those who need no one, and the Bannor need allies. No.
+- Your terms favour those who need no one, and the Bannorians need allies. No.
 - That is not a just offer, and you know it.
 
 #### Agrees to peace
@@ -2699,20 +2699,20 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - You preach that men should provide for themselves. Then provide.
-- No. The Bannor tithe to Junil, and you scorn Junil.
+- No. The Bannorians tithe to Junil, and you scorn Junil.
 - Tribute from the faithful to the faithless? Never.
 
 ### Bannor → Hippus
 
 #### First contact
-- The Hippus. Our Orders take good fighters from every nation; your riders would be welcome among them.
+- The Hippians. Our Orders take good fighters from every nation; your riders would be welcome among them.
 - Horse lords who sell their lances. We will see whether you sell them to Law or to chaos.
-- Greetings, riders. Your clans spent an age raiding each other. The Bannor would teach you discipline, if you would learn.
+- Greetings, riders. Your clans spent an age raiding each other. The Bannorians would teach you discipline, if you would learn.
 
 #### Declares war
 - You took the gold of our enemies and rode against our villages. Mercenaries share the judgement of their masters.
 - Honour that is for sale is no honour. The Orders will teach your companies what a vow is.
-- Your raiders have burned their last Bannor farm. The cavalry of the Law rides now.
+- Your raiders have burned their last Bannorian farm. The cavalry of the Law rides now.
 
 #### Refuses to talk
 - We do not haggle with sellswords in the middle of a war.
@@ -2722,20 +2722,20 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome, [CT_NAME]. Your companies fought well beside our Orders; the Halls remember it.
 - Speak, horse lord. The Crusade always needs swift riders.
-- Come in. A Hippus who keeps a contract is worth ten who do not, and you have kept yours.
+- Come in. A Hippian who keeps a contract is worth ten who do not, and you have kept yours.
 
 #### Greeting (hostile)
-- Your riders were seen in the service of the Calabim. Explain why I should hear you.
+- Your riders were seen in the service of the Calabimites. Explain why I should hear you.
 - You sell your swords to anyone. Even the damned.
-- Mercenary, your company burned a Bannor estate last month. Speak quickly.
+- Mercenary, your company burned a Bannorian estate last month. Speak quickly.
 
 #### Accepts a deal
 - Agreed. Paid in full, as a contract should be.
 - Done. A fair price for fair service.
-- Keep to the terms, and your riders will always find work with the Bannor.
+- Keep to the terms, and your riders will always find work with the Bannorians.
 
 #### Thanks for a gift
-- A gift from the Hippus? That is rarer than a free lance. Thank you.
+- A gift from the Hippians? That is rarer than a free lance. Thank you.
 - Our thanks. Perhaps there is more than gold in your hearts.
 - Generous. The Orders will toast your clans tonight.
 
@@ -2746,7 +2746,7 @@ names neither and calls neither he or she.
 
 #### Agrees to peace
 - Peace. Find an honest employer, and ride for the Law next time.
-- We accept. The Bannor and the Hippus should be allies, not enemies.
+- We accept. The Bannorians and the Hippians should be allies, not enemies.
 - Very well. Take your companies home; the war is over.
 
 #### Refuses peace
@@ -2755,16 +2755,16 @@ names neither and calls neither he or she.
 - Not until your companies have paid in blood for the villages they burned.
 
 #### Rejects a demand
-- Tribute to mercenaries? The Bannor pay for service, not for threats.
+- Tribute to mercenaries? The Bannorians pay for service, not for threats.
 - No. Earn it, as soldiers should.
 - Ride around our walls as long as you like. Every farm here is a fortress.
 
-### Bannor → Illians
+### Bannor → Illiand
 
 #### First contact
 - The men of Letum Frigus. Your god broke the Compact and buried the world in ice. Junil remembers, and so do we.
-- The White Hand. Those who served the winter have no friends among the Bannor.
-- You follow a ruler who would be a god. The Bannor already have one, and Junil does not share a throne.
+- The White Hand. Those who served the winter have no friends among the Bannorians.
+- You follow a ruler who would be a god. The Bannorians already have one, and Junil does not share a throne.
 
 #### Declares war
 - Mulcarn broke the Compact. His servants have no claim on its protection.
@@ -2788,7 +2788,7 @@ names neither and calls neither he or she.
 
 #### Accepts a deal
 - Agreed. Even the cold may trade with the hearth.
-- Done. Hold to it; the Bannor will.
+- Done. Hold to it; the Bannorians will.
 - Just terms. Let them stay so.
 
 #### Thanks for a gift
@@ -2809,29 +2809,29 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. Your god broke the Compact, and his heir would break the world.
 - Not until the last temple of the White Hand is cold ash.
-- Not while frost still creeps across Bannor fields.
+- Not while frost still creeps across Bannorian fields.
 
 #### Rejects a demand
 - Tribute to the winter? We have paid it in our dead.
 - No. Let your would-be god make gold out of snow.
-- The Bannor bow to Junil, not to Letum Frigus.
+- The Bannorians bow to Junil, not to Letum Frigus.
 
-### Bannor → Infernal
+### Bannor → Hell
 
 #### First contact
-- Demon. Our fathers were prisoners in your hell, and we know your stench. The Bannor have waited for this day since the gate of light closed behind us.
-- So the pit has climbed into Erebus. The Bannor were made for this hour.
+- Demon. Our fathers were prisoners in your hell, and we know your stench. The Bannorians have waited for this day since the gate of light closed behind us.
+- So the pit has climbed into Erebus. The Bannorians were made for this hour.
 - One of ours stayed behind in your hell to hold the gate shut, swearing to come back through every demon in it. Have you met Donal Lugh?
 
 #### Declares war
 - We marched out of your hell once with the dead behind us. Now we march into your cities.
-- Junil's oath binds every Bannor alive: no truce with the pit. The Crusade begins.
+- Junil's oath binds every Bannorian alive: no truce with the pit. The Crusade begins.
 - You tear the Order from every city you take. We will tear you from every city you hold.
 
 #### Refuses to talk
 - We do not bargain with the jailers of our fathers.
 - Every word of a demon is a hook. We will hear none of them.
-- Go back down. There is nothing a Bannor will say to you but a prayer over your corpse.
+- Go back down. There is nothing a Bannorian will say to you but a prayer over your corpse.
 
 #### Greeting (friendly)
 - Speak, [CT_NAME]. The Law requires that we hear you. It does not require that we believe you.
@@ -2859,31 +2859,31 @@ names neither and calls neither he or she.
 - We will not trade with those who trade in souls.
 
 #### Agrees to peace
-- Peace, for now. The Bannor do not forget, and neither does Junil.
+- Peace, for now. The Bannorians do not forget, and neither does Junil.
 - We accept, because the Law demands it. The Crusade waits at the border.
 - Then keep your hounds in their kennels, and we will keep our swords sharp.
 
 #### Refuses peace
-- Every man and woman of the Bannor has taken up the sword. There will be no peace until you are back in the pit.
+- Every man and woman of the Bannorians has taken up the sword. There will be no peace until you are back in the pit.
 - Never. We have seen your hell from the inside.
 - No. A truce with a demon is a knife held in the other hand.
 
 #### Rejects a demand
-- You demand from the Bannor? We were your prisoners once. Never again.
+- You demand from the Bannorians? We were your prisoners once. Never again.
 - No. Not a coin, not a soul, not a single grain.
 - Take your demands back to the fire. That is all we will give you.
 
-### Bannor → Khazad
+### Bannor → Khazadhold
 
 #### First contact
-- The Khazad. A people of order, oaths and stone. The Bannor respect all three.
+- The Khazad. A people of order, oaths and stone. The Bannorians respect all three.
 - Greetings, dwarves. Our capital's markets welcome honest merchants, and we are told you count honestly, if slowly.
 - You slept through the Age of Ice under your mountains while our fathers burned in hell. Welcome to the war that came after.
 
 #### Declares war
 - Your vaults bulge while the Crusade goes hungry. Kilmorph's children will learn that gold cannot hold a wall.
 - You turned away from the war against evil to count your coins. The priesthood has judged that as well.
-- Your guns are good and your walls are thick. Bannor discipline is better than both.
+- Your guns are good and your walls are thick. Bannorian discipline is better than both.
 
 #### Refuses to talk
 - We will not bargain while our men lie dead below your walls.
@@ -2891,22 +2891,22 @@ names neither and calls neither he or she.
 - Your envoy weighs every word like a coin. We have none to spare.
 
 #### Greeting (friendly)
-- Welcome, [CT_NAME]. A dwarf's word and a Bannor oath; few things in Erebus are as solid.
+- Welcome, [CT_NAME]. A dwarf's word and a Bannorian oath; few things in Erebus are as solid.
 - Come, friend. Your hammers and our swords stand well together.
-- Speak. The Halls have always valued Khazad steel.
+- Speak. The Halls have always valued Khazadic steel.
 
 #### Greeting (hostile)
-- Your merchants sell powder to the Clan of Embers. Explain that to a Bannor widow.
+- Your merchants sell powder to the Clan of Embers. Explain that to a Bannorian widow.
 - You hide in your halls while the world is threatened. What do you want now?
 - Your vaults are full and your hearts are shut. What do you want?
 
 #### Accepts a deal
 - Weighed, counted and just. Agreed.
-- Agreed. The Bannor pay in full, as dwarves prefer.
+- Agreed. The Bannorians pay in full, as dwarves prefer.
 - Done. May both our forges prosper by it.
 
 #### Thanks for a gift
-- Khazad gold, freely given! Our thanks, friend.
+- Khazadic gold, freely given! Our thanks, friend.
 - We are grateful. This will arm many a free-land conscript.
 - Generous, and solid. Like your walls.
 
@@ -2917,7 +2917,7 @@ names neither and calls neither he or she.
 
 #### Agrees to peace
 - Peace. Return to your forges, and send us your steel instead of your soldiers.
-- We accept. Let Bannor and dwarf stand together against the darkness again.
+- We accept. Let Bannorians and dwarf stand together against the darkness again.
 - Agreed. Our quarrel was never worth this much blood.
 
 #### Refuses peace
@@ -2930,11 +2930,11 @@ names neither and calls neither he or she.
 - Our gold is pledged to the war against evil.
 - You ask for gold for nothing. Even Kilmorph does not ask that.
 
-### Bannor → Kuriotates
+### Bannor → Kuriotate
 
 #### First contact
-- The Kuriotates. You welcome every race to your banner; so do our Orders. We may have much in common.
-- Greetings. Your realm is ruled firmly from the throne, and every province answers to it. The Bannor understand such a realm.
+- The Kuriotes. You welcome every race to your banner; so do our Orders. We may have much in common.
+- Greetings. Your realm is ruled firmly from the throne, and every province answers to it. The Bannorians understand such a realm.
 - Centaurs and men and giants under one law. That is no small achievement.
 
 #### Declares war
@@ -2948,7 +2948,7 @@ names neither and calls neither he or she.
 - Withdraw your armies, and then we will talk.
 
 #### Greeting (friendly)
-- Welcome, [CT_NAME]. Your realm is orderly and your word is good. The Bannor value both.
+- Welcome, [CT_NAME]. Your realm is orderly and your word is good. The Bannorians value both.
 - Come, friend. Your centaurs would make fine knights of the Orders.
 - Speak. We remember those who stood with the Law, and you have.
 
@@ -2965,7 +2965,7 @@ names neither and calls neither he or she.
 #### Thanks for a gift
 - The confederacy is generous, as always. Thank you.
 - A gift freely given. The Halls will remember it.
-- We are grateful. When the vampire lords next devour one of your envoys, the Bannor will remember this kindness.
+- We are grateful. When the vampire lords next devour one of your envoys, the Bannorians will remember this kindness.
 
 #### Turns down a deal
 - No. It would leave our garrisons short.
@@ -2973,7 +2973,7 @@ names neither and calls neither he or she.
 - We cannot. Your royal clerks drafted this to profit the throne alone.
 
 #### Agrees to peace
-- Peace, gladly. The Calabim, who ate your ambassador, are a far better target for us both.
+- Peace, gladly. The Calabimites, who ate your ambassador, are a far better target for us both.
 - We accept. May our realms be friends again.
 - The Law and the throne need not be at war. Peace.
 
@@ -2990,12 +2990,12 @@ names neither and calls neither he or she.
 ### Bannor → Lanun
 
 #### First contact
-- The Lanun. Your ancestors obeyed only the laws they liked and smuggled every fugitive in Patria to freedom. The Bannor are not Patria.
+- The Lanunese. Your ancestors obeyed only the laws they liked and smuggled every fugitive in Patria to freedom. The Bannorians are not Patria.
 - Greetings, captains. Our harbours are open to honest traders. Our gallows are open to the other kind.
-- Sea-rovers with a flexible sense of honour. Know that the Bannor sense of honour does not bend.
+- Sea-rovers with a flexible sense of honour. Know that the Bannorian sense of honour does not bend.
 
 #### Declares war
-- Your privateers have plundered Bannor ships for the last time. The Law has a navy now.
+- Your privateers have plundered Bannorian ships for the last time. The Law has a navy now.
 - You worship the Overlords beneath the waves and drown men to make your Stygian slaves. The priesthood has judged you.
 - A captain answers to no one, you say. You will answer to us.
 
@@ -3006,13 +3006,13 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Your ships have carried our crusaders faithfully, [CT_NAME]. The Halls remember.
-- Speak, captain. An honest trader is always welcome in Bannor ports.
+- Speak, captain. An honest trader is always welcome in Bannorian ports.
 - Come in. You have kept your word to us, and that is rarer on the sea than pearls.
 
 #### Greeting (hostile)
 - Your ships carried escaped criminals from our harbours again. Explain.
 - There is a smell of the Overlords' asylums about you. What do you want?
-- Pirate, your crews robbed a Bannor pilgrim ship. Speak quickly.
+- Pirate, your crews robbed a Bannorian pilgrim ship. Speak quickly.
 
 #### Accepts a deal
 - Agreed. Put it in writing, and keep it written.
@@ -3022,7 +3022,7 @@ names neither and calls neither he or she.
 #### Thanks for a gift
 - A gift from the sea-rovers! Our thanks; we will not ask where it was found.
 - Generous. Perhaps there is an honest captain on the sea after all.
-- We accept with thanks. Not every Lanun takes before giving.
+- We accept with thanks. Not every Lanunese takes before giving.
 
 #### Turns down a deal
 - No. That cargo was stolen from someone, and the Law knows it.
@@ -3030,7 +3030,7 @@ names neither and calls neither he or she.
 - Your terms shift like the sea. No.
 
 #### Agrees to peace
-- Peace. Keep your raiders far from Bannor waters.
+- Peace. Keep your raiders far from Bannorian waters.
 - We accept. Let the trade ships sail again, and only trade ships.
 - The sea is wide enough for both our fleets. Let it be peace.
 
@@ -3044,10 +3044,10 @@ names neither and calls neither he or she.
 - No. Plunder is theft, whatever you call it.
 - A just ruler provides for their people. A pirate steals for them. Slink away, thief.
 
-### Bannor → Ljosalfar
+### Bannor → Ljosalfheim
 
 #### First contact
-- The Ljosalfar. Our confessors once followed the Ashen Veil into your forest to burn it out. Your rangers shot them from the trees. The Bannor have not forgotten.
+- The Ljosalfar. Our confessors once followed the Ashen Veil into your forest to burn it out. Your rangers shot them from the trees. The Bannorians have not forgotten.
 - Greetings, elves. You returned from your hidden groves as we returned from hell. Survivors understand each other, or should.
 - Children of the forest, the Order greets you. We ask only that you do not shelter the Veil among your trees.
 
@@ -3062,8 +3062,8 @@ names neither and calls neither he or she.
 - Your words are leaves in the wind. We want deeds.
 
 #### Greeting (friendly)
-- Welcome, [CT_NAME]. Your forests are clean of the Veil, and the Bannor are grateful.
-- Come, friend. Elven archers and Bannor shields would make a fine wall against the dark.
+- Welcome, [CT_NAME]. Your forests are clean of the Veil, and the Bannorians are grateful.
+- Come, friend. Elven archers and Bannorian shields would make a fine wall against the dark.
 - Speak. The Summer Court has been a good neighbour to the Law.
 
 #### Greeting (hostile)
@@ -3074,7 +3074,7 @@ names neither and calls neither he or she.
 #### Accepts a deal
 - Agreed, and in the old courtly manner.
 - Agreed. Let it grow as slowly and as strongly as your oaks.
-- Done. You will find no Bannor slow to keep it.
+- Done. You will find no Bannorian slow to keep it.
 
 #### Thanks for a gift
 - The Summer Court is generous; the Halls will remember it.
@@ -3104,37 +3104,37 @@ names neither and calls neither he or she.
 ### Bannor → Luchuirp
 
 #### First contact
-- The Luchuirp. Kilmorph sheltered your clan beneath the ice while our fathers fought their way out of the fire. Survivors should stand together.
+- The Luchuirians. Kilmorph sheltered your clan beneath the ice while our fathers fought their way out of the fire. Survivors should stand together.
 - Greetings, heirs of the Open-Skiers. Your golems never tire and never desert; our drill sergeants envy you.
-- Small folk with mighty works. The Bannor respect craft and discipline, and you have both in abundance.
+- Small folk with mighty works. The Bannorians respect craft and discipline, and you have both in abundance.
 
 #### Declares war
 - Your golems guard your mines while the Crusade bleeds alone. The priesthood has judged that neutrality.
 - You build soldiers of clay and iron that can neither pray nor repent. The Orders will show you what faith does to clockwork.
-- The winter broke your forefathers' golems. The Bannor will break yours.
+- The winter broke your forefathers' golems. The Bannorians will break yours.
 
 #### Refuses to talk
-- We will not talk while your golems stand on Bannor soil.
+- We will not talk while your golems stand on Bannorian soil.
 - Your envoy was a machine. The Law does not parley with machines.
 - Go back to your workshops and mend what we have broken.
 
 #### Greeting (friendly)
 - Welcome, [CT_NAME]. Our crusaders still speak of your golems holding the line beside them.
 - Come, friend. We both have reason to hate the mad court of the Balseraphs; shall we discuss it?
-- Speak. The Bannor are always glad to see the children of Kilmorph walking under the open sky again.
+- Speak. The Bannorians are always glad to see the children of Kilmorph walking under the open sky again.
 
 #### Greeting (hostile)
-- Your golems trampled a Bannor village and did not even stop. Explain.
+- Your golems trampled a Bannorian village and did not even stop. Explain.
 - You sell your golems to anyone with gold, even to the damned. What now?
 - Your enchanters dig up cursed relics and then wonder why demons follow. Speak.
 
 #### Accepts a deal
 - Well made, like your clockwork. We accept.
-- Agreed. Luchuirp work has always been worth its price.
+- Agreed. Luchuirian work has always been worth its price.
 - Done. May Kilmorph and Junil both look kindly on it.
 
 #### Thanks for a gift
-- Our thanks. Luchuirp craftsmanship is a gift in itself.
+- Our thanks. Luchuirian craftsmanship is a gift in itself.
 - A golem for the Orders? It will never tire of guarding a gate. We are grateful.
 - We accept with gratitude. Your folk give the way they build: solidly.
 
@@ -3155,19 +3155,19 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - Tribute to the workshops? Build your own fortune, as you always have.
-- No. The Bannor need their gold for soldiers of flesh.
+- No. The Bannorians need their gold for soldiers of flesh.
 - You ask too much, friend. Even a golem would know better.
 
 ### Bannor → Malakim
 
 #### First contact
-- The Malakim. Where the Order keeps the Law, your Empyrean weighs each case on its merits. We shall see which serves the world better.
-- Greetings, children of the sun. Your faith is bright and your hearts are honest; the Bannor ask no more of a neighbour.
+- The Malakimites. Where the Order keeps the Law, your Empyrean weighs each case on its merits. We shall see which serves the world better.
+- Greetings, children of the sun. Your faith is bright and your hearts are honest; the Bannorians ask no more of a neighbour.
 - You were led into the light out of the snow, as we were led out of the fire. Both our peoples owe their lives to a faith.
 
 #### Declares war
 - Your Vicars judge every case on its merits and let the guilty walk free on clever arguments. Junil's Law does not haggle.
-- The Empyrean has crept into Bannor towns and taught our people to question their priests. That ends now.
+- The Empyrean has crept into Bannorian towns and taught our people to question their priests. That ends now.
 - The sun shines on all alike, they say. So does a crusader's blade.
 
 #### Refuses to talk
@@ -3191,8 +3191,8 @@ names neither and calls neither he or she.
 - Done. Lugus values truth, and the Law values a kept word.
 
 #### Thanks for a gift
-- Our thanks. The Malakim give as freely as the sun shines.
-- From the desert, with friendship. The Bannor are grateful.
+- Our thanks. The Malakimites give as freely as the sun shines.
+- From the desert, with friendship. The Bannorians are grateful.
 - Generous. Your Vicars teach charity well, whatever else they teach.
 
 #### Turns down a deal
@@ -3211,21 +3211,21 @@ names neither and calls neither he or she.
 - Not yet. Wisdom is no defence against judgement.
 
 #### Rejects a demand
-- The Empyrean gives an equal voice to small and great, you say. Then hear the Bannor's: no.
+- The Empyrean gives an equal voice to small and great, you say. Then hear the Bannorians': no.
 - Ask the sun. It gives freely; we cannot.
 - Tribute to the desert? Our granaries feed soldiers, not sermons.
 
-### Bannor → Mercurians
+### Bannor → Heaven
 
 #### First contact
-- The Mercurians. You broke the Compact to fight hell with your own hands. The Bannor kept it, and fought with ours.
+- The Mercurians. You broke the Compact to fight hell with your own hands. The Bannorians kept it, and fought with ours.
 - Greetings, rebel host. Our fathers were carried out of hell by an angel who kept faith. We know what angels can do.
-- You fight the demons and care nothing for the men they butcher. The Bannor fight for both.
+- You fight the demons and care nothing for the men they butcher. The Bannorians fight for both.
 
 #### Declares war
 - You broke the Compact that holds the gods back from Erebus. Whatever your cause, the Law cannot permit it.
 - You have grown as merciless as the demons you hunt, and the priesthood has seen it.
-- An angel who disobeys is a rebel, and the Bannor were made to fight rebels.
+- An angel who disobeys is a rebel, and the Bannorians were made to fight rebels.
 
 #### Refuses to talk
 - We will not hear oath-breakers, however bright their wings.
@@ -3238,7 +3238,7 @@ names neither and calls neither he or she.
 - Speak. Any news from the hells is welcome in the Halls.
 
 #### Greeting (hostile)
-- Your soldiers trampled a Bannor village chasing a single demon. Our dead are not your concern, I suppose?
+- Your soldiers trampled a Bannorian village chasing a single demon. Our dead are not your concern, I suppose?
 - You broke the gods' own treaty, and you dare lecture us on duty?
 - Your contempt for mortals is carved on your faces as plainly as your prayers. What do you want?
 
@@ -3263,24 +3263,24 @@ names neither and calls neither he or she.
 - Very well. There is only one war that truly matters, and neither of us is winning it like this.
 
 #### Refuses peace
-- No. You have shed Bannor blood in your hunt, and you will answer for it.
+- No. You have shed Bannorian blood in your hunt, and you will answer for it.
 - We fight on until the rebel host kneels to the Law.
 - Not yet. Even angels must learn that the Law binds them too.
 
 #### Rejects a demand
 - Tribute for your war in hell? We fight it ourselves, and pay for it ourselves.
-- No. Rebels receive nothing from the Bannor.
+- No. Rebels receive nothing from the Bannorians.
 - You have not proven your devotion to the Law. Not a coin.
 
 ### Bannor → Sheaim
 
 #### First contact
-- The Sheaim. Our faith teaches that unequalled evil will one day be loosed upon Erebus. We did not expect it to introduce itself.
-- You would end creation itself. The Bannor were bound in hell to stand against exactly that.
-- Greetings, gate-openers. Some of your cultists were born Bannor, they tell me. They will be judged twice.
+- The Sheaimites. Our faith teaches that unequalled evil will one day be loosed upon Erebus. We did not expect it to introduce itself.
+- You would end creation itself. The Bannorians were bound in hell to stand against exactly that.
+- Greetings, gate-openers. Some of your cultists were born Bannorians, they tell me. They will be judged twice.
 
 #### Declares war
-- You long for the end of the world. The Bannor were forged to prevent it. The Crusade begins.
+- You long for the end of the world. The Bannorians were forged to prevent it. The Crusade begins.
 - Every gate you open is a wound in creation. We will close them all, and you with them.
 - You would hand the world to the pit. We walked out of the pit once; we will not let it walk in.
 
@@ -3295,7 +3295,7 @@ names neither and calls neither he or she.
 - Speak quickly. Every hour of your rites brings the end nearer.
 
 #### Greeting (hostile)
-- Your gates spew horrors onto Bannor roads. Speak, if you dare.
+- Your gates spew horrors onto Bannorian roads. Speak, if you dare.
 - Your cultists stand in our squares preaching the end of all things. What do you want?
 - You sold your souls to hasten the apocalypse. Mine is not for sale.
 
@@ -3317,7 +3317,7 @@ names neither and calls neither he or she.
 #### Agrees to peace
 - Peace, for now. Close your gates, and the Orders will stay home.
 - We accept, because the Law demands it. The Crusade will be waiting.
-- Very well. Creation survives another season, and the Bannor still stand guard over it.
+- Very well. Creation survives another season, and the Bannorians still stand guard over it.
 
 #### Refuses peace
 - The Crusade has been launched. There will be no peace until your gates are rubble.
@@ -3326,15 +3326,15 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - Tribute to the end of the world? It will have no need of gold.
-- The Bannor give nothing to those who would destroy everything.
+- The Bannorians give nothing to those who would destroy everything.
 - Take your demands into your gates, and follow them.
 
-### Bannor → Sidar
+### Bannor → Sidara
 
 #### First contact
 - The Sidar. You traded pieces of your souls for long life. Our priests call that a bargain struck in the wrong market.
-- Greetings, Grey ones. You walk through other lands unseen, they say. The Bannor watch more closely than most.
-- You hunt the undead, which the Bannor applaud. You hide from every other war, which we do not.
+- Greetings, Grey ones. You walk through other lands unseen, they say. The Bannorians watch more closely than most.
+- You hunt the undead, which the Bannorians applaud. You hide from every other war, which we do not.
 
 #### Declares war
 - You have watched the world bleed from your hidden cities for ages. Watching is a sin as well.
@@ -3358,7 +3358,7 @@ names neither and calls neither he or she.
 
 #### Accepts a deal
 - Agreed. A fair deal, even with the Grey.
-- Done. The Bannor keep their word for as long as you live, which may be some while.
+- Done. The Bannorians keep their word for as long as you live, which may be some while.
 - Fair terms. Let them stand.
 
 #### Thanks for a gift
@@ -3373,7 +3373,7 @@ names neither and calls neither he or she.
 
 #### Agrees to peace
 - Peace. Return to your hidden cities.
-- We accept. Hunt the undead, not the Bannor.
+- We accept. Hunt the undead, not the Bannorians.
 - Very well. Our quarrel was never worth your eternity or our blood.
 
 #### Refuses peace
@@ -3382,20 +3382,20 @@ names neither and calls neither he or she.
 - Not yet. You have hidden from too many wars to be allowed to hide from this one.
 
 #### Rejects a demand
-- Tribute to ghosts? The Bannor tithe to the living.
+- Tribute to ghosts? The Bannorians tithe to the living.
 - You have all the time in the world to earn it. Earn it.
 - No. The dead need nothing from us but prayers.
 
-### Bannor → Svartalfar
+### Bannor → Svartalfheim
 
 #### First contact
-- The Svartalfar. Your court slaughtered its own kin for keeping faith with their god. The Bannor do not forget such things.
+- The Svartalfar. Your court slaughtered its own kin for keeping faith with their god. The Bannorians do not forget such things.
 - Greetings, Winter Court. We have heard what you do to your allies; we shall sleep in armour.
 - Dark elves who traded their god for Esus. The Law has a name for such people.
 
 #### Declares war
 - You murdered elves for praying to their own god. The priesthood has judged you.
-- Your assassins have killed their last Bannor. The Orders come for the Winter Court.
+- Your assassins have killed their last Bannorian. The Orders come for the Winter Court.
 - Treachery is your art. War is ours.
 
 #### Refuses to talk
@@ -3445,7 +3445,7 @@ names neither and calls neither he or she.
 
 ## Calabim
 
-### Calabim → Amurites
+### Calabim → Amuria
 
 #### First contact
 - The Children of Kylorin, at last. They say your blood hums with his magic; forgive us if we listen closely.
@@ -3498,15 +3498,15 @@ names neither and calls neither he or she.
 - No. Your universities still stand, and we have not yet dined with the faculty.
 
 #### Rejects a demand
-- You demand tribute of the Calabim? Study your history: we are what remains after the kings who made demands are gone.
+- You demand tribute of the Calabimites? Study your history: we are what remains after the kings who made demands are gone.
 - An interesting experiment, Amurite. Its result is no.
 - Spellcraft does not frighten those who have watched ages pass. You will have nothing from us.
 
-### Calabim → Balseraphs
+### Calabim → Balseraphia
 
 #### First contact
 - Masks, puppets and a laughing throne. At last, a court very nearly as decadent as ours.
-- Greetings from the Calabim to the masquerade of Jubilee. We, too, keep slaves, though ours rarely notice the strings.
+- Greetings from the Calabimites to the masquerade of Jubilee. We, too, keep slaves, though ours rarely notice the strings.
 - You grow strong on the blood of captives, we hear. How flattering; we had thought ourselves the only ones.
 
 #### Declares war
@@ -3557,18 +3557,18 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - You want tribute? Write the demand as a song; perhaps we will laugh instead of feeding.
 - We are not one of your puppets. The strings will not take.
-- No, Balseraph. The Calabim pay nothing to clowns, mad or otherwise.
+- No, Balseraph. The Calabimites pay nothing to clowns, mad or otherwise.
 
 ### Calabim → Bannor
 
 #### First contact
-- The Bannor. Soldiers of Junil, drilled from the cradle. We have always admired a well-kept herd.
+- The Bannorians. Soldiers of Junil, drilled from the cradle. We have always admired a well-kept herd.
 - You climbed out of Hell, we are told, to bring Law to the dark corners. Ours is a very dark corner. Mind your step.
 - Greetings, crusaders. You will hear dreadful stories about us; most of them are understated.
 
 #### Declares war
 - Your priests have long named us damned. Very well: the damned are coming to collect.
-- Every farm a castle, every man a soldier, every soldier a full cup. The Broods march on the Bannor.
+- Every farm a castle, every man a soldier, every soldier a full cup. The Broods march on the Bannorians.
 - The Order taught your children to fear the dark. Tonight we teach them why.
 
 #### Refuses to talk
@@ -3579,7 +3579,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - A crusader at our table. How novel. Do not be alarmed; you are a guest tonight.
 - Welcome, [CT_NAME]. Even the Order needs neighbours who keep their own people in good order.
-- The Bannor and the Calabim both prize discipline. Our herds, too, never question us.
+- The Bannorians and the Calabimites both prize discipline. Our herds, too, never question us.
 
 #### Greeting (hostile)
 - Your Confessors preach against us in every market. Silence them, or we shall.
@@ -3588,7 +3588,7 @@ names neither and calls neither he or she.
 
 #### Accepts a deal
 - Agreed. A just and equitable bargain, as your priests would say. They need not know with whom.
-- Very well, Bannor. You keep order and so do we; in this, at least, we understand each other.
+- Very well, Bannorian. You keep order and so do we; in this, at least, we understand each other.
 - Done. Your quartermasters are as precise as your drill sergeants.
 
 #### Thanks for a gift
@@ -3603,16 +3603,16 @@ names neither and calls neither he or she.
 
 #### Agrees to peace
 - Peace, then. Your free lands will breed new soldiers, and we will be here, waiting.
-- Lay down your spears, Bannor. Holy war is so tiring, even for those who never tire.
+- Lay down your spears, Bannorian. Holy war is so tiring, even for those who never tire.
 - As you wish. Let the crusade rest a while; your people will grow healthier for it, and so will their blood.
 
 #### Refuses peace
 - Peace with the Order? You would sooner forgive us than we would leave a full garrison untouched.
 - Your crusaders came to cleanse us. Let them learn what the damned do with the righteous.
-- No. Every Bannor fortress is a larder, and we have only begun to open the doors.
+- No. Every Bannorian fortress is a larder, and we have only begun to open the doors.
 
 #### Rejects a demand
-- Tribute to the Bannor? Junil asks obedience of his own. We are not his own.
+- Tribute to the Bannorians? Junil asks obedience of his own. We are not his own.
 - You demand like a priest in the confessional. We have nothing to confess and nothing to give.
 - No. Bring your Crusaders if you must; they always arrive so well fed.
 
@@ -3646,7 +3646,7 @@ names neither and calls neither he or she.
 #### Accepts a deal
 - Then it is settled. A fair bargain, even if it came wrapped in fur.
 - Agreed. You count better than your reputation suggests.
-- Done. Take it back to Braduk and tell them the Calabim pay their debts.
+- Done. Take it back to Braduk and tell them the Calabimites pay their debts.
 
 #### Thanks for a gift
 - A gift, from orcs? Bhall must be stirring in her pit.
@@ -3671,9 +3671,9 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute, from us to you? Orcs are many things, but rarely funny. Well done.
 - You may take what you can carry, orc. Try it, and we will carry you off.
-- No. The Calabim do not feed the Clan; it is rather the other way round.
+- No. The Calabimites do not feed the Clan; it is rather the other way round.
 
-### Calabim → Doviello
+### Calabim → Doviella
 
 #### First contact
 - The Doviello. We knew vampires like you once: they ran wild in the Age of Ice and ate what they could catch. Most of them died.
@@ -3696,7 +3696,7 @@ names neither and calls neither he or she.
 - [CT_NAME]. You look well fed. The hunting must be good in the wastes.
 
 #### Greeting (hostile)
-- Your warbands have been taking from our herds. Raiding the Calabim is a short career.
+- Your warbands have been taking from our herds. Raiding the Calabimites is a short career.
 - You smell of wet fur and bad intentions. Speak.
 - Wolves that snap at the shepherd tend to end as rugs. What do you want?
 
@@ -3727,13 +3727,13 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - A wolf demands, and a vampire laughs. Run along.
-- No. The Calabim have outlasted packs fiercer than yours.
+- No. The Calabimites have outlasted packs fiercer than yours.
 - You think we fear teeth? We were biting before your pack learned to howl.
 
 ### Calabim → Elohim
 
 #### First contact
-- The Elohim. Keepers of shrines, menders of the broken. We, too, take a great interest in the sick and the dying.
+- The Elohimites. Keepers of shrines, menders of the broken. We, too, take a great interest in the sick and the dying.
 - You witnessed the Compact, we hear, and the Godslayer handed to Finner. Our eldest remember that age too, from the shadows.
 - Greetings, monks. Your order is the most trusted in Erebus, we are told. How very useful that must be.
 
@@ -3745,25 +3745,25 @@ names neither and calls neither he or she.
 #### Refuses to talk
 - No sermons, monk. Your purity is no ward against an appetite as old as ours.
 - Go and tend your shrines while you still have them. We will not talk.
-- The Elohim seek peace with everyone. That is precisely why we refuse it.
+- The Elohimites seek peace with everyone. That is precisely why we refuse it.
 
 #### Greeting (friendly)
 - Pilgrims at our gate. Come in; our hospitality is as old as yours, we promise.
 - Welcome, [CT_NAME]. We do not share your faith, but we admire your devotion to the frail.
-- The Elohim and the Calabim, at peace. The world is stranger than either of us thought.
+- The Elohimites and the Calabimites, at peace. The world is stranger than either of us thought.
 
 #### Greeting (hostile)
 - You have been sending monks to preach to our herds. Our herds do not need saving.
 - Your purity does not impress us, monk. What do you want?
-- Why do you come, Elohim? To pray over us? Save it for the ones we leave behind.
+- Why do you come, Elohimite? To pray over us? Save it for the ones we leave behind.
 
 #### Accepts a deal
 - Agreed. You bargain honestly; it is almost disarming.
 - As you wish. Take it to your shrines with our compliments.
-- Done. Even a monk may profit from dealing with the Calabim, once.
+- Done. Even a monk may profit from dealing with the Calabimites, once.
 
 #### Thanks for a gift
-- A gift from the Elohim, given freely. You truly do believe in charity.
+- A gift from the Elohimites, given freely. You truly do believe in charity.
 - How kind. We will try to deserve it, though neither of us expects we will.
 - Thank you. Such generosity would make a lesser creature feel guilty.
 
@@ -3780,24 +3780,24 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. A nation of healers has a great many patients, and we are not done visiting them.
 - You sheltered the weak through the Age of Dragons and the Age of Ice. Shelter them from us, if you can.
-- Peace with the Elohim? We would sooner drink holy water.
+- Peace with the Elohimites? We would sooner drink holy water.
 
 #### Rejects a demand
 - Tribute? Monks who carry no weapons should not make demands.
-- No. Your shrines may live on alms; the Calabim do not give them.
-- We give to no one, Elohim, least of all to those who preach against us.
+- No. Your shrines may live on alms; the Calabimites do not give them.
+- We give to no one, Elohimite, least of all to those who preach against us.
 
 ### Calabim → Grigori
 
 #### First contact
-- The Grigori, who serve no god. No god will come for you, then, when something comes for you in the night.
+- The Grigorites, who serve no god. No god will come for you, then, when something comes for you in the night.
 - Greetings to the people of the angel who walked away from heaven. We, too, gave up whatever slowed us down.
 - You offer haven to anyone who would lead their own life. How generous. We have always liked an open door.
 
 #### Declares war
 - Your adventurers are famous across Erebus. Heroes are the richest blood of all.
 - You turned from the gods to stand alone. Stand alone, then, when the Broods arrive.
-- No temple will ring its bells for you, Grigori. We are coming, and no one above is listening.
+- No temple will ring its bells for you, Grigorite. We are coming, and no one above is listening.
 
 #### Refuses to talk
 - Your angel offers counsel and nothing more. We need neither.
@@ -3806,12 +3806,12 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, [CT_NAME]. Free people are so rare; we enjoy watching them.
-- The Grigori owe no god and no master. Refreshing company, for an evening.
+- The Grigorites owe no god and no master. Refreshing company, for an evening.
 - Come in. There are no priests here to frown at you either.
 
 #### Greeting (hostile)
 - Your adventurers keep wandering into our lands looking for monsters to slay. They found us. What do you want?
-- You preach freedom to our herds. That is a dangerous gospel, Grigori.
+- You preach freedom to our herds. That is a dangerous gospel, Grigorite.
 - Speak, and be brief. You have no god to intercede for you here.
 
 #### Accepts a deal
@@ -3822,7 +3822,7 @@ names neither and calls neither he or she.
 #### Thanks for a gift
 - A gift, freely given by a free people. We are touched.
 - How unexpected. No god told you to do this, and that makes it sweeter.
-- Thank you, Grigori. We will remember you fondly when the gods' wars reach your door.
+- Thank you, Grigorite. We will remember you fondly when the gods' wars reach your door.
 
 #### Turns down a deal
 - No. A hero's courage does not make a bad bargain good.
@@ -3840,7 +3840,7 @@ names neither and calls neither he or she.
 - Peace? You have nothing above you to swear it by.
 
 #### Rejects a demand
-- No god backs your demand, Grigori, and neither does your army.
+- No god backs your demand, Grigorite, and neither does your army.
 - You ask for tribute as if we were one of your refugees. We are not.
 - No. The gods themselves could not make us kneel; those who left them certainly cannot.
 
@@ -3848,11 +3848,11 @@ names neither and calls neither he or she.
 
 #### First contact
 - Horse lords. Your mercenaries are spoken of in every court. We do so like people who can be bought.
-- Greetings, Hippus. Your blood smells of horse, they say. We shall try not to hold it against you.
-- You sell your swords for foreign gold. The Calabim pay well, and in coin, if you prefer.
+- Greetings, Hippian. Your blood smells of horse, they say. We shall try not to hold it against you.
+- You sell your swords for foreign gold. The Calabimites pay well, and in coin, if you prefer.
 
 #### Declares war
-- Ride as fast as you like, Hippus. The night is faster.
+- Ride as fast as you like, Hippian. The night is faster.
 - Your companies have bled for every paymaster in Erebus. Now they bleed for us, without the pay.
 - The Broods have a craving for the steppe. Saddle up; it will not help.
 
@@ -3863,13 +3863,13 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Ah, the riders. Come in; we have had the stables cleared for your mounts.
-- Welcome, [CT_NAME]. Should you ever need a paymaster, the Calabim are generous and punctual.
-- The Hippus at our door. Have you come to sell, or to buy?
+- Welcome, [CT_NAME]. Should you ever need a paymaster, the Calabimites are generous and punctual.
+- The Hippians at our door. Have you come to sell, or to buy?
 
 #### Greeting (hostile)
 - Your companies took our gold and turned up on the other side. We remember such things for centuries.
 - We have no use for horse-thieves in our halls. Say it quickly.
-- The Hippus raid everyone, even each other. What makes you think we will be gentler?
+- The Hippians raid everyone, even each other. What makes you think we will be gentler?
 
 #### Accepts a deal
 - Agreed. A fair price, fairly paid. Mercenaries understand that.
@@ -3877,7 +3877,7 @@ names neither and calls neither he or she.
 - Done. Ride home with it before we change our minds.
 
 #### Thanks for a gift
-- A gift from the Hippus, and no contract attached? Remarkable.
+- A gift from the Hippians, and no contract attached? Remarkable.
 - How generous. We will put it to better use than horse feed.
 - Thank you, rider. Do mention it to your clans; it may start a fashion.
 
@@ -3887,7 +3887,7 @@ names neither and calls neither he or she.
 - You offer us the lame mare and keep the stallion. No.
 
 #### Agrees to peace
-- Peace. Gallop off, Hippus, and sell your lances somewhere else.
+- Peace. Gallop off, Hippian, and sell your lances somewhere else.
 - Then it is settled. Your riders are hard to catch, and harder still to drink from in the saddle.
 - Enough. A hired war ends when the gold runs out; consider ours spent.
 
@@ -3897,11 +3897,11 @@ names neither and calls neither he or she.
 - Peace? Ride back to your plains, if you can still find them.
 
 #### Rejects a demand
-- Tribute is what you take from villages, Hippus. We are not a village.
+- Tribute is what you take from villages, Hippian. We are not a village.
 - No. Your mercenaries are for hire; our treasury is not.
 - You want gold for nothing? Even a sell-sword must earn his pay.
 
-### Calabim → Illians
+### Calabim → Illiand
 
 #### First contact
 - The men of Letum Frigus. Your winter nearly starved our kind out of the world. We have not forgotten.
@@ -3921,7 +3921,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome, Illian. Come in from the snow; our halls are warm, unlike yours.
 - [CT_NAME]. We keep our people fat and warm; perhaps your frozen folk could learn from us.
-- The Illians, at peace with the Calabim. The winter must be mellowing.
+- The Illians, at peace with the Calabimites. The winter must be mellowing.
 
 #### Greeting (hostile)
 - You bring the cold into our halls, Illian. Say what you want before the wine freezes.
@@ -3935,7 +3935,7 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - A gift from the frozen north? We are surprised it did not shatter on the way.
-- Thank you, Illian. The Calabim remember warmth, even when it comes from the cold.
+- Thank you, Illian. The Calabimites remember warmth, even when it comes from the cold.
 - How generous. Perhaps a god-in-waiting has a heart after all.
 
 #### Turns down a deal
@@ -3951,14 +3951,14 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. While the Illians stand, the ice might come back. We will not have it.
 - Your cities are full of warm bodies for once. We intend to keep them that way, in our cellars.
-- Peace with the winter's heirs? The Calabim nearly died of your kind of peace.
+- Peace with the winter's heirs? The Calabimites nearly died of your kind of peace.
 
 #### Rejects a demand
 - Mulcarn took everything once, and our kind paid. Never again.
 - No. Make your demands of the snow; it may listen.
 - You would have us pay tribute to the cold? We have paid enough.
 
-### Calabim → Infernal
+### Calabim → Hell
 
 #### First contact
 - Demons of Agares' hell, walking in Erebus. You want mortal souls for your fires; we want them for our veins. We will have to share.
@@ -3968,7 +3968,7 @@ names neither and calls neither he or she.
 #### Declares war
 - Every soul you drag to the pit is one less for our tables. We will not let you poach our herds.
 - Your demons carved their cities with their claws. We will see how they fare against teeth.
-- The Calabim do not share their cattle, not with the living and not with Hell.
+- The Calabimites do not share their cattle, not with the living and not with Hell.
 
 #### Refuses to talk
 - No. A demon's bargain is a cell whose door opens only inward.
@@ -4011,11 +4011,11 @@ names neither and calls neither he or she.
 - Peace with Agares' dogs? Not while you hold what is ours.
 
 #### Rejects a demand
-- Tribute to Hell? The Calabim cheated death; we will not pay its landlord.
+- Tribute to Hell? The Calabimites cheated death; we will not pay its landlord.
 - No. We gave no soul to Agares, and we give nothing to you.
 - Demand all you like, demon. Our veins are cold, and so is our answer.
 
-### Calabim → Khazad
+### Calabim → Khazadhold
 
 #### First contact
 - The Khazad, come up from under the hills. You count your gold; we count our servants. Both make us rich.
@@ -4069,20 +4069,20 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - Tribute to a dwarf? You must have confused us with one of your clients.
-- No. Gold flows to the Calabim, never from them.
+- No. Gold flows to the Calabimites, never from them.
 - Something for nothing? That is not the dwarven way, we were told.
 
-### Calabim → Kuriotates
+### Calabim → Kuriotate
 
 #### First contact
 - Centaurs, lamia, giants and men, all under one crown. So many kinds of blood in a single nation. We are fascinated.
-- Greetings, Kuriotates. You grant asylum to anyone, we hear. How very... open.
+- Greetings, Kuriotes. You grant asylum to anyone, we hear. How very... open.
 - A kingdom of a few great cities, crowded and rich. You keep your table well laid.
 
 #### Declares war
 - Your ambassadors once offered us peace. We sent our answer home in the shape of an empty chair.
 - Your cities are few and full to bursting. We prefer to dine where the table is crowded.
-- Retreat into your shell, Kuriotate, as you always do. We have all the time in the world to crack it.
+- Retreat into your shell, Kuriote, as you always do. We have all the time in the world to crack it.
 
 #### Refuses to talk
 - No. Your envoys have a way of not returning from our court. Spare this one.
@@ -4090,14 +4090,14 @@ names neither and calls neither he or she.
 - Send no more envoys. They smell of horse, and the cooks complain.
 
 #### Greeting (friendly)
-- Welcome, Kuriotate. Your centaurs may wait outside; the floors are freshly polished.
+- Welcome, Kuriote. Your centaurs may wait outside; the floors are freshly polished.
 - [CT_NAME]. A crown that keeps every faction in balance. We admire such control.
 - Come in. We promise this audience ends with you leaving.
 
 #### Greeting (hostile)
 - Your settlements creep ever closer to our estates. Explain yourself.
 - Your lamia have been meddling with our servants' minds. That is our privilege.
-- We have eaten Kuriotate envoys before. Say what you came to say.
+- We have eaten Kuriote envoys before. Say what you came to say.
 
 #### Accepts a deal
 - Agreed. A sensible bargain, as befits a sensible kingdom.
@@ -4105,7 +4105,7 @@ names neither and calls neither he or she.
 - Done. Your confederation is a pleasure to deal with, when it stays on its side.
 
 #### Thanks for a gift
-- A gift from the Kuriotates. How fitting, from a nation that welcomes everyone.
+- A gift from the Kuriotes. How fitting, from a nation that welcomes everyone.
 - Thank you. We will drink to your great cities, and leave them standing.
 - How generous. Your settlements must be very rich indeed.
 
@@ -4122,34 +4122,34 @@ names neither and calls neither he or she.
 #### Refuses peace
 - Peace? Your last envoy offered that too. We kept him.
 - No. Your cities are the richest table in Erebus, and we are not done eating.
-- Your shell is cracked, Kuriotate. We will not stop now.
+- Your shell is cracked, Kuriote. We will not stop now.
 
 #### Rejects a demand
-- Tribute from the Calabim? Your settlements must have mistaken us for one of their protectorates.
+- Tribute from the Calabimites? Your settlements must have mistaken us for one of their protectorates.
 - No. We do not pay those we might yet devour.
 - You ask the way a child asks for sweets. The answer is the one a child gets.
 
 ### Calabim → Lanun
 
 #### First contact
-- The Lanun, kings of the waves. We prefer our blood warm and on dry land, but sailors are sometimes worth the trouble.
-- Greetings, captain. We hear a Lanun keeps a promise about as long as the tide does.
+- The Lanunese, kings of the waves. We prefer our blood warm and on dry land, but sailors are sometimes worth the trouble.
+- Greetings, captain. We hear a Lanunese keeps a promise about as long as the tide does.
 - Pirates and sea-traders. We have much in common: we both take what we need, and smile while we do it.
 
 #### Declares war
 - Your ports are crowded with drunken sailors. A feast that comes to us on every tide.
-- The sea will not save you, Lanun. Your sailors must come ashore to sleep.
+- The sea will not save you, Lanunese. Your sailors must come ashore to sleep.
 - Danalin no longer answers you, we hear. Then no one will answer you tonight.
 
 #### Refuses to talk
-- No. A Lanun's word drifts with the current; we will not waste ours on it.
+- No. A Lanunese's word drifts with the current; we will not waste ours on it.
 - Row back to your ship, captain. We are not buying.
 - We do not parley with pirates while they still hold our silver.
 
 #### Greeting (friendly)
 - Welcome, captain. Tell us of the sea; we have never been fond of water.
 - [CT_NAME]! Which of your many promises are you keeping today?
-- Come in, Lanun. The wine here is better than anything you have stolen from Balseraph waters.
+- Come in, Lanunese. The wine here is better than anything you have stolen from Balseraphic waters.
 
 #### Greeting (hostile)
 - Your raiders took one of our ships, and a cargo of servants with it. We want them back.
@@ -4158,7 +4158,7 @@ names neither and calls neither he or she.
 
 #### Accepts a deal
 - Agreed. Sign it, captain, and remember that you signed it.
-- Then it is settled. A fair trade, which is rare from a Lanun.
+- Then it is settled. A fair trade, which is rare from a Lanunese.
 - Done. Sail home with it before the weather turns.
 
 #### Thanks for a gift
@@ -4186,7 +4186,7 @@ names neither and calls neither he or she.
 - No. Come and take it, if you can climb a cliff in the dark.
 - We do not pay pirates. We sometimes eat them.
 
-### Calabim → Ljosalfar
+### Calabim → Ljosalfheim
 
 #### First contact
 - The elves of the forest, back from your hidden groves. We believe you still have a book of ours.
@@ -4194,7 +4194,7 @@ names neither and calls neither he or she.
 - Elves. Long-lived, graceful, and full of the blood of ages. You will understand why we stare.
 
 #### Declares war
-- You stole a grimoire from the Calabim once. We have come for the interest.
+- You stole a grimoire from the Calabimites once. We have come for the interest.
 - Your trees cannot hide you from creatures who see in the dark.
 - The Summer Court is fair and gentle. We are neither.
 
@@ -4246,13 +4246,13 @@ names neither and calls neither he or she.
 ### Calabim → Luchuirp
 
 #### First contact
-- The Luchuirp, makers of golems. Your servants have no blood at all. How dreadfully dull.
+- The Luchuirians, makers of golems. Your servants have no blood at all. How dreadfully dull.
 - Greetings, little folk. You lost your empire to the ice, and we nearly lost our kind. We understand each other.
 - Clockwork and clay serve you; living men serve us. We will see which lasts.
 
 #### Declares war
 - Your golems will not bleed. Fortunately, the hands that build them do.
-- Hide behind your clay soldiers, Luchuirp. We will wait until you come out to mend them.
+- Hide behind your clay soldiers, Luchuirian. We will wait until you come out to mend them.
 - The Broods want something smaller and sweeter tonight.
 
 #### Refuses to talk
@@ -4261,7 +4261,7 @@ names neither and calls neither he or she.
 - Your envoy might as well be a golem. Send one with a pulse, or send none.
 
 #### Greeting (friendly)
-- Welcome, Luchuirp. Do leave your golems at the gate; they frighten the servants.
+- Welcome, Luchuirian. Do leave your golems at the gate; they frighten the servants.
 - [CT_NAME]. The heirs of the Open-Skiers, at our table. You build such lovely things.
 - Come in. We have no use for golems, but we admire good craftsmanship.
 
@@ -4272,11 +4272,11 @@ names neither and calls neither he or she.
 
 #### Accepts a deal
 - Agreed. Precise, like your clockwork.
-- Then it is settled. Luchuirp craftsmanship is worth the price.
+- Then it is settled. Luchuirian craftsmanship is worth the price.
 - Done. Your artificers may keep their secrets.
 
 #### Thanks for a gift
-- A gift from the Luchuirp? Is it wound up, or does it bite?
+- A gift from the Luchuirians? Is it wound up, or does it bite?
 - Thank you. It is beautifully made, as everything of yours is.
 - How kind. We will place it where the servants can admire it.
 
@@ -4293,7 +4293,7 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. Your golems fall, and your people are still behind them.
 - Peace? You are still building, and we are still hungry.
-- Your clay will not save you, Luchuirp. Neither will your goddess beneath.
+- Your clay will not save you, Luchuirian. Neither will your goddess beneath.
 
 #### Rejects a demand
 - Tribute? Build it yourselves; you are clever enough.
@@ -4303,13 +4303,13 @@ names neither and calls neither he or she.
 ### Calabim → Malakim
 
 #### First contact
-- The Malakim, children of the sun. The first of our kind was born from the blood of an acolyte of Lugus. We owe your god a great deal.
+- The Malakimites, children of the sun. The first of our kind was born from the blood of an acolyte of Lugus. We owe your god a great deal.
 - Greetings, desert people. We prefer the night, but we can be patient through a long day.
 - Your hunters once took in a stranger dying in the snow, and gained a god for it. How trusting. We like trusting people.
 
 #### Declares war
 - Lugus gave us our first taste. We have come back for more.
-- Your sun sets every evening, Malakim. We will be waiting when it does.
+- Your sun sets every evening, Malakimite. We will be waiting when it does.
 - The light of Lugus makes your cities shine. It also shows us where to go.
 
 #### Refuses to talk
@@ -4318,7 +4318,7 @@ names neither and calls neither he or she.
 - We do not bargain with the Empyrean. Its light is tiresome.
 
 #### Greeting (friendly)
-- Welcome, Malakim. Come in from the glare; our halls are cool.
+- Welcome, Malakimite. Come in from the glare; our halls are cool.
 - [CT_NAME]. A people of the sun, polite to a people of the night. How rare.
 - Sit, desert traveller. We keep water for guests, and wine for friends.
 
@@ -4334,7 +4334,7 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - A gift from the children of Lugus? How ironic, and how welcome.
-- Thank you, Malakim. The desert breeds generous people.
+- Thank you, Malakimite. The desert breeds generous people.
 - How kind. We will think of you at sundown.
 
 #### Turns down a deal
@@ -4354,10 +4354,10 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - Tribute to the sun? We have spent ages avoiding it.
-- No. The Calabim do not kneel in the light of Lugus.
+- No. The Calabimites do not kneel in the light of Lugus.
 - You demand impartially, we are sure. We refuse impartially.
 
-### Calabim → Mercurians
+### Calabim → Heaven
 
 #### First contact
 - Angels who broke the Compact to fight the demons. We are not demons, and we hope you can tell the difference.
@@ -4417,14 +4417,14 @@ names neither and calls neither he or she.
 ### Calabim → Sheaim
 
 #### First contact
-- The Sheaim, who want the world to end. A world without men is a world without food. You will understand our concern.
+- The Sheaimites, who want the world to end. A world without men is a world without food. You will understand our concern.
 - Greetings, gate-openers. Os-Gabella keeps company with you, we hear. Do give her our regards.
 - So you are the ones calling for Armageddon. How tiresome. Some of us intend to be here for a very long time.
 
 #### Declares war
 - You would end creation. We would rather keep it, and its herds. One of us must go.
 - Your Armageddon will have to wait. The Broods are hungry now.
-- You long for the end of the world, Sheaim. We can arrange the end of yours.
+- You long for the end of the world, Sheaimite. We can arrange the end of yours.
 
 #### Refuses to talk
 - No. Talk to your gods of ruin.
@@ -4432,7 +4432,7 @@ names neither and calls neither he or she.
 - There is nothing to discuss with people who want nothing to remain.
 
 #### Greeting (friendly)
-- Welcome, Sheaim. Do not open any gates in here, if you please.
+- Welcome, Sheaimite. Do not open any gates in here, if you please.
 - [CT_NAME]. Ceridwen's runes made the first of our blood; you serve her too. We are almost family.
 - Come in. We are always curious about people who hate the world as much as we enjoy it.
 
@@ -4447,7 +4447,7 @@ names neither and calls neither he or she.
 - Done. Our dealings may outlast creation yet, if we have our way.
 
 #### Thanks for a gift
-- A gift from the Sheaim? You may as well; you will not need it after the end.
+- A gift from the Sheaimites? You may as well; you will not need it after the end.
 - Thank you. We will use it to make the world a little more worth keeping.
 - How generous. Is it cursed? We ask only out of habit.
 
@@ -4462,7 +4462,7 @@ names neither and calls neither he or she.
 - Enough. The world will last a little longer, and we are glad of it.
 
 #### Refuses peace
-- No. Every Sheaim city that stands brings the end a little closer.
+- No. Every Sheaimite city that stands brings the end a little closer.
 - Peace with Armageddon? We think not.
 - You want the world to end. We are starting with you.
 
@@ -4471,7 +4471,7 @@ names neither and calls neither he or she.
 - No. We have outlived every doom ever foretold, and we will outlive yours.
 - You want something from us; we want you to fail. Neither of us will be satisfied today.
 
-### Calabim → Sidar
+### Calabim → Sidara
 
 #### First contact
 - The Sidar, who traded their souls for long life. We took ours from others. A more efficient method.
@@ -4528,7 +4528,7 @@ names neither and calls neither he or she.
 - No. You gave your soul away; do not expect us to give anything.
 - We do not pay those who are barely there.
 
-### Calabim → Svartalfar
+### Calabim → Svartalfheim
 
 #### First contact
 - The Winter Court. Elegant, cruel, patient. We will get along or we will not, but either way it will be stylish.
@@ -4581,13 +4581,13 @@ names neither and calls neither he or she.
 - No. You drove your own cousins into the snow. We see no reason to be kinder.
 
 #### Rejects a demand
-- Tribute to the Winter Court? The Calabim give nothing to anyone, in any season.
+- Tribute to the Winter Court? The Calabimites give nothing to anyone, in any season.
 - No. Esus may take payment; we do not make it.
 - Demand away, dark elf. We were old before your civil war began.
 
 ## Clan of Embers
 
-### Clan of Embers → Amurites
+### Clan of Embers → Amuria
 
 #### First contact
 - Children of Kylorin. Your archmage burned Patria clean with fire Bhall gave her faithful. We remember whose flame that was.
@@ -4644,7 +4644,7 @@ names neither and calls neither he or she.
 - No. Magic does not frighten orcs. A falling goddess made us; your tricks are nothing.
 - We pay nothing. Your archmages can squabble over that.
 
-### Clan of Embers → Balseraphs
+### Clan of Embers → Balseraphia
 
 #### First contact
 - Clowns. A whole nation of clowns. By Bhall's fire, what a world.
@@ -4704,22 +4704,22 @@ names neither and calls neither he or she.
 ### Clan of Embers → Bannor
 
 #### First contact
-- Bannor. You walked out of our Sacred Fire and called it salvation. We call it the night you came to kill us.
+- Bannorian. You walked out of our Sacred Fire and called it salvation. We call it the night you came to kill us.
 - So. The humans who came out of Braduk's flames. We remember your faces. We remember everything.
 - Junil's soldiers. You have hunted us since the Ice. Now we have a banner too.
 
 #### Declares war
 - You crawled out of Hell through our fire and have hunted us ever since. Now we hunt you.
 - Your Order says we must repent. Here is our answer: the Ember Banner, over your walls.
-- Bring your Crusaders, Bannor. The fires of Braduk have waited a long time for you.
+- Bring your Crusaders, Bannorian. The fires of Braduk have waited a long time for you.
 
 #### Refuses to talk
 - I do not talk to Bannor. I burn them.
 - No. Your priests talk of law while your soldiers burn our camps.
-- Go away, human. The last Bannor who came to talk went into the fire.
+- Go away, human. The last Bannorian who came to talk went into the fire.
 
 #### Greeting (friendly)
-- Bannor, at peace with the Clan. Bhall must be laughing in her pit.
+- Bannorian, at peace with the Clan. Bhall must be laughing in her pit.
 - [CT_NAME]. I do not trust you. But I am listening.
 - You talk, I listen, nobody draws steel. A strange day. Go on.
 
@@ -4734,14 +4734,14 @@ names neither and calls neither he or she.
 - Done. Your priests will hate it. Good.
 
 #### Thanks for a gift
-- A gift from the Bannor? What is wrong with you, human?
+- A gift from the Bannorians? What is wrong with you, human?
 - Hm. Thank you. My warriors will not believe it.
 - Strange. Your people have only ever given us steel. This is better.
 
 #### Turns down a deal
-- You Bannor always want the bigger half. No.
+- You Bannorians always want the bigger half. No.
 - No. You expect us to take the scraps, like always. Not any more.
-- You think orcs cannot count? We have been counting dead Bannor since the Ice.
+- You think orcs cannot count? We have been counting dead Bannorians since the Ice.
 
 #### Agrees to peace
 - Enough. Your crusade and our raids can rest. Not end. Rest.
@@ -4750,7 +4750,7 @@ names neither and calls neither he or she.
 
 #### Refuses peace
 - No. You came out of our fire. You will go back into it.
-- Peace with the Bannor? Not while one of your fortress-farms still stands.
+- Peace with the Bannorians? Not while one of your fortress-farms still stands.
 - You had a whole age to make peace with us. You chose the sword. So do we.
 
 #### Rejects a demand
@@ -4762,7 +4762,7 @@ names neither and calls neither he or she.
 
 #### First contact
 - Bloodsuckers. You drink men; we burn them. At least ours go to a goddess.
-- Calabim. You lived through the Ice feeding on a tribe of humans. We lived through it around a fire. Both of us are still here.
+- Calabimite. You lived through the Ice feeding on a tribe of humans. We lived through it around a fire. Both of us are still here.
 - Night-drinkers. Keep your teeth off my warriors and we will get along.
 
 #### Declares war
@@ -4776,7 +4776,7 @@ names neither and calls neither he or she.
 - Your envoy wanted to taste my warriors. Now my warriors have tasted your envoy.
 
 #### Greeting (friendly)
-- Calabim. You are cold, but you pay well. Talk.
+- Calabimite. You are cold, but you pay well. Talk.
 - [CT_NAME]. Your wine is too red for my taste. What do you want?
 - Vampires and orcs, talking. The humans would faint.
 
@@ -4791,7 +4791,7 @@ names neither and calls neither he or she.
 - Good. You count like a merchant, for a corpse.
 
 #### Thanks for a gift
-- A gift from the Calabim. I did not know you could give anything but bite marks.
+- A gift from the Calabimites. I did not know you could give anything but bite marks.
 - Thank you. You are not as cold as they say.
 - Good. The Clan remembers who helps it, even leeches.
 
@@ -4815,7 +4815,7 @@ names neither and calls neither he or she.
 - A test of wills, leech? Orcs never back down either.
 - We give nothing to things that should be dead.
 
-### Clan of Embers → Doviello
+### Clan of Embers → Doviella
 
 #### First contact
 - Doviello. Wolves of the north. You ran free in Mulcarn's winter while we huddled by Bhall's fire.
@@ -4876,7 +4876,7 @@ names neither and calls neither he or she.
 
 #### First contact
 - Monks without weapons. Strange. Braduk would eat you alive.
-- Elohim, keepers of holy places. Bhall once had holy places too. Now she has us.
+- Elohimite, keepers of holy places. Bhall once had holy places too. Now she has us.
 - You tend the broken, monk? We were broken once, the day our goddess fell, and nobody came.
 
 #### Declares war
@@ -4890,13 +4890,13 @@ names neither and calls neither he or she.
 - No. Your envoy prayed for me. I did not ask.
 
 #### Greeting (friendly)
-- Elohim. You are soft, but you are honest. Talk.
-- [CT_NAME]. You do not preach at us like the Bannor do. That is something.
+- Elohimite. You are soft, but you are honest. Talk.
+- [CT_NAME]. You do not preach at us like the Bannorians do. That is something.
 - Monk. Sit. Nobody here will hit you today.
 
 #### Greeting (hostile)
 - Your monks look at us like a sickness to be nursed. Careful.
-- Speak, Elohim, but no prayers.
+- Speak, Elohimite, but no prayers.
 - You guard every shrine in Erebus except Bhall's. Why should I listen to you?
 
 #### Accepts a deal
@@ -4905,7 +4905,7 @@ names neither and calls neither he or she.
 - Done. Even a monk can make a fair deal.
 
 #### Thanks for a gift
-- A gift, for nothing? You Elohim are strange. Thank you.
+- A gift, for nothing? You Elohimites are strange. Thank you.
 - Hm. You give the way you heal, without asking. Good.
 - Thank you, monk. Your shrines will not burn for this. This year.
 
@@ -4932,13 +4932,13 @@ names neither and calls neither he or she.
 ### Clan of Embers → Grigori
 
 #### First contact
-- Grigori. You turned away from the gods. Our goddess turned away from us. Maybe we understand each other.
+- Grigorite. You turned away from the gods. Our goddess turned away from us. Maybe we understand each other.
 - People with no god. Bhall would make an example of you, if she still looked our way.
 - Adventurers. Heroes. We have killed a lot of those.
 
 #### Declares war
 - Your heroes are strong. My warriors are many. Many wins.
-- You have no god to save you, Grigori, and Bhall does not forgive.
+- You have no god to save you, Grigorite, and Bhall does not forgive.
 - Your adventurers have killed too many of my raiders. Now we come for all of you.
 
 #### Refuses to talk
@@ -4947,14 +4947,14 @@ names neither and calls neither he or she.
 - Talk later. Fight now.
 
 #### Greeting (friendly)
-- Grigori. You lead yourselves. So do we, mostly. Talk.
+- Grigorite. You lead yourselves. So do we, mostly. Talk.
 - [CT_NAME]. No god, no priest, no sermon. I like that.
 - Your cities take in anyone who wants a life of their own. Even an orc?
 
 #### Greeting (hostile)
 - Your adventurers go hunting in my lands. Tell them to stop.
 - You look down on us for worshipping fire. Careful.
-- Speak, Grigori. Your angel will not help you here.
+- Speak, Grigorite. Your angel will not help you here.
 
 #### Accepts a deal
 - Fine. A good trade, and no priest needed to bless it.
@@ -4962,7 +4962,7 @@ names neither and calls neither he or she.
 - Done. Your heroes can carry it home.
 
 #### Thanks for a gift
-- Thank you, Grigori. No god told you to do it. That makes it better.
+- Thank you, Grigorite. No god told you to do it. That makes it better.
 - A gift from the godless. Hm. Good.
 - We will remember this. Bhall may not, but we will.
 
@@ -4979,23 +4979,23 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. No god protects you. Nothing stops us.
 - Peace? Your heroes killed my warriors. I want their heads.
-- No. You stand alone, Grigori. Fall alone.
+- No. You stand alone, Grigorite. Fall alone.
 
 #### Rejects a demand
 - Tribute? You do not even pay your own gods.
 - No. If you want something, send your heroes for it.
-- We give nothing, Grigori. Not to gods, not to you.
+- We give nothing, Grigorite. Not to gods, not to you.
 
 ### Clan of Embers → Hippus
 
 #### First contact
-- Hippus. You raid your own cousins for fun. We like you already.
+- Hippian. You raid your own cousins for fun. We like you already.
 - Horse lords. Your lances are for sale, I hear. The Clan pays in plunder.
 - You held back the frostling hordes all through the Ice. Not bad, for people who never get off their horses.
 
 #### Declares war
 - Your herds are big and fat. My warriors are hungry. Simple.
-- Ride fast, Hippus. Fire runs faster across dry grass.
+- Ride fast, Hippian. Fire runs faster across dry grass.
 - No more contracts. This time we take your gold, and your horses.
 
 #### Refuses to talk
@@ -5004,7 +5004,7 @@ names neither and calls neither he or she.
 - Talk to my spears.
 
 #### Greeting (friendly)
-- Hippus! Good fighters, for hire. Are you selling?
+- Hippian! Good fighters, for hire. Are you selling?
 - [CT_NAME]. Your riders and my warriors could take half the world between them.
 - Horse lords. Sit. Leave the horse outside.
 
@@ -5019,7 +5019,7 @@ names neither and calls neither he or she.
 - Done. Gallop home.
 
 #### Thanks for a gift
-- A gift from the Hippus, with no contract? Hm. Thank you.
+- A gift from the Hippians, with no contract? Hm. Thank you.
 - Good. We will remember the riders.
 - Thank you, horseman. Next raid, we ride together.
 
@@ -5035,7 +5035,7 @@ names neither and calls neither he or she.
 
 #### Refuses peace
 - No. Your herds are not all ours yet.
-- Peace? You can run, Hippus. Your cities cannot.
+- Peace? You can run, Hippian. Your cities cannot.
 - No. Ride faster.
 
 #### Rejects a demand
@@ -5043,7 +5043,7 @@ names neither and calls neither he or she.
 - No. Raid someone else.
 - No coin for horse-thieves.
 
-### Clan of Embers → Illians
+### Clan of Embers → Illiand
 
 #### First contact
 - Illians. Mulcarn's men. Our goddess fought your god. Our goddess is still burning; your god is gone.
@@ -5100,7 +5100,7 @@ names neither and calls neither he or she.
 - No. Ask your snow for gifts.
 - You want something? Come and take it out of the fire.
 
-### Clan of Embers → Infernal
+### Clan of Embers → Hell
 
 #### First contact
 - Demons. Agares whispered until our goddess fell. We have not decided whether to thank you or kill you.
@@ -5145,7 +5145,7 @@ names neither and calls neither he or she.
 #### Agrees to peace
 - Enough. We both want the humans burning. Peace.
 - Peace. There are softer souls to take.
-- Fine. Go and torment the Bannor. We will watch.
+- Fine. Go and torment the Bannorians. We will watch.
 
 #### Refuses peace
 - No. Agares' servants pay for what was done to Bhall.
@@ -5157,7 +5157,7 @@ names neither and calls neither he or she.
 - No. Go and bargain with someone stupid.
 - You want our souls? They are already promised to the fire.
 
-### Clan of Embers → Khazad
+### Clan of Embers → Khazadhold
 
 #### First contact
 - Dwarves. Your stone halls kept you through the Ice; our fire kept us. Different shelters, same winter.
@@ -5214,17 +5214,17 @@ names neither and calls neither he or she.
 - No. Go and dig some more.
 - We give nothing. You would not even notice it missing.
 
-### Clan of Embers → Kuriotates
+### Clan of Embers → Kuriotate
 
 #### First contact
-- Kuriotates. Centaurs, giants, lamia and men, all crammed into a few big cities. Easy to find.
+- Kuriotes. Centaurs, giants, lamia and men, all crammed into a few big cities. Easy to find.
 - Your nation takes in every outcast in Erebus, they say. Do you take orcs?
 - Centaurs. Fast, strong, and they would feed a whole warband. Hm.
 
 #### Declares war
 - You keep all your treasure in a few great cities. Thank you. Easier to burn.
 - Your settlements are thin and far apart. We start there.
-- Crawl into your shell, Kuriotate. We bring the fire inside it.
+- Crawl into your shell, Kuriote. We bring the fire inside it.
 
 #### Refuses to talk
 - No. Your settlements are burning. Go and look.
@@ -5232,14 +5232,14 @@ names neither and calls neither he or she.
 - No talk. You hid in your shell; stay in it.
 
 #### Greeting (friendly)
-- Kuriotate. You let everyone in. Maybe even us. Talk.
+- Kuriote. You let everyone in. Maybe even us. Talk.
 - [CT_NAME]. Your centaurs fight well. What do you want?
 - You treat outcasts as equals. Orcs know about being outcasts.
 
 #### Greeting (hostile)
 - Your settlements creep onto our hunting grounds. Stop.
 - Your lamia were poking around in my warriors' heads. Get them out.
-- Speak, Kuriotate. Then go.
+- Speak, Kuriote. Then go.
 
 #### Accepts a deal
 - Fine. A fair trade.
@@ -5247,7 +5247,7 @@ names neither and calls neither he or she.
 - Done. Send it with a centaur; they are fast.
 
 #### Thanks for a gift
-- A gift from the Kuriotates? Thank you. You are good neighbours.
+- A gift from the Kuriotes? Thank you. You are good neighbours.
 - Hm. Generous even to orcs. Strange people.
 - Good. We remember who is generous, and whose giants we did not fight.
 
@@ -5269,12 +5269,12 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute? Go and ask one of your protectorates.
 - No. Orcs pay nothing to anyone, outcasts least of all.
-- We give nothing, Kuriotate. You have enough strays to feed.
+- We give nothing, Kuriote. You have enough strays to feed.
 
 ### Clan of Embers → Lanun
 
 #### First contact
-- Lanun. Your grandfathers sold ships to the fire priests of Patria. Bhall's priests. We remember good customers.
+- Lanunese. Your grandfathers sold ships to the fire priests of Patria. Bhall's priests. We remember good customers.
 - Pirates. Good. We understand pirates. You take, we take.
 - You sail the seas your god forgot. We serve a goddess who forgot us. Not so different.
 
@@ -5291,7 +5291,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Captain! You bring good loot. Talk.
 - [CT_NAME]. You raid, we raid. Let us raid other people.
-- Lanun. Sit, drink. Not the sea water.
+- Lanunese. Sit, drink. Not the sea water.
 
 #### Greeting (hostile)
 - Your raiders stole my plunder off my own coast. Talk fast.
@@ -5328,7 +5328,7 @@ names neither and calls neither he or she.
 - No. Come ashore and take it, if you dare.
 - We pay pirates nothing. We burn them.
 
-### Clan of Embers → Ljosalfar
+### Clan of Embers → Ljosalfheim
 
 #### First contact
 - Elves. Your trees, our fire. You know how that story ends.
@@ -5388,7 +5388,7 @@ names neither and calls neither he or she.
 ### Clan of Embers → Luchuirp
 
 #### First contact
-- Luchuirp. Golem-makers. Your clay men do not burn, but you do.
+- Luchuirian. Golem-makers. Your clay men do not burn, but you do.
 - Little folk. Your great Open-Sky empire died in the Ice, while we lived warm around our fire.
 - So you dug your way back up to the sun. Welcome. It is hot up here.
 
@@ -5403,7 +5403,7 @@ names neither and calls neither he or she.
 - Talk to my goblins. They want your workshops.
 
 #### Greeting (friendly)
-- Luchuirp. You make good things. What do you want for them?
+- Luchuirian. You make good things. What do you want for them?
 - [CT_NAME]. Your golems frighten my warriors. That is a compliment.
 - Little smith. Sit. Leave the golem outside; it scares the goblins.
 
@@ -5414,11 +5414,11 @@ names neither and calls neither he or she.
 
 #### Accepts a deal
 - Fine. Well made, like your golems.
-- Agreed. Luchuirp work is worth paying for.
+- Agreed. Luchuirian work is worth paying for.
 - Done. Tell your artificers the Clan pays its debts.
 
 #### Thanks for a gift
-- A gift from the Luchuirp? Does it explode?
+- A gift from the Luchuirians? Does it explode?
 - Thank you, little smith. It is very well made. Too well for orcs, maybe.
 - Good. We will leave your golems alone this season.
 
@@ -5435,7 +5435,7 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. Your golems are broken. Now we take your workshops.
 - Peace? Not while your forges are hot. They should be ours.
-- No. The Ice nearly finished the Luchuirp. We will finish the rest.
+- No. The Ice nearly finished the Luchuirians. We will finish the rest.
 
 #### Rejects a demand
 - Tribute? Build it yourself, smith.
@@ -5445,13 +5445,13 @@ names neither and calls neither he or she.
 ### Clan of Embers → Malakim
 
 #### First contact
-- Malakim. You pray to the sun. The sun is only a fire that never fell.
+- Malakimite. You pray to the sun. The sun is only a fire that never fell.
 - Desert people. Your god found you freezing in the wastes. Ours found us burning.
 - Your god is light; ours is flame. Same thing, until someone gets burned.
 
 #### Declares war
 - Lugus lights your way. Bhall burns it.
-- The sun cannot guard you at night, Malakim. Our fires burn all night long.
+- The sun cannot guard you at night, Malakimite. Our fires burn all night long.
 - Your Radiant Guard shines nicely. Let us see it shine on a pyre.
 
 #### Refuses to talk
@@ -5460,7 +5460,7 @@ names neither and calls neither he or she.
 - No talk with sun-priests. Their light hurts my eyes.
 
 #### Greeting (friendly)
-- Malakim. You are tough, for people who smile so much. Talk.
+- Malakimite. You are tough, for people who smile so much. Talk.
 - [CT_NAME]. You know heat. That is something.
 - Sun-children. Sit by the fire. You will not even notice it.
 
@@ -5475,7 +5475,7 @@ names neither and calls neither he or she.
 - Done. Lugus and Bhall can both watch.
 
 #### Thanks for a gift
-- A gift from the Malakim? Thank you. You are fair, even to orcs.
+- A gift from the Malakimites? Thank you. You are fair, even to orcs.
 - Hm. The sun gives freely. Good.
 - Thank you, sun-child. Bhall's fire remembers warmth.
 
@@ -5499,7 +5499,7 @@ names neither and calls neither he or she.
 - No. Your Empyrean says the small and the great are equal. Then you pay us.
 - We give nothing to sun-priests.
 
-### Clan of Embers → Mercurians
+### Clan of Embers → Heaven
 
 #### First contact
 - Angels. We are not demons, angel. We were men once, before our goddess fell.
@@ -5517,7 +5517,7 @@ names neither and calls neither he or she.
 - No talk. You carve prayers into your skin; I will carve nothing for you.
 
 #### Greeting (friendly)
-- Angel. You hate demons, we hate the Bannor. Plenty of work for everyone.
+- Angel. You hate demons, we hate the Bannorians. Plenty of work for everyone.
 - [CT_NAME]. You fight hard and you never stop. I respect that.
 - Mercurian. Sit. No demons here, only orcs.
 
@@ -5559,13 +5559,13 @@ names neither and calls neither he or she.
 ### Clan of Embers → Sheaim
 
 #### First contact
-- Sheaim. You want the world to end in fire. We saw that once, the day Bhall fell on Braduk. It is not as fun as you think.
+- Sheaimite. You want the world to end in fire. We saw that once, the day Bhall fell on Braduk. It is not as fun as you think.
 - Gate-openers. You gather people from every nation into one purpose. So did Bhall's fall, and look what it made of them.
 - Doom-priests. If the world burns, the Clan wants to be holding the torch, not standing in the fire.
 
 #### Declares war
 - You want to end the world. We only want your part of it.
-- Open your gates, Sheaim. We will walk through and burn whatever is on the other side.
+- Open your gates, Sheaimite. We will walk through and burn whatever is on the other side.
 - The world ends when Bhall says, not when your cult says. We start with you.
 
 #### Refuses to talk
@@ -5574,7 +5574,7 @@ names neither and calls neither he or she.
 - No. Your envoy kept talking about the end, so I showed one.
 
 #### Greeting (friendly)
-- Sheaim. You love fire as much as we do. Talk.
+- Sheaimite. You love fire as much as we do. Talk.
 - [CT_NAME]. When your end of the world comes, tell us first. We want good seats.
 - Cultist. Sit. And do not open anything.
 
@@ -5589,7 +5589,7 @@ names neither and calls neither he or she.
 - Done. Enjoy it before your apocalypse.
 
 #### Thanks for a gift
-- A gift from the Sheaim? You will not need it after the end, I suppose. Thank you.
+- A gift from the Sheaimites? You will not need it after the end, I suppose. Thank you.
 - Thank you. We will spend it before your sky falls.
 - Hm. Good. The doom-priests have manners.
 
@@ -5604,7 +5604,7 @@ names neither and calls neither he or she.
 - Fine. You are already fighting all of creation; you do not need us as well.
 
 #### Refuses peace
-- No. Every Sheaim temple brings the end a step closer. We knock them down.
+- No. Every Sheaimite temple brings the end a step closer. We knock them down.
 - Peace? You want everything dead. We want you dead first.
 - No. Your gates close when your cities burn.
 
@@ -5613,7 +5613,7 @@ names neither and calls neither he or she.
 - No. We already lived through one end of the world. We will not pay for another.
 - We give nothing to the doom-cult.
 
-### Clan of Embers → Sidar
+### Clan of Embers → Sidara
 
 #### First contact
 - Shades. Half your soul is gone, they say. Where did you put it?
@@ -5670,7 +5670,7 @@ names neither and calls neither he or she.
 - No. You gave your soul away; go and give your gold away too.
 - We give nothing to people who are barely there.
 
-### Clan of Embers → Svartalfar
+### Clan of Embers → Svartalfheim
 
 #### First contact
 - Dark elves. The Winter Court. We hate winter.
@@ -5727,9 +5727,9 @@ names neither and calls neither he or she.
 - No. Go and ask Esus.
 - We give nothing, dark elf, in any season.
 
-## Doviello
+## Doviella
 
-### Doviello → Amurites
+### Doviella → Amuria
 
 #### First contact
 - Amurites. Your Kylorin once brought the wolf to heel. The wolf remembers.
@@ -5786,7 +5786,7 @@ names neither and calls neither he or she.
 - No. If you want it, come and take it. Bring your spells.
 - You demand, mage? The pack has been waiting for an excuse.
 
-### Doviello → Balseraphs
+### Doviella → Balseraphia
 
 #### First contact
 - Clowns. You hid from the White Hand all through the winter. We hunted beside it. Hiding is for prey.
@@ -5843,17 +5843,17 @@ names neither and calls neither he or she.
 - No. Juggle for it.
 - No. Send your mimics to steal it, if they dare come near the pack.
 
-### Doviello → Bannor
+### Doviella → Bannor
 
 #### First contact
-- Bannor. Every farm a fort, every peasant drilled. A herd that thinks it is a pack.
+- Bannorian. Every farm a fort, every peasant drilled. A herd that thinks it is a pack.
 - You march in neat rows and pray to your Junil. We hunt in the snow and pray to nobody.
 - Crusaders. Your priests decide who must repent. The pack decides who must die. We will see whose list is shorter.
 
 #### Declares war
 - Your free lands are fat and full of conscripts. The pack is hungry.
 - You fight for law. We fight to eat. The hungry one always fights harder.
-- Bring your Orders and your Families, Bannor. Wolves love a crowded field.
+- Bring your Orders and your Families, Bannorian. Wolves love a crowded field.
 
 #### Refuses to talk
 - No. Your Confessors talk; I do not listen.
@@ -5861,7 +5861,7 @@ names neither and calls neither he or she.
 - Diplomacy is a trick of the weak. And you have a whole priesthood of it.
 
 #### Greeting (friendly)
-- Bannor. You train every child to fight. That I respect. Talk.
+- Bannorian. You train every child to fight. That I respect. Talk.
 - [CT_NAME]. Your soldiers are good. Not as good as mine. Speak.
 - Crusader. No sermons, and we will get along.
 
@@ -5876,7 +5876,7 @@ names neither and calls neither he or she.
 - Done. Take it back to your fortress.
 
 #### Thanks for a gift
-- A gift from the Bannor? Your priests must be furious. Good. Thank you.
+- A gift from the Bannorians? Your priests must be furious. Good. Thank you.
 - Hmph. Generous, for people who think we are damned.
 - Good. The pack remembers who fed it.
 
@@ -5898,12 +5898,12 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute to the Order? Junil can come and take it himself.
 - No. We bow to no god and no priest.
-- You want something from the pack, Bannor? Try to take it. That is the only way.
+- You want something from the pack, Bannorian? Try to take it. That is the only way.
 
-### Doviello → Calabim
+### Doviella → Calabim
 
 #### First contact
-- Calabim. You keep men in pens like sheep. The pack would sooner die than live as your cattle.
+- Calabimite. You keep men in pens like sheep. The pack would sooner die than live as your cattle.
 - Bloodsuckers. You hunted the weak through the Ice too. At least we eat what we kill.
 - You call your people bloodpets. We call ours warriors. We will see which lasts.
 
@@ -5918,7 +5918,7 @@ names neither and calls neither he or she.
 - Diplomacy is how herds are made. We will not be herded.
 
 #### Greeting (friendly)
-- Calabim. You are predators. I respect predators. Talk.
+- Calabimite. You are predators. I respect predators. Talk.
 - [CT_NAME]. Your hall is too warm and too quiet. Say what you want.
 - Night-hunter. Sit. Keep your teeth to yourself.
 
@@ -5933,7 +5933,7 @@ names neither and calls neither he or she.
 - Done. Take it, and keep your fangs in.
 
 #### Thanks for a gift
-- A gift from the Calabim? What do you want, vampire?
+- A gift from the Calabimites? What do you want, vampire?
 - Hmph. Thank you. You are not as cold as they say.
 - Good. The pack remembers.
 
@@ -5957,7 +5957,7 @@ names neither and calls neither he or she.
 - No. The Doviello are not your cattle.
 - You want something from the pack? Come and bite for it.
 
-### Doviello → Clan of Embers
+### Doviella → Clan of Embers
 
 #### First contact
 - Orcs. You huddled around your fire all through the Ice while we ran free in the snow. Which of us came out stronger?
@@ -6014,10 +6014,10 @@ names neither and calls neither he or she.
 - No. Fight for it.
 - You want our kill? Take it in single combat, before the whole pack.
 
-### Doviello → Elohim
+### Doviella → Elohim
 
 #### First contact
-- Elohim. You carry the old, nurse the sick, feed the weak. The wolf leaves them in the snow, and the pack survives.
+- Elohimite. You carry the old, nurse the sick, feed the weak. The wolf leaves them in the snow, and the pack survives.
 - Monks. You glorify weakness and call it holiness.
 - So you are the ones who tend the broken. You must be busy. The world breaks a lot.
 
@@ -6032,7 +6032,7 @@ names neither and calls neither he or she.
 - No. Your envoy wanted to pray over my dead. My dead were strong. They need nothing.
 
 #### Greeting (friendly)
-- Elohim. You are soft, but you do not lie. Talk.
+- Elohimite. You are soft, but you do not lie. Talk.
 - [CT_NAME]. You keep your holy places, we keep our hunting grounds. Fine.
 - Monk. Sit. Do not try to heal anybody.
 
@@ -6071,16 +6071,16 @@ names neither and calls neither he or she.
 - No. Pray for it.
 - You demand, monk? With what army?
 
-### Doviello → Grigori
+### Doviella → Grigori
 
 #### First contact
-- Grigori. No gods, no masters. The pack understands. No god ever helped us through the winter either.
+- Grigorite. No gods, no masters. The pack understands. No god ever helped us through the winter either.
 - You lead yourselves, they say. Good. Weak leaders get culled. Are yours strong?
 - Adventurers. Heroes who fight alone. Wolves hunt together. We will see which is better.
 
 #### Declares war
 - Your heroes are strong, but they are few. The pack is many.
-- No god will save you, Grigori. Good. Nothing will.
+- No god will save you, Grigorite. Good. Nothing will.
 - Your adventurers have hunted my wolves long enough. Now the pack hunts them.
 
 #### Refuses to talk
@@ -6089,7 +6089,7 @@ names neither and calls neither he or she.
 - Go away, godless. The pack is busy.
 
 #### Greeting (friendly)
-- Grigori. You stand on your own feet. I like that. Talk.
+- Grigorite. You stand on your own feet. I like that. Talk.
 - [CT_NAME]. No priest, no prayer, no sermon. Good. Speak.
 - Your cities take in whoever wants a life of their own. Even beastmen?
 
@@ -6106,7 +6106,7 @@ names neither and calls neither he or she.
 #### Thanks for a gift
 - A gift, and no god told you to give it? Good. Thank you.
 - Hmph. The godless are generous.
-- Thank you, Grigori. When the pack hunts, it will hunt elsewhere.
+- Thank you, Grigorite. When the pack hunts, it will hunt elsewhere.
 
 #### Turns down a deal
 - No. Your heroes take risks. I do not take bad ones.
@@ -6126,18 +6126,18 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute? Earn it, like one of your heroes.
 - No. If you want it, send an adventurer to take it.
-- No god backs that demand, Grigori, and neither does the pack.
+- No god backs that demand, Grigorite, and neither does the pack.
 
-### Doviello → Hippus
+### Doviella → Hippus
 
 #### First contact
-- Hippus. Horse-raiders. You raid your own kin; that is how the strong are found.
+- Hippian. Horse-raiders. You raid your own kin; that is how the strong are found.
 - Horse lords. Your mounts are fast. They are also delicious.
 - You held off the frostling hordes through the Ice, clan by clan, without begging help. Not bad.
 
 #### Declares war
 - Your herds are fat, and the pack is hungry.
-- Ride, Hippus. Wolves chase what runs.
+- Ride, Hippian. Wolves chase what runs.
 - Your mercenaries are far away earning foreign gold. Your herds are close. We take the herds.
 
 #### Refuses to talk
@@ -6146,7 +6146,7 @@ names neither and calls neither he or she.
 - No. You would sell this peace to my enemies before nightfall.
 
 #### Greeting (friendly)
-- Hippus. You raid, you fight for your own, you do not grovel. Talk.
+- Hippian. You raid, you fight for your own, you do not grovel. Talk.
 - [CT_NAME]. Your riders and my pack could run down half of Erebus together.
 - Horseman. Sit. Tie the horse far away, or the wolves will have it.
 
@@ -6178,14 +6178,14 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. Your herds are scattered, and the pack eats.
 - Peace? Your horses are tired. Wolves never tire of the chase.
-- No. Run, Hippus. Run until your horse drops.
+- No. Run, Hippian. Run until your horse drops.
 
 #### Rejects a demand
 - Tribute? A sell-sword asking for pay with no fight? Earn it.
 - No. Raid someone else; the pack bites back.
 - No. The Doviello pay no one, least of all a hired lance.
 
-### Doviello → Illians
+### Doviella → Illiand
 
 #### First contact
 - Illians. In the Ice, your White Hand let us hunt any tribe Mulcarn hated. Those were good years.
@@ -6242,7 +6242,7 @@ names neither and calls neither he or she.
 - No. We heel for nobody, not even the cold.
 - The winter never had to ask; it simply took. You are not the winter yet.
 
-### Doviello → Infernal
+### Doviella → Hell
 
 #### First contact
 - Demons. Strong ones, they say. Are you strong, or only loud?
@@ -6299,7 +6299,7 @@ names neither and calls neither he or she.
 - No. Come and take it, if Hell is so strong.
 - No. The pack bends to no demon.
 
-### Doviello → Khazad
+### Doviella → Khazadhold
 
 #### First contact
 - Dwarves. You hid under the hills through the whole Ice. We hunted on the snow above your heads.
@@ -6356,16 +6356,16 @@ names neither and calls neither he or she.
 - No. Dig for it.
 - The pack pays no dwarf, not one copper.
 
-### Doviello → Kuriotates
+### Doviella → Kuriotate
 
 #### First contact
-- Kuriotates. You take in every stray in the wilds. The pack drives strays off.
+- Kuriotes. You take in every stray in the wilds. The pack drives strays off.
 - Centaurs, giants, snake-women and men, all in one herd. A strange herd.
 - Your settlements spread thin over wide land. Thin herds are easy to pick off.
 
 #### Declares war
 - Your settlements are far from your cities. The pack hunts stragglers.
-- Pull back into your shell, Kuriotate. Wolves wait outside shells.
+- Pull back into your shell, Kuriote. Wolves wait outside shells.
 - A pack never follows a pup, and it never fears one.
 
 #### Refuses to talk
@@ -6374,14 +6374,14 @@ names neither and calls neither he or she.
 - Diplomacy is for nations that hide. So hide.
 
 #### Greeting (friendly)
-- Kuriotate. Your centaurs run well. Talk.
+- Kuriote. Your centaurs run well. Talk.
 - [CT_NAME]. You hold many peoples together. That takes teeth.
 - Your giants are strong. Sit, and bring one.
 
 #### Greeting (hostile)
 - Your settlements eat into my hunting grounds. Stop.
 - You shelter the ones the pack drives off. Stop it.
-- Speak, Kuriotate, then go back to your shell.
+- Speak, Kuriote, then go back to your shell.
 
 #### Accepts a deal
 - Hmph. Fair, for a nation of strays.
@@ -6390,7 +6390,7 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - A gift? Hmph. You feed everyone, even wolves.
-- Thank you, Kuriotate. You have many mouths to feed, and still you share.
+- Thank you, Kuriote. You have many mouths to feed, and still you share.
 - Good. Your settlements will be left alone this winter.
 
 #### Turns down a deal
@@ -6411,13 +6411,13 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute? Feed your strays with it.
 - No. The pack is not one of your protectorates.
-- We pay nothing, Kuriotate. Not to you, not to any crowned child.
+- We pay nothing, Kuriote. Not to you, not to any crowned child.
 
-### Doviello → Lanun
+### Doviella → Lanun
 
 #### First contact
 - Sea-people. Wolves do not swim. Do not worry; we will wait on the shore.
-- Lanun. The ice took your seas too, and some of your crews never came home. The weak ones.
+- Lanunese. The ice took your seas too, and some of your crews never came home. The weak ones.
 - Pirates. You take what you want. So do we. Your way is just wetter.
 
 #### Declares war
@@ -6433,7 +6433,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Captain. You are bold. Talk.
 - [CT_NAME]. You raid by sea, we raid by land. A good split.
-- Lanun. Sit. The floor does not move here.
+- Lanunese. Sit. The floor does not move here.
 
 #### Greeting (hostile)
 - Your raiders hit my coast. Speak.
@@ -6470,7 +6470,7 @@ names neither and calls neither he or she.
 - No. Come ashore and take it.
 - The pack pays no pirate.
 
-### Doviello → Ljosalfar
+### Doviella → Ljosalfheim
 
 #### First contact
 - Elves. The Ice nearly finished you. You hid in a few groves while we hunted in the open.
@@ -6527,10 +6527,10 @@ names neither and calls neither he or she.
 - No. The forest feeds you. Let it.
 - The pack pays nothing to elves.
 
-### Doviello → Luchuirp
+### Doviella → Luchuirp
 
 #### First contact
-- Luchuirp. Your cities died in the Ice because you were soft. We lived because we were not.
+- Luchuirian. Your cities died in the Ice because you were soft. We lived because we were not.
 - Little folk with clay servants. A people who cannot even hunt for themselves.
 - Golem-makers. Your clay men cracked and froze in the winter. We did not.
 
@@ -6547,7 +6547,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Little smith. You make good axes. Talk.
 - [CT_NAME]. Your golems are strong. I want one.
-- Luchuirp. Sit. Leave the golem outside; the wolves do not like it.
+- Luchuirian. Sit. Leave the golem outside; the wolves do not like it.
 
 #### Greeting (hostile)
 - Your golems stomped through my hunting grounds. Speak.
@@ -6560,7 +6560,7 @@ names neither and calls neither he or she.
 - Done. Take it back to your forge.
 
 #### Thanks for a gift
-- A gift from the Luchuirp? Does it bite?
+- A gift from the Luchuirians? Does it bite?
 - Thank you, smith. Good work.
 - Good. The pack will not trouble your golems this season.
 
@@ -6584,10 +6584,10 @@ names neither and calls neither he or she.
 - No. Ask your golems.
 - The pack pays no smith.
 
-### Doviello → Malakim
+### Doviella → Malakim
 
 #### First contact
-- Malakim. Your hunters once nursed a dying stranger out of the snow instead of leaving the body to the wolves. We would not have.
+- Malakimite. Your hunters once nursed a dying stranger out of the snow instead of leaving the body to the wolves. We would not have.
 - Sun-people. You walked out of the cold into the light. We stayed in the cold and grew strong.
 - Desert folk. Hot sand, hard sun. Hard people? We will see.
 
@@ -6602,7 +6602,7 @@ names neither and calls neither he or she.
 - Your light hurts my eyes. No.
 
 #### Greeting (friendly)
-- Malakim. You live in the desert; you must be tough. Talk.
+- Malakimite. You live in the desert; you must be tough. Talk.
 - [CT_NAME]. Your Empyrean says the small and the great are equal. The pack does not. Talk anyway.
 - Sun-child. Sit in the shade.
 
@@ -6617,7 +6617,7 @@ names neither and calls neither he or she.
 - Done. Take it back across the sand.
 
 #### Thanks for a gift
-- A gift from the Malakim? You give the way the sun does, without being asked. Thank you.
+- A gift from the Malakimites? You give the way the sun does, without being asked. Thank you.
 - Hmph. Thank you, desert-man.
 - Good. The pack remembers who shares their water.
 
@@ -6641,7 +6641,7 @@ names neither and calls neither he or she.
 - No. The pack bows to no light.
 - We pay nothing to sun-priests.
 
-### Doviello → Mercurians
+### Doviella → Heaven
 
 #### First contact
 - Angels. You carve prayers into your own flesh with a knife. That, I understand.
@@ -6698,16 +6698,16 @@ names neither and calls neither he or she.
 - No. Find a demon to scare.
 - The pack pays nothing to heaven, and nothing to its deserters.
 
-### Doviello → Sheaim
+### Doviella → Sheaim
 
 #### First contact
-- Sheaim. You want the world to end. The wolf wants a world full of prey. We will not get along.
+- Sheaimite. You want the world to end. The wolf wants a world full of prey. We will not get along.
 - Gate-openers. You gathered from every nation to bring the end. The pack gathered to survive. Only one of those makes sense.
 - Doom-cult. When the world ends, what will you eat?
 
 #### Declares war
 - You want to end the world. The pack wants to live in it. You go first.
-- Open your gates, Sheaim. The pack will eat whatever comes out, and then you.
+- Open your gates, Sheaimite. The pack will eat whatever comes out, and then you.
 - The pack survived the Age of Ice. It will survive your Armageddon. You will not.
 
 #### Refuses to talk
@@ -6716,7 +6716,7 @@ names neither and calls neither he or she.
 - No. Diplomacy is the trick of the weak, and you are the weakest of all: you want to die.
 
 #### Greeting (friendly)
-- Sheaim. You are strange, but you are not soft. Talk.
+- Sheaimite. You are strange, but you are not soft. Talk.
 - [CT_NAME]. Tell me when the end is coming. The pack will be somewhere else.
 - Cultist. Sit, and keep your gates shut.
 
@@ -6731,7 +6731,7 @@ names neither and calls neither he or she.
 - Done. The world lasts a little longer for this.
 
 #### Thanks for a gift
-- A gift from the Sheaim? You will not need it, I suppose. Thank you.
+- A gift from the Sheaimites? You will not need it, I suppose. Thank you.
 - Hmph. Generous, for people who want everything gone.
 - Good. The pack will put it to use, while there is a world to use it in.
 
@@ -6746,7 +6746,7 @@ names neither and calls neither he or she.
 - Fine. The world is not ending today.
 
 #### Refuses peace
-- No. Every Sheaim city is a gate to the end. We close them.
+- No. Every Sheaimite city is a gate to the end. We close them.
 - Peace? You want everyone dead. Start with yourselves.
 - No. The pack does not stop for doom-priests.
 
@@ -6755,7 +6755,7 @@ names neither and calls neither he or she.
 - No. Survive without it, if you even want to.
 - We pay nothing to the end of the world.
 
-### Doviello → Sidar
+### Doviella → Sidara
 
 #### First contact
 - Shades. No smell, no blood, no hunger. What are you?
@@ -6812,7 +6812,7 @@ names neither and calls neither he or she.
 - No. You have forever to earn it yourselves.
 - The pack pays nothing to the half-dead.
 
-### Doviello → Svartalfar
+### Doviella → Svartalfheim
 
 #### First contact
 - Svartalfar. The Winter Court. The pack loved the winter too.
@@ -6871,20 +6871,20 @@ names neither and calls neither he or she.
 
 ## Elohim
 
-### Elohim → Amurites
+### Elohim → Amuria
 
 #### First contact
-- Children of Kylorin, we are the Elohim, keepers of the old shrines. We hear your schools teach every art there is; we pray they also teach restraint.
+- Children of Kylorin, we are the Elohimites, keepers of the old shrines. We hear your schools teach every art there is; we pray they also teach restraint.
 - Peace to you, [CT_NAME]. Our monks have tended the fonts of power since before Patria rose. You will find us glad to show them, and slow to surrender them.
-- The Elohim greet the Amurites. You count your mages and we count our pilgrims; between us, perhaps the world can be both learned and kind.
+- The Elohimites greet the Amurites. You count your mages and we count our pilgrims; between us, perhaps the world can be both learned and kind.
 
 #### Declares war
-- Your laws only fence necromancy in; ours forbid it outright. Your wizards have dug too near the dead, and the Elohim will stand between them and the grave.
+- Your laws only fence necromancy in; ours forbid it outright. Your wizards have dug too near the dead, and the Elohimites will stand between them and the grave.
 - We kept the holy places through the Age of Ice so that no wizard could bleed them for power. You have reached for them, Amurite. Now we must take your hands away.
 - It grieves us to raise a hand against the heirs of the man who ended the long winter. But Kylorin's children have forgotten why he walked into the ice.
 
 #### Refuses to talk
-- Your archmages argue for a season over a single word. Let them argue among themselves for now; the Elohim have nothing to add.
+- Your archmages argue for a season over a single word. Let them argue among themselves for now; the Elohimites have nothing to add.
 - We will not trade words with those whose fire still falls on our pilgrims. Come back when your war-mages are silent.
 - Not now. A people who worship magic for its own sake must first learn what it costs everyone else.
 
@@ -6899,7 +6899,7 @@ names neither and calls neither he or she.
 - Even the Children of Kylorin cannot reason their way past every wrong they have done. Why are you here?
 
 #### Accepts a deal
-- A fair exchange, scholar to pilgrim. The Elohim accept with thanks.
+- A fair exchange, scholar to pilgrim. The Elohimites accept with thanks.
 - Agreed. May the knowledge pass both ways, and be used gently on both sides of the border.
 - We accept. Your people bargain the way your archmages argue, at great length, but honestly in the end.
 
@@ -6909,14 +6909,14 @@ names neither and calls neither he or she.
 - Thank you. We will teach this kindness to our novices, beside the names of the others who gave without asking.
 
 #### Turns down a deal
-- We are sorry, but the Elohim cannot part with this. Some things are kept, not traded, even with scholars.
+- We are sorry, but the Elohimites cannot part with this. Some things are kept, not traded, even with scholars.
 - This bargain would serve your schools far better than our people. We must decline, gently but firmly.
 - No, scholar. Our brothers would ask what we gained by it, and we would have no answer to give them.
 
 #### Agrees to peace
 - Enough fire has fallen on both our peoples. Let your mages go back to their studies, and our monks to their wounded.
 - Peace, then. Return to your towers, Amurite, and may no student of yours ever need the spells of war again.
-- We accept, and gladly. The Elohim never wished to quarrel with the heirs of the man who brought back the sun.
+- We accept, and gladly. The Elohimites never wished to quarrel with the heirs of the man who brought back the sun.
 
 #### Refuses peace
 - Not while your war-mages stand on our soil. We renounced violence, not resolve; withdraw them, and we will talk.
@@ -6926,17 +6926,17 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - You ask us to fund your schools with our alms? Our bread goes to the hungry, not to archmages.
 - No. Even the cleverest argument from your lecture halls does not turn a demand into a kindness.
-- The Elohim give freely to those in need. You are not in need, [CT_NAME]; you only want more.
+- The Elohimites give freely to those in need. You are not in need, [CT_NAME]; you only want more.
 
-### Elohim → Balseraphs
+### Elohim → Balseraphia
 
 #### First contact
-- Greetings, Balseraph. Kylorin sealed a great mind in the Tower of Eyes for a reason; the Elohim will be watching to learn whether that reason still holds.
-- We are the Elohim. We have heard laughter carried on the wind from your court, and screams beneath it. Which will we hear today?
+- Greetings, Balseraph. Kylorin sealed a great mind in the Tower of Eyes for a reason; the Elohimites will be watching to learn whether that reason still holds.
+- We are the Elohimites. We have heard laughter carried on the wind from your court, and screams beneath it. Which will we hear today?
 - Peace to you, and to every puppet in your court. We pray their strings are cut gently, some day.
 
 #### Declares war
-- Your taskmasters drag free people to Jubilee in chains to dance for your court. The Elohim have come to end the performance.
+- Your taskmasters drag free people to Jubilee in chains to dance for your court. The Elohimites have come to end the performance.
 - We tended the broken in the Age of Dragons, and we will tend your slaves now. First, the cages must open.
 - No more masks. Your harlequins call it play, and we call it torment. It ends today.
 
@@ -6967,13 +6967,13 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. A bargain with your court has more trapdoors than a stage, and we cannot see the bottom of this one.
-- We must decline. The Elohim will not buy anything your taskmasters have gathered.
+- We must decline. The Elohimites will not buy anything your taskmasters have gathered.
 - This we cannot accept, Balseraph. Find another partner for this particular game.
 
 #### Agrees to peace
 - Peace. Let your harlequins put down their blades and perform only for children.
 - We accept. Let the cages of Jubilee stand a little emptier, and we will call it a good peace.
-- So be it. The Elohim have buried enough of our monks, and enough of your puppets.
+- So be it. The Elohimites have buried enough of our monks, and enough of your puppets.
 
 #### Refuses peace
 - While your taskmasters still bring chains to the battlefield, this war is not over.
@@ -6988,71 +6988,71 @@ names neither and calls neither he or she.
 ### Elohim → Bannor
 
 #### First contact
-- Hail, soldiers of Junil. The Elohim also walked through the ashes of the gods' wars; we carried the wounded while others carried swords.
-- We are the Elohim, keepers of the holy places. We have heard of the people who walked out of hell into Braduk. Welcome to the light.
-- Peace to the Bannor. Your crusade and our pilgrimage face the same darkness; let us pray they never face each other.
+- Hail, soldiers of Junil. The Elohimites also walked through the ashes of the gods' wars; we carried the wounded while others carried swords.
+- We are the Elohimites, keepers of the holy places. We have heard of the people who walked out of hell into Braduk. Welcome to the light.
+- Peace to the Bannorians. Your crusade and our pilgrimage face the same darkness; let us pray they never face each other.
 
 #### Declares war
-- Your priesthood decides whom to damn, and lately it damns too many. The Elohim will shelter those you condemn, by force if we must.
-- A crusade that burns the innocent with the guilty is not Law, Bannor. We will stand in the fields between your armies and the farmers.
-- We hoped the people who walked out of hell would remember mercy. Your Confessors have forgotten it, and the Elohim must remind them.
+- Your priesthood decides whom to damn, and lately it damns too many. The Elohimites will shelter those you condemn, by force if we must.
+- A crusade that burns the innocent with the guilty is not Law, Bannorian. We will stand in the fields between your armies and the farmers.
+- We hoped the people who walked out of hell would remember mercy. Your Confessors have forgotten it, and the Elohimites must remind them.
 
 #### Refuses to talk
 - Your crusade is already marching; our words would only be trampled underfoot. Not now.
-- The Bannor demand obedience and call it negotiation. We will wait until you are ready to listen.
+- The Bannorians demand obedience and call it negotiation. We will wait until you are ready to listen.
 - Not today. Lay down one sword, and then we will speak.
 
 #### Greeting (friendly)
-- Welcome, friend from the Halls of Sabathiel. What can the Elohim do for the Bannor?
+- Welcome, friend from the Halls of Sabathiel. What can the Elohimites do for the Bannorians?
 - Come in, soldier. Our gates are always open to those who stand against the Ashen Veil.
 - It is good to see you, [CT_NAME]. Our monks pray that your garrisons stay strong and your sword-arms stay merciful.
 
 #### Greeting (hostile)
 - Your Confessors have been seen near our abbeys again, asking questions whose answers they already know. What do you want?
-- The Elohim do not answer to Junil's priests. Say your piece, Bannor, and lower your voice.
+- The Elohimites do not answer to Junil's priests. Say your piece, Bannorian, and lower your voice.
 - Even a righteous army can trample a garden. Speak, but know that we are not pleased with you.
 
 #### Accepts a deal
-- A fair exchange, and honestly offered. The Elohim accept.
+- A fair exchange, and honestly offered. The Elohimites accept.
 - Agreed. May it help your garrisons hold firm against the dark.
-- We accept, Bannor. Your word is as well drilled as your soldiers.
+- We accept, Bannorian. Your word is as well drilled as your soldiers.
 
 #### Thanks for a gift
-- Thank you, friend. The Bannor are known for giving steel; it is good to see you give bread as well.
-- A generous gift. Tonight we will light a lamp in our abbeys for the Bannor fallen.
+- Thank you, friend. The Bannorians are known for giving steel; it is good to see you give bread as well.
+- A generous gift. Tonight we will light a lamp in our abbeys for the Bannorian fallen.
 - Your kindness honors the spirits who were led out of the fire at Braduk. Thank you.
 
 #### Turns down a deal
-- We cannot accept this, Bannor. It would draw our people into your wars.
-- Forgive us, but no. The Elohim will not arm a crusade, not even a just one.
+- We cannot accept this, Bannorian. It would draw our people into your wars.
+- Forgive us, but no. The Elohimites will not arm a crusade, not even a just one.
 - This is not balanced, friend. Bring us something fairer and we will gladly listen.
 
 #### Agrees to peace
-- Peace, gladly. Let the Bannor find better enemies than monks who carry no swords.
+- Peace, gladly. Let the Bannorians find better enemies than monks who carry no swords.
 - We accept. May your crusade march back toward the true darkness, which has waited too long for it.
 - Thank you. Two peoples who both suffered hell should not bleed each other dry.
 
 #### Refuses peace
 - Your priests would only name us heretics again tomorrow. There is no peace until they unsay it.
 - Not yet. The villages you burned have not been rebuilt, and their dead are not yet mourned.
-- You offer peace as an order, Bannor, and we are not your soldiers.
+- You offer peace as an order, Bannorian, and we are not your soldiers.
 
 #### Rejects a demand
-- Tribute to the Halls of Sabathiel? The Elohim pay tribute to no one but the poor.
+- Tribute to the Halls of Sabathiel? The Elohimites pay tribute to no one but the poor.
 - No. Junil asks for unquestioning obedience; we never promised him ours.
 - You will find our storehouses open to the hungry and closed to the demanding.
 
 ### Elohim → Calabim
 
 #### First contact
-- We know what the Calabim are. We tended the drained and the bitten long before your Broods built their palaces. Do not expect a warm welcome.
-- The Elohim greet you, Calabim, because courtesy costs us nothing. Our monks will be watching your herds of men.
+- We know what the Calabimites are. We tended the drained and the bitten long before your Broods built their palaces. Do not expect a warm welcome.
+- The Elohimites greet you, Calabimite, because courtesy costs us nothing. Our monks will be watching your herds of men.
 - You call your people bloodpets and cattle. We call them people, and we will remember every one of them.
 
 #### Declares war
-- Your Grand Broods have fed on their own people long enough. The Elohim come to open the pens.
+- Your Grand Broods have fed on their own people long enough. The Elohimites come to open the pens.
 - No more cattle, and no more Dark Gift. Our monks carry no blades, but their purity will burn your kind well enough.
-- We have pleaded and we have prayed, and still your cities are slaughterhouses. Today the Elohim say: no further.
+- We have pleaded and we have prayed, and still your cities are slaughterhouses. Today the Elohimites say: no further.
 
 #### Refuses to talk
 - We do not parley with those who drink their own subjects. Begone.
@@ -7060,33 +7060,33 @@ names neither and calls neither he or she.
 - Free one of your cities from its Brood, and we may listen. Not before.
 
 #### Greeting (friendly)
-- We will hear you, Calabim, but our brothers will stand by the door.
+- We will hear you, Calabimite, but our brothers will stand by the door.
 - Our peace with you is as thin as skin. Say what you need, and let us keep it unbroken.
 - Welcome, if that is the word. We hope your people are well fed, and not in the way your Broods would mean it.
 
 #### Greeting (hostile)
-- You reek of the pens, Calabim. State your business.
+- You reek of the pens, Calabimite. State your business.
 - Every pilgrim lost on your roads is written in our book of the dead. Speak, if you dare.
 - Do not offer us a drink. Say what you want, and go.
 
 #### Accepts a deal
 - We accept, though we will wash our hands afterwards.
 - Agreed, on one condition: nothing in this trade is to be paid in blood.
-- Very well. Even with the Calabim, a fair bargain is still a fair bargain.
+- Very well. Even with the Calabimites, a fair bargain is still a fair bargain.
 
 #### Thanks for a gift
-- A gift from the Calabim. We will give it to the poor, who are owed far more than this by your kind.
+- A gift from the Calabimites. We will give it to the poor, who are owed far more than this by your kind.
 - Thank you. Perhaps there is still something warm left beating in your court.
 - We accept your gift, and pray it was not wrung from your herds.
 
 #### Turns down a deal
 - No. We do not trade in anything your Broods have touched.
 - We must refuse. Whatever this buys you would be paid for by your cattle.
-- This trade would only feed your thirst. The Elohim decline.
+- This trade would only feed your thirst. The Elohimites decline.
 
 #### Agrees to peace
 - Peace, then. But our monks will go on walking your borders, to take in all who flee.
-- We accept. Feed less on your people, Calabim, and this peace may last.
+- We accept. Feed less on your people, Calabimite, and this peace may last.
 - So be it. A truce with the night is still better than war in the dark.
 
 #### Refuses peace
@@ -7095,21 +7095,21 @@ names neither and calls neither he or she.
 - Our dead were drained, not merely killed. You cannot ask their brothers to forgive that so quickly.
 
 #### Rejects a demand
-- Tribute for the Calabim? We feed the hungry; we do not feed the thirsty.
+- Tribute for the Calabimites? We feed the hungry; we do not feed the thirsty.
 - No. Your kind has taken more than enough from the living already.
 - You will not have it, [CT_NAME]. Not a coin, and not a drop.
 
 ### Elohim → Clan of Embers
 
 #### First contact
-- We are the Elohim. We remember Braduk before the fire, and the faithful who lived there. Some part of them lives in you still.
+- We are the Elohimites. We remember Braduk before the fire, and the faithful who lived there. Some part of them lives in you still.
 - Hail, Clan of Embers. Your fathers loved Bhall when she was good and just. We pray you find that fire again.
 - Greetings, orc. Our pilgrims will cross your hills; let them pass, and our healers will tend your wounded as well as our own.
 
 #### Declares war
-- Your raiders burn the villages we shelter and throw the living into the flames. The Elohim will stand in front of the next pyre.
+- Your raiders burn the villages we shelter and throw the living into the flames. The Elohimites will stand in front of the next pyre.
 - The Ember Banner has burned enough of the world. We go to put it out.
-- We offered healing and you answered with axes. Now the Elohim must answer you, though it grieves us to do it.
+- We offered healing and you answered with axes. Now the Elohimites must answer you, though it grieves us to do it.
 
 #### Refuses to talk
 - Your warriors are still at our gates with torches. Words can wait.
@@ -7117,14 +7117,14 @@ names neither and calls neither he or she.
 - Talking is useless while Braduk's fire burns in your eyes. Go.
 
 #### Greeting (friendly)
-- Welcome, Clan. Your people were devout once, before the fall; the Elohim have not forgotten.
+- Welcome, Clan. Your people were devout once, before the fall; the Elohimites have not forgotten.
 - Come and sit by our fire, orc. It burns warm, not angry.
 - Greetings. Even the fiercest clan may share a peaceful hearth. What brings you to us?
 
 #### Greeting (hostile)
 - Your raiders have been at our shrines again. Speak, but do not shout.
 - Bhall fell, and your people have been falling with her ever since. What do you want?
-- The Elohim have no gold for you to plunder and no patience for threats. Speak.
+- The Elohimites have no gold for you to plunder and no patience for threats. Speak.
 
 #### Accepts a deal
 - Agreed. It is good to see the Clan trade instead of raid.
@@ -7143,7 +7143,7 @@ names neither and calls neither he or she.
 
 #### Agrees to peace
 - Peace. Return to your fires, and may they warm rather than burn.
-- We accept. The Elohim never wanted to fight the children of Braduk.
+- We accept. The Elohimites never wanted to fight the children of Braduk.
 - Let the Ember Banner rest, then. Our healers will mend what your warriors broke.
 
 #### Refuses peace
@@ -7153,18 +7153,18 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - You want tribute? Take a lesson instead: the strong protect, they do not take.
-- No. The Elohim pay no ransom to the Ember Banner.
+- No. The Elohimites pay no ransom to the Ember Banner.
 - Your axe asks loudly, and our answer is quiet: no.
 
-### Elohim → Doviello
+### Elohim → Doviella
 
 #### First contact
-- Your pack outlasted the ice by leaving its weak behind. The Elohim outlasted it by carrying them. We shall see which way builds more.
-- We are the Elohim. We tend the sick and carry the old; we know your pack calls that weakness. We call it the reason anyone survived.
+- Your pack outlasted the ice by leaving its weak behind. The Elohimites outlasted it by carrying them. We shall see which way builds more.
+- We are the Elohimites. We tend the sick and carry the old; we know your pack calls that weakness. We call it the reason anyone survived.
 - Peace to you, Doviello. Our roads are open to you, but our sick and our old are not your prey.
 
 #### Declares war
-- The pack hunts whatever cannot run. The Elohim will stand wherever the weak have fallen.
+- The pack hunts whatever cannot run. The Elohimites will stand wherever the weak have fallen.
 - Your pack's creed leaves the wounded to the wolves. Then see what the wounded can do when someone finally stands for them.
 - You have prowled our borders and dragged off our pilgrims for the last time.
 
@@ -7195,7 +7195,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. This would only sharpen the pack's teeth.
-- We must refuse. The Elohim are gentle, not foolish.
+- We must refuse. The Elohimites are gentle, not foolish.
 - That is not fair, and the strong should never need to cheat.
 
 #### Agrees to peace
@@ -7216,37 +7216,37 @@ names neither and calls neither he or she.
 ### Elohim → Grigori
 
 #### First contact
-- Hail, Grigori. Your nation was born of the angel who counseled the Compact, and our order witnessed its signing. We have much to remember together.
-- Greetings, Grigori. You turned away from the gods, and we never fought for them. Perhaps we are not so far apart.
-- We are the Elohim. You shelter those who flee the heavens, and we shelter those the heavens trample. Welcome.
+- Hail, Grigorite. Your nation was born of the angel who counseled the Compact, and our order witnessed its signing. We have much to remember together.
+- Greetings, Grigorite. You turned away from the gods, and we never fought for them. Perhaps we are not so far apart.
+- We are the Elohimites. You shelter those who flee the heavens, and we shelter those the heavens trample. Welcome.
 
 #### Declares war
-- You would see the holy places torn down as relics of tyrants. We cannot allow it, Grigori.
-- Your adventurers loot the sites that were placed in our keeping. The Elohim must stop them.
+- You would see the holy places torn down as relics of tyrants. We cannot allow it, Grigorite.
+- Your adventurers loot the sites that were placed in our keeping. The Elohimites must stop them.
 - You teach that men must lead themselves. Then lead yourselves away from our shrines, or we will drive you from them.
 
 #### Refuses to talk
 - You mock what we keep. Come back when you have learned respect.
 - Not today. Your adventurers are still camped in our sacred groves.
-- We will talk when your swords have left our shrines, Grigori.
+- We will talk when your swords have left our shrines, Grigorite.
 
 #### Greeting (friendly)
-- Welcome, Grigori. Both our peoples began by sheltering men from the wars of the gods. Sit with us.
+- Welcome, Grigorite. Both our peoples began by sheltering men from the wars of the gods. Sit with us.
 - We may never agree about the heavens, but we agree about the hungry. What can we do together?
 - Come in, friend. Our monks enjoy arguing with your scholars more than they will ever admit.
 
 #### Greeting (hostile)
 - You call our devotion servitude. Then why do you come to us?
 - Your adventurers have been asking about Finner's tomb again. What do you want?
-- Speak, Grigori. We are listening, though not gladly.
+- Speak, Grigorite. We are listening, though not gladly.
 
 #### Accepts a deal
 - Agreed. A sensible bargain between sensible peoples.
-- We accept. The Grigori trade the way they reason, plainly.
+- We accept. The Grigorites trade the way they reason, plainly.
 - A fair exchange, and no god can claim the credit for it.
 
 #### Thanks for a gift
-- Thank you, Grigori. You say you answer no prayers, and yet you have answered ours.
+- Thank you, Grigorite. You say you answer no prayers, and yet you have answered ours.
 - A gift freely given. We will tell our novices that the faithless can be generous too.
 - We are grateful. The devout and the doubting can share bread after all.
 
@@ -7263,59 +7263,59 @@ names neither and calls neither he or she.
 #### Refuses peace
 - Your adventurers still hold our sacred sites. Return them first.
 - You want peace, yet your swords are still in our holy groves. No.
-- Not yet, Grigori. Reason must also mean restitution.
+- Not yet, Grigorite. Reason must also mean restitution.
 
 #### Rejects a demand
-- You preach self-sufficiency, Grigori. Then suffice yourselves.
+- You preach self-sufficiency, Grigorite. Then suffice yourselves.
 - No. You taught your people never to beg from the gods; do not beg from monks either.
-- The Elohim pay tribute to no one, not to the gods and not to those who scorn them.
+- The Elohimites pay tribute to no one, not to the gods and not to those who scorn them.
 
 ### Elohim → Hippus
 
 #### First contact
-- Greetings, riders of the plains. The Elohim walk wherever we go; we pray you will not ride over us on the way.
-- Hail, Hippus. Your fathers rode for Kylorin against the wicked mages of Patria, and ours walked behind them, burying the dead of both sides.
-- We are the Elohim. We hear your companies sell their courage to any city that can pay. Ours is not for sale, but our hospitality is free.
+- Greetings, riders of the plains. The Elohimites walk wherever we go; we pray you will not ride over us on the way.
+- Hail, Hippian. Your fathers rode for Kylorin against the wicked mages of Patria, and ours walked behind them, burying the dead of both sides.
+- We are the Elohimites. We hear your companies sell their courage to any city that can pay. Ours is not for sale, but our hospitality is free.
 
 #### Declares war
-- Your companies have taken someone's gold to ride down our pilgrims. Then the Elohim must stop the herd, whoever paid for it.
-- You raided your own kin through the whole Age of Ice, and now you raid ours. No more, Hippus.
+- Your companies have taken someone's gold to ride down our pilgrims. Then the Elohimites must stop the herd, whoever paid for it.
+- You raided your own kin through the whole Age of Ice, and now you raid ours. No more, Hippian.
 - Our monks will meet your lances with bare hands. Ask the riders who come back why they are feared.
 
 #### Refuses to talk
 - Your horses are still in our grain. No talk until they are gone.
 - You would sell this very conversation to the highest bidder. No.
-- Not now, Hippus. Recall your companies, and then we will see.
+- Not now, Hippian. Recall your companies, and then we will see.
 
 #### Greeting (friendly)
-- Welcome, Hippus. Water your horses and rest; our abbeys have room in their stables.
-- Your clans once said the Elohim would pay anything for courage. We have our own; what we lack is good horses.
+- Welcome, Hippian. Water your horses and rest; our abbeys have room in their stables.
+- Your clans once said the Elohimites would pay anything for courage. We have our own; what we lack is good horses.
 - Greetings, friend. We value an honest sword, even a hired one, as long as it stays honest.
 
 #### Greeting (hostile)
 - Your raiders galloped through our pilgrim roads last season. What now?
-- We know your price, Hippus. What is it today, and whose blood does it buy?
+- We know your price, Hippian. What is it today, and whose blood does it buy?
 - Speak, rider, but dismount first. We are not pleased with you.
 
 #### Accepts a deal
-- Agreed. A fair price, as fair as a Hippus ever asks.
+- Agreed. A fair price, as fair as a Hippian ever asks.
 - We accept. May it buy honest work for your companies, and none against the innocent.
 - A good bargain, rider. Done, and witnessed.
 
 #### Thanks for a gift
-- A gift from the Hippus, and no fee attached? We will tell our chroniclers, and they will not believe us.
+- A gift from the Hippians, and no fee attached? We will tell our chroniclers, and they will not believe us.
 - We are grateful. Generosity sits well on a horse lord.
 - Thank you, friend. We will pray that each of your companies comes home whole.
 
 #### Turns down a deal
-- No. The Elohim will not hire swords for a war we would not fight ourselves.
+- No. The Elohimites will not hire swords for a war we would not fight ourselves.
 - Your price is fair for mercenaries, but we are not buying mercenaries.
 - Forgive us, rider; this costs us more than it gives.
 
 #### Agrees to peace
-- Peace, Hippus. Ride home, and let the plains rest.
+- Peace, Hippian. Ride home, and let the plains rest.
 - We accept. May your companies find worthier contracts than this one.
-- So be it. Tell your clans the Elohim keep no grudges, only records.
+- So be it. Tell your clans the Elohimites keep no grudges, only records.
 
 #### Refuses peace
 - Your riders would only come back under a new contract. Not yet.
@@ -7324,25 +7324,25 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - We will not pay a toll on roads our pilgrims walked before your fathers tamed their first horse.
-- No, Hippus. You have mistaken us for a client.
+- No, Hippian. You have mistaken us for a client.
 - Our coffers belong to the poor. Find another paymaster.
 
-### Elohim → Illians
+### Elohim → Illiand
 
 #### First contact
-- We are the Elohim. We witnessed the Compact your god broke, and we lost our shrines to his ice. Do not expect us to forget it.
+- We are the Elohimites. We witnessed the Compact your god broke, and we lost our shrines to his ice. Do not expect us to forget it.
 - The lost men of Letum Frigus, awake again. We pray the world will not have to sleep for it.
 - Greetings, Illians. Our monks carried the dying through your god's winter. We would rather not do it a second time.
 
 #### Declares war
-- You would climb into the empty throne of Mulcarn. The Elohim will not watch another god break the world.
-- We saw the Godslayer placed in Finner's hands. Whoever goes looking for that blade will find the Elohim standing in the way.
+- You would climb into the empty throne of Mulcarn. The Elohimites will not watch another god break the world.
+- We saw the Godslayer placed in Finner's hands. Whoever goes looking for that blade will find the Elohimites standing in the way.
 - The White Hand froze half of Erebus while we buried its dead. Your second winter ends here.
 
 #### Refuses to talk
 - We remember the White Hand. Not a word until your frost leaves our fields.
 - Your envoys bring snow in on their boots. Send them home.
-- No. A people who would make a god of a man has nothing to tell the Elohim.
+- No. A people who would make a god of a man has nothing to tell the Elohimites.
 
 #### Greeting (friendly)
 - Welcome, Illian. Come and stand by the fire; we hear your halls are always cold.
@@ -7366,7 +7366,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. We will not give anything that brings you one step nearer to godhood.
-- We must refuse. The Elohim lost too much to the last winter to feed the next one.
+- We must refuse. The Elohimites lost too much to the last winter to feed the next one.
 - This we cannot accept. Bring us something that does not smell of frost.
 
 #### Agrees to peace
@@ -7381,20 +7381,20 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - Tribute to the White Hand? We paid it once, in lives, through the whole Age of Ice. Never again.
-- No. The Elohim do not kneel to men who would be gods.
+- No. The Elohimites do not kneel to men who would be gods.
 - Your threats are cold, [CT_NAME], but our answer is colder: no.
 
-### Elohim → Infernal
+### Elohim → Hell
 
 #### First contact
-- Demons of Agares, walking in Erebus. The Elohim have waited a long time for this day, and we are ready for it.
+- Demons of Agares, walking in Erebus. The Elohimites have waited a long time for this day, and we are ready for it.
 - We know what you are. Our order was born tending the wreckage of the gods' wars, and you are the worst of that wreckage.
 - So hell has found a door. We will be standing on this side of it, for as long as it takes.
 
 #### Declares war
-- There is no good deal to be made with demons. We will not try again. The Elohim march.
+- There is no good deal to be made with demons. We will not try again. The Elohimites march.
 - Our warrior monks carry no weapons; against the things of hell they need none. Prepare yourselves.
-- You crawled out of Agares' pit to drag the living down into it. The Elohim will push you back.
+- You crawled out of Agares' pit to drag the living down into it. The Elohimites will push you back.
 
 #### Refuses to talk
 - The last time we signed a treaty with a demon, it smiled. We will not sign again.
@@ -7424,7 +7424,7 @@ names neither and calls neither he or she.
 #### Turns down a deal
 - No. Nothing that passes from your hand to ours is ever only what it seems.
 - We refuse. Every gift of Agares comes back one day to collect.
-- The Elohim do not bargain with souls, not even by accident. No.
+- The Elohimites do not bargain with souls, not even by accident. No.
 
 #### Agrees to peace
 - Peace, for now. But every abbey will keep its lamps lit, and every monk will keep watch.
@@ -7441,15 +7441,15 @@ names neither and calls neither he or she.
 - No. Hell takes enough without our help.
 - Our answer is the same today as it will be at the end of the world: no.
 
-### Elohim → Khazad
+### Elohim → Khazadhold
 
 #### First contact
-- Greetings, children of Kilmorph. The Elohim keep no gold, only shrines; you will find us poor customers and good neighbors.
+- Greetings, children of Kilmorph. The Elohimites keep no gold, only shrines; you will find us poor customers and good neighbors.
 - They say the Khazad did not notice the Age of Ice for three generations. We noticed it every day. Perhaps we can teach each other something.
-- We are the Elohim. We know the outside world once cheated your people with illusions. You will find no illusions here, only honest monks.
+- We are the Elohimites. We know the outside world once cheated your people with illusions. You will find no illusions here, only honest monks.
 
 #### Declares war
-- You would dig through a holy place for the ore beneath it. The Elohim will not allow it, dwarf.
+- You would dig through a holy place for the ore beneath it. The Elohimites will not allow it, dwarf.
 - Your vaults are full, Khazad, and still you come for our sacred sites. We must stand against you.
 - Kilmorph taught you to honor the earth. You are breaking it open where no pick was ever meant to go.
 
@@ -7494,21 +7494,21 @@ names neither and calls neither he or she.
 - Not while your engines still stand outside our abbeys.
 
 #### Rejects a demand
-- Tribute for the Khazad vaults? They are full enough already, dwarf.
+- Tribute for the Khazadic vaults? They are full enough already, dwarf.
 - No. You were cheated once and swore never to be cheated again. Neither will we.
-- The Elohim give to the poor, and no dwarf with a vault is poor.
+- The Elohimites give to the poor, and no dwarf with a vault is poor.
 
-### Elohim → Kuriotates
+### Elohim → Kuriotate
 
 #### First contact
 - Greetings, children of the confederation. You welcome every race to your cities, and we welcome every pilgrim to our shrines. We should be good friends.
-- Hail, Kuriotates. We hear centaurs and giants sit beside men in your councils. That is a sight the world needs.
-- We are the Elohim. A nation that gives asylum to the hunted is one we will gladly call a neighbor.
+- Hail, Kuriotes. We hear centaurs and giants sit beside men in your councils. That is a sight the world needs.
+- We are the Elohimites. A nation that gives asylum to the hunted is one we will gladly call a neighbor.
 
 #### Declares war
 - Your settlements have swallowed the land around our sacred sites. We cannot let them be governed from a distant throne.
 - The hand of your throne is gentle until it closes. We have seen it close on our people, and we must pry it open.
-- You say you are building an edifice for the ages. Not on our holy ground, Kuriotate.
+- You say you are building an edifice for the ages. Not on our holy ground, Kuriote.
 
 #### Refuses to talk
 - Your centaurs are still riding through our groves. We will talk when they leave.
@@ -7517,18 +7517,18 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, friend. How fare the great cities, and all the peoples in them?
-- Come in, Kuriotate. Our monks always learn something from your envoys; last time it was a lamia's lullaby.
+- Come in, Kuriote. Our monks always learn something from your envoys; last time it was a lamia's lullaby.
 - Greetings. Our pilgrims speak well of the hospitality of your settlements.
 
 #### Greeting (hostile)
 - Your royal surveyors were measuring our sacred sites for your next settlement. Speak.
 - Even a gentle throne can be a greedy one. What do you want?
-- Speak, Kuriotate. We are disappointed in you.
+- Speak, Kuriote. We are disappointed in you.
 
 #### Accepts a deal
 - Agreed. May it draw our peoples closer together.
 - We accept, with thanks to you and to every people under your banner.
-- A fair bargain, as we have come to expect from the Kuriotates.
+- A fair bargain, as we have come to expect from the Kuriotes.
 
 #### Thanks for a gift
 - Thank you, friend. Generosity seems to come easily to a nation of so many peoples.
@@ -7537,7 +7537,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - We are sorry, but we cannot. This would cost our pilgrims too dearly.
-- No, friend. Not even for the Kuriotates.
+- No, friend. Not even for the Kuriotes.
 - We must decline, though we thank you for the offer.
 
 #### Agrees to peace
@@ -7552,18 +7552,18 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - No. Asylum you give freely; why do you demand your gifts?
-- The Elohim open their shrines to all, but their storehouses only to the needy.
-- We will not, Kuriotate. Bullying does not suit you.
+- The Elohimites open their shrines to all, but their storehouses only to the needy.
+- We will not, Kuriote. Bullying does not suit you.
 
 ### Elohim → Lanun
 
 #### First contact
 - Greetings, children of the sea. Our pilgrims have sailed on your ships and paid the fares you asked, which were not always gentle.
-- We are the Elohim. We already know one word of your tongue: culva, love. Let it be the first word between us.
-- Hail, Lanun. Danalin once heard your prayers. We pray he hears them again.
+- We are the Elohimites. We already know one word of your tongue: culva, love. Let it be the first word between us.
+- Hail, Lanunese. Danalin once heard your prayers. We pray he hears them again.
 
 #### Declares war
-- Your captains have taken pilgrim ships as prizes. The Elohim must stop them.
+- Your captains have taken pilgrim ships as prizes. The Elohimites must stop them.
 - You sold ships to both sides of every war since Patria fell. This time you sold to the wrong one.
 - The Overlords whisper to some of your captains, and they have listened. We will not let those whispers reach our shores.
 
@@ -7574,12 +7574,12 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, captain. We hope the sea has been kind to you.
-- Come in, Lanun. Leave the rum at the door, but bring your stories.
+- Come in, Lanunese. Leave the rum at the door, but bring your stories.
 - Greetings, friend. Our novices still talk about the last time your sailors came ashore.
 
 #### Greeting (hostile)
 - Your raiders took a pilgrim ship last season. Speak.
-- We know how fleeting a Lanun's word can be. Why should we listen to it today?
+- We know how fleeting a Lanunese's word can be. Why should we listen to it today?
 - What does the sea want from us now, captain?
 
 #### Accepts a deal
@@ -7588,13 +7588,13 @@ names neither and calls neither he or she.
 - A fair trade, captain. Done.
 
 #### Thanks for a gift
-- A gift from the Lanun, and not even stolen? Thank you, truly.
+- A gift from the Lanunese, and not even stolen? Thank you, truly.
 - We are grateful. The sea gives rarely, and you give more often than it does.
 - Thank you, captain. We will pray for your ships in every storm.
 
 #### Turns down a deal
 - No. Too much of this would end up in the holds of pirates.
-- We must decline. The Elohim are poor sailors and poorer gamblers.
+- We must decline. The Elohimites are poor sailors and poorer gamblers.
 - That is not a fair wind, captain. We decline.
 
 #### Agrees to peace
@@ -7605,23 +7605,23 @@ names neither and calls neither he or she.
 #### Refuses peace
 - Your captains would honor this peace as far as the next port. No.
 - Not while our pilgrims are still pulling oars in your galleys.
-- Not yet, Lanun. The tide has further to run.
+- Not yet, Lanunese. The tide has further to run.
 
 #### Rejects a demand
 - You want plunder without the trouble of a raid? No.
-- The Elohim pay no tolls on the open sea.
+- The Elohimites pay no tolls on the open sea.
 - No, captain. Charm us all you like.
 
-### Elohim → Ljosalfar
+### Elohim → Ljosalfheim
 
 #### First contact
 - Greetings, Summer Court. Before Sucellus departed, he gave our order its charge; we are glad to meet those who kept faith with him through the winter.
-- We are the Elohim. Seven firs grew where the Compact was signed, and our monks have tended them ever since. We think the Ljosalfar will understand such work.
+- We are the Elohimites. Seven firs grew where the Compact was signed, and our monks have tended them ever since. We think the Ljosalfar will understand such work.
 - Hail, elves of the forest. Our pilgrims walk softly beneath your trees, and they carry no axes.
 
 #### Declares war
 - Your Fellowship would kill a man for cutting one sacred tree. We will not let it kill our pilgrims for walking past one.
-- Your rangers shot our brothers from the branches as if they were zealots with torches. The Elohim must answer that.
+- Your rangers shot our brothers from the branches as if they were zealots with torches. The Elohimites must answer that.
 - You guard the groves with treants and arrows, and now you have taken our shrines as well. We are coming for our charge.
 
 #### Refuses to talk
@@ -7673,28 +7673,28 @@ names neither and calls neither he or she.
 
 #### First contact
 - Greetings, heirs of the Open-Skiers. Our monks carried word of your fallen cities through the Age of Ice; we rejoice to see you walk under the sun again.
-- We are the Elohim. We hear your golems never tire. Neither do our pilgrims, though they complain a great deal more.
+- We are the Elohimites. We hear your golems never tire. Neither do our pilgrims, though they complain a great deal more.
 - Hail, golem-makers. Kilmorph held her hand over you through the long winter; we hope she will not mind if we offer ours as well.
 
 #### Declares war
 - Your golems have trampled our pilgrims' fields. A servant is only as gentle as the hand that sends it, and yours was not gentle.
-- You set tireless clay against the living. The Elohim will stand before it, and it will learn that faith does not tire either.
+- You set tireless clay against the living. The Elohimites will stand before it, and it will learn that faith does not tire either.
 - Our shrines are not quarries for your artificers. We must stop you.
 
 #### Refuses to talk
 - Your golems are still marching. We will talk when they are standing still.
 - Not now. Your forges are louder than any words we could offer.
-- No, Luchuirp. Wind down your war-engines first.
+- No, Luchuirian. Wind down your war-engines first.
 
 #### Greeting (friendly)
 - Welcome, friend. How fare your workshops, and your clockwork servants?
 - Come in. Our novices are eager to see whatever marvel you have built this season.
-- Greetings, Luchuirp. It is good to see the heirs of Kradh-Ke-zun above ground again, where they belong.
+- Greetings, Luchuirian. It is good to see the heirs of Kradh-Ke-zun above ground again, where they belong.
 
 #### Greeting (hostile)
 - Your golems dug through a shrine wall, and no one called them back. Speak.
 - We know you are busy, artificer. So are we. What do you want?
-- Speak, Luchuirp. We are not pleased with your servants of stone and clay.
+- Speak, Luchuirian. We are not pleased with your servants of stone and clay.
 
 #### Accepts a deal
 - Agreed. Well made, like everything that leaves your workshops.
@@ -7723,35 +7723,35 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - No. Build what you need, artificer, as Graoin's people always have.
-- The Elohim pay no tribute to clockwork, nor to its makers.
+- The Elohimites pay no tribute to clockwork, nor to its makers.
 - You have the cleverest hands in Erebus. Use them, not our alms.
 
 ### Elohim → Malakim
 
 #### First contact
 - Greetings, children of the sun. Your Empyrean values wisdom over law, and so do we. We think we will understand each other.
-- We are the Elohim. Our pilgrims have long crossed your deserts by night, and blessed your wells by day.
-- Hail, Malakim. The desert taught you endurance and Lugus taught you light; the Elohim would gladly learn from both.
+- We are the Elohimites. Our pilgrims have long crossed your deserts by night, and blessed your wells by day.
+- Hail, Malakimite. The desert taught you endurance and Lugus taught you light; the Elohimites would gladly learn from both.
 
 #### Declares war
 - Your Radiant Guard scorches every shadow it finds, even the ones that sheltered the weak. We must stop it.
 - You have mistaken our shrines for darkness to be burned away. They are not, and we will defend them.
-- The sun is meant to warm the world, not to sear it. The Elohim stand against your blazing armies.
+- The sun is meant to warm the world, not to sear it. The Elohimites stand against your blazing armies.
 
 #### Refuses to talk
 - Your light is too fierce for counsel today. Return when it has dimmed.
 - Not while your Vicars preach against our abbeys.
-- No. Even the sun must set, Malakim.
+- No. Even the sun must set, Malakimite.
 
 #### Greeting (friendly)
 - Welcome, friend of the dawn. What brings you out of the desert?
-- Come in, Malakim. Your Empyrean and our order both prize wisdom; let us use a little of it today.
+- Come in, Malakimite. Your Empyrean and our order both prize wisdom; let us use a little of it today.
 - Greetings. We hear the Empyrean gives an equal voice to the small and the great. That is a teaching we treasure.
 
 #### Greeting (hostile)
 - You cast a long shadow for a people of the sun. Speak.
 - Your Vicars call our monks blind. What do you want with the blind?
-- Speak, Malakim, but do not preach to us.
+- Speak, Malakimite, but do not preach to us.
 
 #### Accepts a deal
 - Agreed. May the sun shine on this bargain and on both our peoples.
@@ -7776,23 +7776,23 @@ names neither and calls neither he or she.
 #### Refuses peace
 - Not while your Radiant Guard holds our shrines.
 - You would only wait for another dawn to strike. No.
-- Not yet, Malakim. Your armies still blaze along our border.
+- Not yet, Malakimite. Your armies still blaze along our border.
 
 #### Rejects a demand
 - No. The sun gives freely; why do its children demand?
-- The Elohim give to those in need, and the children of the sun are not in need.
+- The Elohimites give to those in need, and the children of the sun are not in need.
 - Your Empyrean judges each case on its merits. This one has none.
 
-### Elohim → Mercurians
+### Elohim → Heaven
 
 #### First contact
 - The Compact was signed before our order's eyes, and you refused it, angel. We have not yet decided whether to bless you or mourn you.
-- We are the Elohim. You fight hell's armies, and we tend those they leave behind. Let us not quarrel over whose work is harder.
+- We are the Elohimites. You fight hell's armies, and we tend those they leave behind. Let us not quarrel over whose work is harder.
 - Greetings, Mercurians. We have heard you care little for mortals. Our monks care for little else.
 
 #### Declares war
 - You kill demons and leave the villages burning behind you. Someone must answer for the villages.
-- An angel who broke the Compact now breaks our people. The Elohim will not allow it.
+- An angel who broke the Compact now breaks our people. The Elohimites will not allow it.
 - Your war with hell is no excuse for trampling the innocent. We will stand against you.
 
 #### Refuses to talk
@@ -7812,7 +7812,7 @@ names neither and calls neither he or she.
 
 #### Accepts a deal
 - Agreed. May it hasten the end of your war with hell.
-- We accept. Against the demons, the Elohim stand with you.
+- We accept. Against the demons, the Elohimites stand with you.
 - Done. Go and fight; we will tend whatever you leave behind.
 
 #### Thanks for a gift
@@ -7836,19 +7836,19 @@ names neither and calls neither he or she.
 - Not until you treat the living as more than a battlefield.
 
 #### Rejects a demand
-- No. The Elohim have given enough to your crusade already.
+- No. The Elohimites have given enough to your crusade already.
 - You demand as though heaven had sent you. You left heaven, angel.
 - Our alms are for the wounded, not the wrathful.
 
 ### Elohim → Sheaim
 
 #### First contact
-- We are the Elohim. You work to end the world, and we have spent ages keeping it whole. One of us will be disappointed.
-- Greetings, Sheaim. We have read your prophecies. We have also tended the dying of every so-called end of the world, and the world is still here.
+- We are the Elohimites. You work to end the world, and we have spent ages keeping it whole. One of us will be disappointed.
+- Greetings, Sheaimite. We have read your prophecies. We have also tended the dying of every so-called end of the world, and the world is still here.
 - Peace to you, though we doubt you want any. Our shrines will stand long after your gates are shut.
 
 #### Declares war
-- Every gate you open tears the world we were charged to keep. The Elohim will close them, one by one.
+- Every gate you open tears the world we were charged to keep. The Elohimites will close them, one by one.
 - You call it Armageddon. We call it madness, and we will stop it.
 - You want the end of all things. Then let it begin with the end of your cult.
 
@@ -7858,7 +7858,7 @@ names neither and calls neither he or she.
 - No. Every word you speak is only a count toward doom.
 
 #### Greeting (friendly)
-- We will hear you, Sheaim. Even you must want something before the end.
+- We will hear you, Sheaimite. Even you must want something before the end.
 - Welcome, though we wonder why those who await the end of the world bother with treaties.
 - Greetings. Our monks have prayed for you; perhaps it has helped a little.
 
@@ -7874,7 +7874,7 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - Thank you. A gift is a strange thing from those who want everything gone.
-- We are grateful, Sheaim. Perhaps you love this world more than you admit.
+- We are grateful, Sheaimite. Perhaps you love this world more than you admit.
 - Thank you. We will use it to mend what your gates have broken.
 
 #### Turns down a deal
@@ -7894,14 +7894,14 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - No. The end of the world will have to pay its own way.
-- The Elohim give to the living, not to those who wish there were none.
+- The Elohimites give to the living, not to those who wish there were none.
 - You ask as if tomorrow did not matter. It matters to us. No.
 
-### Elohim → Sidar
+### Elohim → Sidara
 
 #### First contact
 - Greetings, Sidar. You traded pieces of your souls for time; we spend ours tending others. We shall see whose bargain was better.
-- We are the Elohim. Our pilgrims sometimes feel a shadow walking beside them on the road. Was it you?
+- We are the Elohimites. Our pilgrims sometimes feel a shadow walking beside them on the road. Was it you?
 - Hail, grey ones. We share your hatred of the undead, if not your way of outliving death.
 
 #### Declares war
@@ -7951,19 +7951,19 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - No. You traded your soul for endless years; you can live without our gold.
-- The Elohim do not give to those who no longer need anything.
+- The Elohimites do not give to those who no longer need anything.
 - You have all the time in the world, Sidar. Spend some of it earning what you want.
 
-### Elohim → Svartalfar
+### Elohim → Svartalfheim
 
 #### First contact
 - Greetings, Winter Court. Sucellus gave us our charge before he died, and you gave him up for Esus. We shall see what each choice made of us.
-- We are the Elohim. We know the stories told about your court, and we pray they are exaggerated.
+- We are the Elohimites. We know the stories told about your court, and we pray they are exaggerated.
 - Hail, Svartalfar. Our monks mended many who fled your purges in the ice. We hope there will be no more of them.
 
 #### Declares war
 - You punished elves for still loving Sucellus, and we were charged by Sucellus himself. Did you think we would forget?
-- Your assassins have killed our pilgrims in their beds. The Elohim answer openly.
+- Your assassins have killed our pilgrims in their beds. The Elohimites answer openly.
 - The Winter Court spread its cold through the whole elven nation. We will not let it spread through ours.
 
 #### Refuses to talk
@@ -8013,12 +8013,12 @@ names neither and calls neither he or she.
 
 ## Grigori
 
-### Grigori → Amurites
+### Grigori → Amuria
 
 #### First contact
 - The Amurites. You worship magic instead of gods. It is a step in the right direction, if a short one.
-- Greetings, Children of Kylorin. We once sent a gift into your lands aboard a Lanun ship, and the ice swallowed it. Consider this greeting our second attempt.
-- We are the Grigori, a people who govern themselves without heavenly help. You, we hear, are governed by professors. We are not sure which of us is braver.
+- Greetings, Children of Kylorin. We once sent a gift into your lands aboard a Lanunese ship, and the ice swallowed it. Consider this greeting our second attempt.
+- We are the Grigorites, a people who govern themselves without heavenly help. You, we hear, are governed by professors. We are not sure which of us is braver.
 
 #### Declares war
 - You call no god your master, yet your archmages rule like high priests. We will remind your people what freedom means.
@@ -8052,7 +8052,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. Even without a god's help, we know when we are being swindled.
-- The Grigori gain nothing by this, scholar, and you know it.
+- The Grigorites gain nothing by this, scholar, and you know it.
 - I checked your arithmetic, and so did our clerks. The answer is no.
 
 #### Agrees to peace
@@ -8070,15 +8070,15 @@ names neither and calls neither he or she.
 - No. We never bowed to gods, and we are not about to bow to headmasters.
 - A demand, from scholars? Go and research the meaning of no.
 
-### Grigori → Balseraphs
+### Grigori → Balseraphia
 
 #### First contact
-- The Grigori believe every man should think for himself. Your court believes every man should think what he is told. This will be interesting.
+- The Grigorites believe every man should think for himself. Your court believes every man should think what he is told. This will be interesting.
 - Greetings, Balseraph. I count the strings on your courtiers, and I wonder whose hands hold them.
 - We walked away from the gods so that no one would pull our strings. You seem to have found new hands for yours.
 
 #### Declares war
-- You take free people and make puppets of them. To the Grigori there is no worse crime. We are coming to cut the strings.
+- You take free people and make puppets of them. To the Grigorites there is no worse crime. We are coming to cut the strings.
 - Your taskmasters have carried our citizens off to Jubilee. We are coming to bring them home, and whatever else we find.
 - Freedom of the mind is the only thing we hold sacred. You have offended it once too often.
 
@@ -8109,7 +8109,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. I have seen what happens to those who sign a contract with your court.
-- The Grigori gain nothing and you gain everything. Charming, but no.
+- The Grigorites gain nothing and you gain everything. Charming, but no.
 - No. Find someone more amusing to cheat.
 
 #### Agrees to peace
@@ -8118,7 +8118,7 @@ names neither and calls neither he or she.
 - So be it. A truce is the only game I will ever play with your court.
 
 #### Refuses peace
-- Not while a single Grigori is still dancing in your court.
+- Not while a single Grigorite is still dancing in your court.
 - You want peace the way a gambler wants a fresh hand. No.
 - Not yet. Your freaks still hold our towns.
 
@@ -8130,9 +8130,9 @@ names neither and calls neither he or she.
 ### Grigori → Bannor
 
 #### First contact
-- So you are the Bannor. Your god promised salvation and asked only for unquestioning obedience. We would rather keep the questions.
-- Greetings, Bannor. Some of our best citizens were once yours. They came to us with no faith left, and found they did not need it.
-- We are the Grigori. You fight for Junil, and we fight for ourselves. We shall see which army sleeps better.
+- So you are the Bannorians. Your god promised salvation and asked only for unquestioning obedience. We would rather keep the questions.
+- Greetings, Bannorian. Some of our best citizens were once yours. They came to us with no faith left, and found they did not need it.
+- We are the Grigorites. You fight for Junil, and we fight for ourselves. We shall see which army sleeps better.
 
 #### Declares war
 - Your priesthood decides who is damned, and now it has decided on us. Very well; we have decided on you.
@@ -8145,14 +8145,14 @@ names neither and calls neither he or she.
 - Not while your Confessors still preach in our streets.
 
 #### Greeting (friendly)
-- Welcome, Bannor. You fight the Ashen Veil, and for that alone we are glad to see you.
+- Welcome, Bannorian. You fight the Ashen Veil, and for that alone we are glad to see you.
 - Come in. We may disagree about heaven, but we agree about hell.
 - Leave your Confessor at the door, [CT_NAME], and we will get along famously.
 
 #### Greeting (hostile)
 - Your priests call us heathens. Well, you are speaking to the heathens now. What do you want?
 - Your priesthood has added us to its list of nations that must repent. Speak.
-- Speak, Bannor, but do not preach.
+- Speak, Bannorian, but do not preach.
 
 #### Accepts a deal
 - Agreed. See, even the faithful can strike a sensible bargain.
@@ -8161,7 +8161,7 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - Thank you. Charity without conversion; how refreshing.
-- A gift from the Bannor, and no sermon with it? I am touched.
+- A gift from the Bannorians, and no sermon with it? I am touched.
 - Grateful, friend. Tell your priests the heathens said thank you.
 
 #### Turns down a deal
@@ -8177,7 +8177,7 @@ names neither and calls neither he or she.
 #### Refuses peace
 - Your priests have declared us damned. Peace means nothing until they take it back.
 - You would only use the quiet to raise another crusade. No.
-- Not yet, Bannor. We want your Confessors out of our towns first.
+- Not yet, Bannorian. We want your Confessors out of our towns first.
 
 #### Rejects a demand
 - Tribute for Junil? Let him come and ask in person. Oh, but the Compact forbids it, doesn't it?
@@ -8187,12 +8187,12 @@ names neither and calls neither he or she.
 ### Grigori → Calabim
 
 #### First contact
-- We are the Grigori, a refuge for those who want to own their lives. You own your people's lives outright. We will not get along.
-- Greetings, Calabim. I hear your people walked into their chains of their own free will. Freedom needs a better teacher in your lands.
+- We are the Grigorites, a refuge for those who want to own their lives. You own your people's lives outright. We will not get along.
+- Greetings, Calabimite. I hear your people walked into their chains of their own free will. Freedom needs a better teacher in your lands.
 - Your nobles live forever on borrowed blood. Our people live once, on their own. I know which I respect.
 
 #### Declares war
-- Your herds of men are men. Today the Grigori come to tell them so.
+- Your herds of men are men. Today the Grigorites come to tell them so.
 - You made cattle of a free tribe through flattery and fear. We will make a free tribe of your cattle.
 - Your Broods have hunted along our borders. They will find our adventurers are not easy prey.
 
@@ -8202,7 +8202,7 @@ names neither and calls neither he or she.
 - No. We will talk when your pens are empty.
 
 #### Greeting (friendly)
-- Welcome, Calabim. Please do not drink the servants.
+- Welcome, Calabimite. Please do not drink the servants.
 - We are at peace, which means our people may walk past your castles without fear. Let us keep it that way.
 - Speak, and we will keep this cordial. Our guards will keep it short.
 
@@ -8218,13 +8218,13 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - Thank you. I will pass it on to your refugees; they are the ones who paid for it.
-- A gift from the Calabim? I will not ask whose blood earned it.
+- A gift from the Calabimites? I will not ask whose blood earned it.
 - Grateful, however strange it feels to say so to you.
 
 #### Turns down a deal
 - No. Our people are not for sale, nor is anything that might buy them.
 - You offer silk and ask for throats. No.
-- The Grigori gain nothing here except a neighbor with a fuller belly.
+- The Grigorites gain nothing here except a neighbor with a fuller belly.
 
 #### Agrees to peace
 - Peace. Your refugees stay with us, though.
@@ -8244,7 +8244,7 @@ names neither and calls neither he or she.
 ### Grigori → Clan of Embers
 
 #### First contact
-- We are the Grigori. Your goddess fell and dragged your people down with her, and still you pray to her. We admire the loyalty, if not its object.
+- We are the Grigorites. Your goddess fell and dragged your people down with her, and still you pray to her. We admire the loyalty, if not its object.
 - Greetings, orc. You were men once, until a goddess fell on your city. We know how you ought to feel about gods, even if you don't.
 - The Clan of Embers, I presume. Both our peoples were shaped by the wars of the gods; you stayed in the fire, and we walked out of it.
 
@@ -8298,12 +8298,12 @@ names neither and calls neither he or she.
 - No. If you want it, you will have to come for it, and our adventurers are bored.
 - Your axe is very large. Our answer is still no.
 
-### Grigori → Doviello
+### Grigori → Doviella
 
 #### First contact
 - You survived the ice without kneeling to Mulcarn. So did we. The difference is that we did not have to become wolves to do it.
 - Greetings, Doviello. Both our peoples refused a master in the Age of Ice. I wonder if we have anything else in common.
-- We are the Grigori. You say only the strong deserve to live; we say everyone deserves to choose. We will probably disagree.
+- We are the Grigorites. You say only the strong deserve to live; we say everyone deserves to choose. We will probably disagree.
 
 #### Declares war
 - You prey on the weak and call it nature. We call it an invitation. Here we come.
@@ -8358,8 +8358,8 @@ names neither and calls neither he or she.
 ### Grigori → Elohim
 
 #### First contact
-- Greetings, Elohim. Your first master left Sirona's service to tend men the gods had trampled. Why, then, do you still tend the gods' shrines?
-- We are the Grigori. You witnessed the Compact, and we wanted it to go much further. Let us compare notes.
+- Greetings, Elohimite. Your first master left Sirona's service to tend men the gods had trampled. Why, then, do you still tend the gods' shrines?
+- We are the Grigorites. You witnessed the Compact, and we wanted it to go much further. Let us compare notes.
 - Pilgrims, are you? Then you should visit us. We have no shrines at all, which you may find restful.
 
 #### Declares war
@@ -8373,14 +8373,14 @@ names neither and calls neither he or she.
 - Not now. Your monks are disarming our soldiers with their bare hands, and I am too irritated to talk.
 
 #### Greeting (friendly)
-- Welcome, Elohim. You are the only devout people I can spend an hour with.
+- Welcome, Elohimite. You are the only devout people I can spend an hour with.
 - Come in, pilgrim. We have no shrine for you, but the wine is good.
 - Ah, [CT_NAME]. Still tending the gods' gardens? Sit, and tell me what grows.
 
 #### Greeting (hostile)
 - You call our adventurers grave robbers. Speak, and be specific.
 - Your monks have been preaching humility in our marketplaces. What now?
-- Speak, Elohim. Serenely, if you must.
+- Speak, Elohimite. Serenely, if you must.
 
 #### Accepts a deal
 - Agreed. You bargain like saints, which is to say fairly.
@@ -8388,7 +8388,7 @@ names neither and calls neither he or she.
 - We accept, and we will not tell anyone how easy it was.
 
 #### Thanks for a gift
-- Thank you. Charity with no altar attached; that is the Elohim I like.
+- Thank you. Charity with no altar attached; that is the Elohimites I like.
 - Grateful. If every believer were like you, I would have far fewer arguments.
 - Thank you. We will put it to work, not on a shrine.
 
@@ -8410,14 +8410,14 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - You ask in the name of the common good. And which god decided what that is?
 - No. You give to the poor, and we are not poor.
-- I do not answer prayers, Elohim, not even polite ones.
+- I do not answer prayers, Elohimite, not even polite ones.
 
 ### Grigori → Hippus
 
 #### First contact
-- The Hippus. You measure a tribe's worth in foreign gold rather than in prayers. You will fit in well around here.
+- The Hippians. You measure a tribe's worth in foreign gold rather than in prayers. You will fit in well around here.
 - Greetings, horse lords. We hear your companies will ride for anyone who pays. We may be hiring.
-- We are the Grigori. We bow to no god, and you bow to no paymaster for long. Let us be friends while it lasts.
+- We are the Grigorites. We bow to no god, and you bow to no paymaster for long. Let us be friends while it lasts.
 
 #### Declares war
 - Someone paid you to ride against us, I suppose. Tell them it was money wasted.
@@ -8430,8 +8430,8 @@ names neither and calls neither he or she.
 - No. Come back when your contract runs out.
 
 #### Greeting (friendly)
-- Welcome, Hippus. It is always good to see free riders.
-- Come in, friend. Hippus companies have guarded our borders well before now, and the Grigori pay their debts.
+- Welcome, Hippian. It is always good to see free riders.
+- Come in, friend. Hippian companies have guarded our borders well before now, and the Grigorites pay their debts.
 - Looking for work, or have you come to sell horses?
 
 #### Greeting (hostile)
@@ -8445,13 +8445,13 @@ names neither and calls neither he or she.
 - We accept. Shrewd as ever, [CT_NAME].
 
 #### Thanks for a gift
-- A Hippus giving without sending an invoice? Remarkable. Thank you.
+- A Hippian giving without sending an invoice? Remarkable. Thank you.
 - Grateful. Remind me to hire your companies the next time we need riders.
 - Thank you, friend. That is worth more to us than any contract.
 
 #### Turns down a deal
 - No. Your price is fair for mercenaries, but we raise our own adventurers.
-- The Grigori gain nothing here. Find a richer customer.
+- The Grigorites gain nothing here. Find a richer customer.
 - No. I know a horse trader's bargain when I see one.
 
 #### Agrees to peace
@@ -8467,14 +8467,14 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute? We hire mercenaries; we do not pay them for nothing.
 - No. You would only spend it on more horses to raid us with.
-- Charge us for a service, Hippus, not for the privilege of existing.
+- Charge us for a service, Hippian, not for the privilege of existing.
 
-### Grigori → Illians
+### Grigori → Illiand
 
 #### First contact
 - So you are the Illians, and you mean to become a god. We have known gods. We do not recommend them.
 - Greetings, Illians. Mulcarn is gone and you are looking for his replacement. We had hoped the position would stay empty.
-- We are the Grigori. We turned our backs on the gods; you, we hear, are trying to grow a new one.
+- We are the Grigorites. We turned our backs on the gods; you, we hear, are trying to grow a new one.
 
 #### Declares war
 - The world already has too many gods. We will not let you add another.
@@ -8508,7 +8508,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. Anything that helps you toward godhood, we refuse on principle.
-- The Grigori gain nothing, and you gain a step toward heaven. No.
+- The Grigorites gain nothing, and you gain a step toward heaven. No.
 - We decline. Find another fool to warm your altars.
 
 #### Agrees to peace
@@ -8524,17 +8524,17 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute to a god-in-waiting? We have paid quite enough to the ones already there.
 - No. Offerings are for gods, and you are not one yet.
-- You must be mistaken; the Grigori make no offerings, to anyone.
+- You must be mistaken; the Grigorites make no offerings, to anyone.
 
-### Grigori → Infernal
+### Grigori → Hell
 
 #### First contact
 - Demons. The gods built your hell and now they have let it out. One more reason we do not trust them.
-- We are the Grigori. We know what hell is, a prison the gods made. We pity those held inside it, but not those who climb out.
+- We are the Grigorites. We know what hell is, a prison the gods made. We pity those held inside it, but not those who climb out.
 - Greetings, Infernals. Our city is full of ghosts the Ashen Veil made. They have told us all about you.
 
 #### Declares war
-- Your Ashen Veil butchered our children on cellar altars. The Grigori have long memories.
+- Your Ashen Veil butchered our children on cellar altars. The Grigorites have long memories.
 - This world was left to men, not to the servants of Agares. Back you go.
 - No god will save the world from you. Then men will have to.
 
@@ -8565,7 +8565,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. Hell's bargains are paid in installments forever.
-- The Grigori gain nothing here except a claim on our souls.
+- The Grigorites gain nothing here except a claim on our souls.
 - No. I can smell the small print from here.
 
 #### Agrees to peace
@@ -8583,12 +8583,12 @@ names neither and calls neither he or she.
 - No. Not gold, not blood, not souls.
 - Our souls are our own, and so is our treasury.
 
-### Grigori → Khazad
+### Grigori → Khazadhold
 
 #### First contact
 - The Khazad, who barely noticed the Age of Ice. We noticed it, and we came through it with no god's help.
 - Greetings, dwarf. Your people learned to trust no foreigner, and ours learned to trust no god. We might understand each other.
-- We are the Grigori. We hear you count your gold carefully. Good; we count our freedoms the same way.
+- We are the Grigorites. We hear you count your gold carefully. Good; we count our freedoms the same way.
 
 #### Declares war
 - Your vaults are full, and now you want our mines as well. Come and take them.
@@ -8622,7 +8622,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. Even a dwarf's arithmetic is not usually that creative.
-- The Grigori gain nothing, and your vaults gain everything.
+- The Grigorites gain nothing, and your vaults gain everything.
 - No. You know as well as we do that it is not fair.
 
 #### Agrees to peace
@@ -8640,12 +8640,12 @@ names neither and calls neither he or she.
 - No. Self-reliance, dwarf. Your own people taught it to the world.
 - We pay for goods, not for threats.
 
-### Grigori → Kuriotates
+### Grigori → Kuriotate
 
 #### First contact
-- The Kuriotates. You take in anyone who comes to your gates, and so do we. Our refugees may get on well together.
-- Greetings. We hear your people call your throne divine. The Grigori have opinions about divinity.
-- We are the Grigori. Centaurs, giants, lamia and men under one banner; that is the kind of world we would like to see.
+- The Kuriotes. You take in anyone who comes to your gates, and so do we. Our refugees may get on well together.
+- Greetings. We hear your people call your throne divine. The Grigorites have opinions about divinity.
+- We are the Grigorites. Centaurs, giants, lamia and men under one banner; that is the kind of world we would like to see.
 
 #### Declares war
 - Your settlements swallow free land and call it royal territory. We prefer it free.
@@ -8659,13 +8659,13 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, friend. Your refugees and ours have a great deal in common.
-- Come in, Kuriotate. Tell me how you keep so many peoples content under one roof.
+- Come in, Kuriote. Tell me how you keep so many peoples content under one roof.
 - Ah, [CT_NAME]. Still building something to last the ages?
 
 #### Greeting (hostile)
 - Your royal surveyors were in our hills again. What now?
 - Your state superstitions are spreading into our towns. Speak.
-- Speak, Kuriotate, without the courtly flourishes.
+- Speak, Kuriote, without the courtly flourishes.
 
 #### Accepts a deal
 - Agreed. Good for both of us.
@@ -8679,7 +8679,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. Your settlements would gain, and we would lose.
-- The Grigori gain nothing here. Politely, no.
+- The Grigorites gain nothing here. Politely, no.
 - We decline, friend. Bring us something both sides can live with.
 
 #### Agrees to peace
@@ -8700,9 +8700,9 @@ names neither and calls neither he or she.
 ### Grigori → Lanun
 
 #### First contact
-- The Lanun. Free men on free seas, answering to no one but another captain. I think we will like each other.
-- Greetings, captain. A Lanun ship once carried a gift of ours toward the Amurites and vanished in the ice. We do not hold it against you. Much.
-- We are the Grigori. We hear Danalin stopped answering your priests. Welcome; we stopped asking long ago.
+- The Lanunese. Free men on free seas, answering to no one but another captain. I think we will like each other.
+- Greetings, captain. A Lanunese ship once carried a gift of ours toward the Amurites and vanished in the ice. We do not hold it against you. Much.
+- We are the Grigorites. We hear Danalin stopped answering your priests. Welcome; we stopped asking long ago.
 
 #### Declares war
 - Your pirates have taken our merchantmen once too often. We are coming for your harbors.
@@ -8716,7 +8716,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, captain. Free men talk best over a cup of wine.
-- Come in, Lanun. Any good stories from the islands?
+- Come in, Lanunese. Any good stories from the islands?
 - Still free, still sailing? Good. What brings you ashore?
 
 #### Greeting (hostile)
@@ -8736,7 +8736,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. I have seen better bargains at a pirates' auction.
-- The Grigori gain nothing here but a lighter purse.
+- The Grigorites gain nothing here but a lighter purse.
 - No, captain. Not even with that smile.
 
 #### Agrees to peace
@@ -8754,11 +8754,11 @@ names neither and calls neither he or she.
 - You cannot charm it out of us, captain.
 - A free people pays no tolls, not to the sea and not to those who sail it.
 
-### Grigori → Ljosalfar
+### Grigori → Ljosalfheim
 
 #### First contact
 - Greetings, elves. Your god died and another was raised to fill his seat. You of all people should know that gods can be replaced.
-- We are the Grigori. We have heard of a Fellowship that kills its own kind for cutting the wrong tree. We hope that is only a rumor.
+- We are the Grigorites. We have heard of a Fellowship that kills its own kind for cutting the wrong tree. We hope that is only a rumor.
 - The Ljosalfar. Your forests are beautiful. Your priests, less so.
 
 #### Declares war
@@ -8814,9 +8814,9 @@ names neither and calls neither he or she.
 ### Grigori → Luchuirp
 
 #### First contact
-- The Luchuirp. You lost an empire to the ice and rebuilt it with your own hands. That is the kind of story the Grigori like best.
+- The Luchuirians. You lost an empire to the ice and rebuilt it with your own hands. That is the kind of story the Grigorites like best.
 - Greetings, golem-makers. Your servants never pray, never complain and never kneel to anyone. We approve.
-- We are the Grigori. Kilmorph taught your fathers to dig, we hear, but the golems were entirely your own idea.
+- We are the Grigorites. Kilmorph taught your fathers to dig, we hear, but the golems were entirely your own idea.
 
 #### Declares war
 - Your golems have trampled our fields. We will see how they fare against adventurers.
@@ -8830,13 +8830,13 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, artificer. What have you built lately?
-- Come in, Luchuirp. Our engineers want to see your latest golem; please do not let them take it apart.
+- Come in, Luchuirian. Our engineers want to see your latest golem; please do not let them take it apart.
 - Ah, [CT_NAME]. It is good to see a people who trust their own hands.
 
 #### Greeting (hostile)
 - Your golems knocked down one of our granaries. Speak.
 - You are busy, and so are we. What is it?
-- Speak, Luchuirp. Our patience does not run on clockwork.
+- Speak, Luchuirian. Our patience does not run on clockwork.
 
 #### Accepts a deal
 - Agreed. Precise and fair, like your engineering.
@@ -8850,7 +8850,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. The gears do not mesh on this one.
-- The Grigori gain nothing. Recalibrate and try again.
+- The Grigorites gain nothing. Recalibrate and try again.
 - No. Even a golem could see this is not balanced.
 
 #### Agrees to peace
@@ -8871,9 +8871,9 @@ names neither and calls neither he or she.
 ### Grigori → Malakim
 
 #### First contact
-- The Malakim. Your Empyrean judges each case on its merits instead of by a codex. For believers, that is almost sensible.
+- The Malakimites. Your Empyrean judges each case on its merits instead of by a codex. For believers, that is almost sensible.
 - Greetings, children of the sun. We do not worship Lugus, but we will not complain about the daylight.
-- We are the Grigori. You found a god in the desert. We found that we could do without one.
+- We are the Grigorites. You found a god in the desert. We found that we could do without one.
 
 #### Declares war
 - Your Radiant Guard brings light whether people want it or not. We do not want it.
@@ -8886,7 +8886,7 @@ names neither and calls neither he or she.
 - Not while your armies are camped in our valleys.
 
 #### Greeting (friendly)
-- Welcome, Malakim. Your Empyrean gives small nations an equal voice, and we appreciate that.
+- Welcome, Malakimite. Your Empyrean gives small nations an equal voice, and we appreciate that.
 - Come in out of the sun, friend, and have some water.
 - Ah, [CT_NAME]. What brings you out of the desert?
 
@@ -8907,7 +8907,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. Judged on its merits, this one fails.
-- The Grigori gain nothing here, however bright the offer looks.
+- The Grigorites gain nothing here, however bright the offer looks.
 - No. Even in broad daylight, this looks bad.
 
 #### Agrees to peace
@@ -8925,12 +8925,12 @@ names neither and calls neither he or she.
 - No. The sun gives freely; so can you.
 - We do not tithe to Lugus, nor to anyone who preaches in his name.
 
-### Grigori → Mercurians
+### Grigori → Heaven
 
 #### First contact
-- You left your god to keep on fighting. The Grigori left the gods to stop. Strange that we should meet.
+- You left your god to keep on fighting. The Grigorites left the gods to stop. Strange that we should meet.
 - Greetings, Mercurians. You broke the Compact because it did not go far enough against hell. We thought it did not go far enough against heaven.
-- We are the Grigori. You care little for mortals, they say. We are mortals. Shall we go on?
+- We are the Grigorites. You care little for mortals, they say. We are mortals. Shall we go on?
 
 #### Declares war
 - Your crusade tramples whatever lies between you and the nearest demon, and today that is us.
@@ -8964,7 +8964,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. Your war is not ours to pay for.
-- The Grigori gain nothing here except a seat in someone else's crusade.
+- The Grigorites gain nothing here except a seat in someone else's crusade.
 - No. Find another sponsor for your war on hell.
 
 #### Agrees to peace
@@ -8985,9 +8985,9 @@ names neither and calls neither he or she.
 ### Grigori → Sheaim
 
 #### First contact
-- The Sheaim. You work to end the world for a goddess's bargain. We will not let a god, or her servants, make that choice for us.
+- The Sheaimites. You work to end the world for a goddess's bargain. We will not let a god, or her servants, make that choice for us.
 - Greetings. You think the end of creation will set you free. We think it will simply be the end.
-- We are the Grigori. One day the doors will open, we believe, but they will not be opened by burning down the house.
+- We are the Grigorites. One day the doors will open, we believe, but they will not be opened by burning down the house.
 
 #### Declares war
 - You would end the world to keep a promise to Ceridwen. We are not done with it yet.
@@ -9000,7 +9000,7 @@ names neither and calls neither he or she.
 - Not while your gates stand open.
 
 #### Greeting (friendly)
-- Welcome, Sheaim. Still waiting for the end?
+- Welcome, Sheaimite. Still waiting for the end?
 - Come in. You seem almost cheerful, for an apocalypse.
 - Ah, [CT_NAME]. How goes the end of the world?
 
@@ -9021,7 +9021,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. We will not help pay for the end of the world.
-- The Grigori gain nothing, and the apocalypse gains a little. No.
+- The Grigorites gain nothing, and the apocalypse gains a little. No.
 - No. Not even a small down payment on doom.
 
 #### Agrees to peace
@@ -9039,12 +9039,12 @@ names neither and calls neither he or she.
 - No. Our treasury intends to outlive your prophecies.
 - Wait for the end, and then you can have everything.
 
-### Grigori → Sidar
+### Grigori → Sidara
 
 #### First contact
 - The Sidar. You traded pieces of your souls for time to learn, and answered to no god for it. We almost approve.
 - Greetings, grey ones. You have watched the younger races for ages. What have you concluded about us?
-- We are the Grigori. You hide from the world, and we invite it in. Let us see which of us learns more.
+- We are the Grigorites. You hide from the world, and we invite it in. Let us see which of us learns more.
 
 #### Declares war
 - You stand apart from the world until it suits you. It now suits us to make you stand somewhere else.
@@ -9078,7 +9078,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. You can wait for a better one; you have the time.
-- The Grigori gain nothing. Come back in a century.
+- The Grigorites gain nothing. Come back in a century.
 - No. We are mortal, and we cannot afford that price.
 
 #### Agrees to peace
@@ -9096,12 +9096,12 @@ names neither and calls neither he or she.
 - No. Immortality ought to have taught you patience.
 - We earned what we have. You have eternity to earn yours.
 
-### Grigori → Svartalfar
+### Grigori → Svartalfheim
 
 #### First contact
 - The Svartalfar. Your court replaced a dead god with Esus by decree. That was halfway to wisdom; you simply chose the wrong half.
 - Greetings, Winter Court. We hear you do not betray and kill all of your allies. We would like to stay among the lucky ones.
-- We are the Grigori. You keep secrets for Esus; we keep none for anyone.
+- We are the Grigorites. You keep secrets for Esus; we keep none for anyone.
 
 #### Declares war
 - Your assassins have been in our cities for too long. Now our soldiers will be in yours.
@@ -9135,7 +9135,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. There is a blade in this bargain somewhere.
-- The Grigori gain nothing here but a target on our backs.
+- The Grigorites gain nothing here but a target on our backs.
 - No. Not with your court, not this time.
 
 #### Agrees to peace
@@ -9155,12 +9155,12 @@ names neither and calls neither he or she.
 
 ## Hippus
 
-### Hippus → Amurites
+### Hippus → Amuria
 
 #### First contact
-- Amurites! When Kylorin hunted his wayward pupils across Patria, it was Hippus lances that rode them down. Remember who your friends were.
+- Amurites! When Kylorin hunted his wayward pupils across Patria, it was Hippian lances that rode them down. Remember who your friends were.
 - Well met, Amurite. Your portals and conjured beasts once made our horses look like toys. The portals are gone, and the horses are still here.
-- The Hippus greet you, wizard. We have chased the hills of Nimarail clear of your scholars before; let us hope we never need to again.
+- The Hippians greet you, wizard. We have chased the hills of Nimarail clear of your scholars before; let us hope we never need to again.
 
 #### Declares war
 - A war-mage casting a spell stands very still. Our riders have always liked that about your kind.
@@ -9189,7 +9189,7 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - A gift? From an Amurite? I will have the riders check it for curses, but thank you.
-- Generous, scholar. The Hippus repay a kindness, in hoofbeats if need be.
+- Generous, scholar. The Hippians repay a kindness, in hoofbeats if need be.
 - You honor our clans. Next time you need a mage hunted down, the first ride is free.
 
 #### Turns down a deal
@@ -9212,16 +9212,16 @@ names neither and calls neither he or she.
 - No. If your mages want our gold, they can try to conjure it.
 - You aren't as persuasive as your schools think you are. Let us see how well you make your case on the field.
 
-### Hippus → Balseraphs
+### Hippus → Balseraphia
 
 #### First contact
-- So this is the mad court! Your coin bought Hippus riders once, to fetch your court some dwarven slaves. It spent well.
+- So this is the mad court! Your coin bought Hippian riders once, to fetch your court some dwarven slaves. It spent well.
 - Well met, Balseraph. We hear your jesters fight like dancers. Ours fight from the saddle, which is better.
-- The Hippus greet you. Laugh all you like, but count the riders before you laugh too long.
+- The Hippians greet you. Laugh all you like, but count the riders before you laugh too long.
 
 #### Declares war
 - Nothing personal, clowns. Your festivals are rich, your harlequins are slow, and business is business.
-- Your taskmasters took Hippus riders for your puppet shows. We are coming to collect our kin, and your treasury.
+- Your taskmasters took Hippian riders for your puppet shows. We are coming to collect our kin, and your treasury.
 - Toy soldiers need a battle, your court says. Very well, here comes the cavalry.
 
 #### Refuses to talk
@@ -9237,7 +9237,7 @@ names neither and calls neither he or she.
 #### Greeting (hostile)
 - Your mimics stole the skills of three of our best captains. Speak, and keep your freaks behind you.
 - What now, jester? Your laughter is getting on our horses' nerves.
-- Speak plainly. The Hippus do not play your games for free.
+- Speak plainly. The Hippians do not play your games for free.
 
 #### Accepts a deal
 - Aye, done, and our clerk read it twice for tricks.
@@ -9272,12 +9272,12 @@ names neither and calls neither he or she.
 ### Hippus → Bannor
 
 #### First contact
-- The Bannor! A people forever at war. You will need riders, and we have the best in Erebus.
+- The Bannorians! A people forever at war. You will need riders, and we have the best in Erebus.
 - Well met, crusaders. Your Orders take fighters from every nation; ours come with their own horses.
-- The Hippus greet you. Your drill is famous. So is our charge. Let us hope we meet on the same side.
+- The Hippians greet you. Your drill is famous. So is our charge. Let us hope we meet on the same side.
 
 #### Declares war
-- Nothing personal, Bannor. Your garrison towns are rich, and someone has paid us to visit.
+- Nothing personal, Bannorian. Your garrison towns are rich, and someone has paid us to visit.
 - You call everyone who is not under your Law an enemy. Today you are right.
 - Your farms are castles, they say. Our riders have never minded a long ride around a wall.
 
@@ -9287,7 +9287,7 @@ names neither and calls neither he or she.
 - Idle chat is for the Confessors, not for warriors.
 
 #### Greeting (friendly)
-- Bannor! How goes the crusade? Need some fast riders for the flanks?
+- Bannorian! How goes the crusade? Need some fast riders for the flanks?
 - Welcome, [CT_NAME]. Your Orders are the best paymasters in Erebus, as long as the war lasts.
 - Ah, the soldiers of Law. Our companies are ready whenever your priests point at the next enemy.
 
@@ -9298,11 +9298,11 @@ names neither and calls neither he or she.
 
 #### Accepts a deal
 - Aye, a just and equitable deal, as your people like to say.
-- Agreed. You pay on time, Bannor, which is more than most.
+- Agreed. You pay on time, Bannorian, which is more than most.
 - Done. Our companies will ride for your crusade at this price.
 
 #### Thanks for a gift
-- You are an honorable friend, Bannor. The Hippus will not forget.
+- You are an honorable friend, Bannorian. The Hippians will not forget.
 - A gift without a sermon? Our thanks.
 - Generous of you. When your crusade next marches, our riders will remember.
 
@@ -9329,13 +9329,13 @@ names neither and calls neither he or she.
 ### Hippus → Calabim
 
 #### First contact
-- The Calabim. Your nobles say our people smell of horse. Better than smelling of blood, I always say.
+- The Calabimites. Your nobles say our people smell of horse. Better than smelling of blood, I always say.
 - Well met, vampire. You keep herds of men, we keep herds of horses. Ours are happier.
-- The Hippus greet you, but our riders will keep their collars buttoned high.
+- The Hippians greet you, but our riders will keep their collars buttoned high.
 
 #### Declares war
 - Your nobles grow fat on their own people. We are coming to take back what they have stolen, and keep it.
-- Nothing personal, Calabim. Your castles are full of silver, and silver is our trade.
+- Nothing personal, Calabimite. Your castles are full of silver, and silver is our trade.
 - Fast hunters, you say, tireless and keen-eyed? Let us see how you do against cavalry at noon.
 
 #### Refuses to talk
@@ -9344,7 +9344,7 @@ names neither and calls neither he or she.
 - Idle talk with the dead? Not today.
 
 #### Greeting (friendly)
-- Calabim. Your gold is good, even if your manners are hungry. What is it?
+- Calabimite. Your gold is good, even if your manners are hungry. What is it?
 - Welcome, but no drinks, thank you. We will stay with wine.
 - Need riders, [CT_NAME]? We take silver, not blood.
 
@@ -9356,16 +9356,16 @@ names neither and calls neither he or she.
 #### Accepts a deal
 - Aye, done. Paid in coin, not in throats.
 - Agreed. Even the dead pay well, it seems.
-- A shrewd deal, Calabim. You have had centuries to practice.
+- A shrewd deal, Calabimite. You have had centuries to practice.
 
 #### Thanks for a gift
-- A gift from the Calabim! I will not ask where it came from.
+- A gift from the Calabimites! I will not ask where it came from.
 - Our thanks. Generous, for a people who usually take.
 - You honor our clans. Our riders will still sleep with their swords, though.
 
 #### Turns down a deal
 - That? You want us to work for that? Even your herds get better.
-- No. The Hippus do not sell their riders to be eaten.
+- No. The Hippians do not sell their riders to be eaten.
 - After all this? Find someone hungrier for gold.
 
 #### Agrees to peace
@@ -9388,7 +9388,7 @@ names neither and calls neither he or she.
 #### First contact
 - The Clan of Embers! Orcs who live by raiding. So do we. Let us agree not to raid each other, at least not first.
 - Well met, orc. Your goblins ride wolves, we hear. Wolves tire. Horses tire later.
-- The Hippus greet you. Your warriors come cheap and many, and ours come few and dear. Some day we will find out which is worth more.
+- The Hippians greet you. Your warriors come cheap and many, and ours come few and dear. Some day we will find out which is worth more.
 
 #### Declares war
 - Your raiders drove off our herds. Now our riders come to drive off yours, and burn the camp behind them.
@@ -9438,14 +9438,14 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute? Take it from someone slower than us.
 - No. Your axe is big, but our horses are faster than your arm.
-- The Hippus give nothing to anyone who has not paid first, least of all to orcs.
+- The Hippians give nothing to anyone who has not paid first, least of all to orcs.
 
-### Hippus → Doviello
+### Hippus → Doviella
 
 #### First contact
 - The Doviello. Wolves, they call you. Our herds have known wolves for a long time, and our riders know how to deal with them.
 - Well met, northman. While your pack fed on the tribes the White Hand cast out, our clans were holding the frostlings back. Remember that when you count heroes.
-- The Hippus greet the pack. We both raid, and we both ride hard. The difference is that we get paid for it.
+- The Hippians greet the pack. We both raid, and we both ride hard. The difference is that we get paid for it.
 
 #### Declares war
 - Your pack has been taking our foals. Now we come to take your pelts.
@@ -9500,9 +9500,9 @@ names neither and calls neither he or she.
 ### Hippus → Elohim
 
 #### First contact
-- The Elohim! Monks who fight without weapons. We fight with nothing but weapons. Perhaps we should trade lessons.
+- The Elohimites! Monks who fight without weapons. We fight with nothing but weapons. Perhaps we should trade lessons.
 - Well met, pilgrims. Your cities are rich in shrines and poor in cavalry. That is where we come in.
-- The Hippus greet you. Your holy places need guarding and our riders need work. A good match, no?
+- The Hippians greet you. Your holy places need guarding and our riders need work. A good match, no?
 
 #### Declares war
 - Nothing personal, monks. Your shrines are full of offerings and your guards carry no swords.
@@ -9515,9 +9515,9 @@ names neither and calls neither he or she.
 - Idle chat with pilgrims? Not while there is plunder left in your abbeys.
 
 #### Greeting (friendly)
-- Welcome, Elohim. Need riders to guard your pilgrims on the road? We are fast, and we do not stop to pray.
+- Welcome, Elohimite. Need riders to guard your pilgrims on the road? We are fast, and we do not stop to pray.
 - Ah, the monks. Your abbeys always have room in the stables, and our horses thank you for it.
-- What service can the Hippus offer the keepers of holy places, [CT_NAME]?
+- What service can the Hippians offer the keepers of holy places, [CT_NAME]?
 
 #### Greeting (hostile)
 - You called our riders bandits in your chants. Speak.
@@ -9530,7 +9530,7 @@ names neither and calls neither he or she.
 - Done. Our riders will guard your pilgrims at this price.
 
 #### Thanks for a gift
-- You are an honorable friend, Elohim. The clans will remember.
+- You are an honorable friend, Elohimite. The clans will remember.
 - A gift, and a blessing with it? Our thanks, monk.
 - Generous of you. If anyone troubles your shrines, send for us first.
 
@@ -9557,42 +9557,42 @@ names neither and calls neither he or she.
 ### Hippus → Grigori
 
 #### First contact
-- The Grigori. No gods, no priests, and coin that spends like anyone's. We will get along.
+- The Grigorites. No gods, no priests, and coin that spends like anyone's. We will get along.
 - Well met. We hear your adventurers can become anything they choose. Can they become cavalry? Ours were born to it.
-- The Hippus greet you. Our companies have ridden your borders under contract before; now we get to meet the paymaster.
+- The Hippians greet you. Our companies have ridden your borders under contract before; now we get to meet the paymaster.
 
 #### Declares war
-- Nothing personal, Grigori. Your caravans are rich, and your adventurers are few.
+- Nothing personal, Grigorite. Your caravans are rich, and your adventurers are few.
 - Our contract on your border has been renegotiated, and not in your favor.
 - You believe every man makes his own fate. Ours today is to ride over you.
 
 #### Refuses to talk
-- No reasoning with us today, Grigori. Our lances are not philosophers.
+- No reasoning with us today, Grigorite. Our lances are not philosophers.
 - Not while your adventurers are hunting our riders.
 - Idle chat is for old women and scholars, not for warriors.
 
 #### Greeting (friendly)
-- Grigori! Need riders on your borders again?
+- Grigorite! Need riders on your borders again?
 - Welcome. Your coin is good and you never make us swear by a god. Our favorite kind of client.
-- What can the Hippus do for free men today, [CT_NAME]?
+- What can the Hippians do for free men today, [CT_NAME]?
 
 #### Greeting (hostile)
 - Your adventurers ambushed one of our companies. Speak.
 - You think too much and pay too little. What now?
-- Speak, Grigori, and make it reasonable, since you like reason so much.
+- Speak, Grigorite, and make it reasonable, since you like reason so much.
 
 #### Accepts a deal
 - Aye, done. Reasonable, as always.
 - Agreed. See, no god was needed to make a good deal.
-- Done. You are a shrewd one, Grigori.
+- Done. You are a shrewd one, Grigorite.
 
 #### Thanks for a gift
-- Our thanks, Grigori. You are an honorable friend.
+- Our thanks, Grigorite. You are an honorable friend.
 - Generous of you. Our companies will ride your borders gladly.
 - A gift with no prayer attached. The clans approve.
 
 #### Turns down a deal
-- That? Reason it through again, Grigori.
+- That? Reason it through again, Grigorite.
 - No. Even free men have to pay for horses.
 - After all the borders we have guarded for you? Do better.
 
@@ -9607,19 +9607,19 @@ names neither and calls neither he or she.
 - Nah. Not while there is plunder left in your hills.
 
 #### Rejects a demand
-- You preach self-reliance, Grigori. So rely on yourself.
-- No. The Hippus take gold; we do not give it.
-- Clever words do not work on the Hippus, Grigori. Coin does.
+- You preach self-reliance, Grigorite. So rely on yourself.
+- No. The Hippians take gold; we do not give it.
+- Clever words do not work on the Hippians, Grigorite. Coin does.
 
-### Hippus → Illians
+### Hippus → Illiand
 
 #### First contact
 - The Illians. In the Age of Ice our clans held back your god's frostling hordes, and whole camps of ours died under his frost golems. We remember.
 - Well met, winter-men. Our horses do not like the cold, and neither do we. Keep it to yourselves.
-- The Hippus greet you. We hear you would make yourself a god. Gods pay badly, in our experience.
+- The Hippians greet you. We hear you would make yourself a god. Gods pay badly, in our experience.
 
 #### Declares war
-- Your frost golems flattened Hippus camps in the ice. Now our riders come to repay the visit.
+- Your frost golems flattened Hippian camps in the ice. Now our riders come to repay the visit.
 - Nothing personal? No, this one is personal. Mulcarn's winter cost our clans too much.
 - The frostlings could not stop us then, and your White Hand will not stop us now.
 
@@ -9631,7 +9631,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Illian. Need riders who can survive the cold? We learned how, the hard way.
 - Welcome. Your coin is cold, but it spends.
-- What can the Hippus do for Letum Frigus, [CT_NAME]?
+- What can the Hippians do for Letum Frigus, [CT_NAME]?
 
 #### Greeting (hostile)
 - Your frost is creeping into our pastures. Speak.
@@ -9668,12 +9668,12 @@ names neither and calls neither he or she.
 - No. Freeze if you like; our fires are our own.
 - You are not a god yet, Illian. Ask again when you are, and the answer will still be no.
 
-### Hippus → Infernal
+### Hippus → Hell
 
 #### First contact
 - Demons. Our horses scream at the smell of you. Good instincts, horses.
-- Well met, Infernal. The Hippus work for gold, and never for souls, at any price.
-- The Hippus greet you. Your Gaersteeds are ugly mounts; ours are faster and do not smoke.
+- Well met, Infernal. The Hippians work for gold, and never for souls, at any price.
+- The Hippians greet you. Your Gaersteeds are ugly mounts; ours are faster and do not smoke.
 
 #### Declares war
 - Even mercenaries have a line, demon, and you are on the far side of it.
@@ -9725,16 +9725,16 @@ names neither and calls neither he or she.
 - No. Burn on your own fuel.
 - Demand all you like. The plains are wide and our horses are fast.
 
-### Hippus → Khazad
+### Hippus → Khazadhold
 
 #### First contact
-- The Khazad! Our riders know your caravans well. No one outruns the Hippus, dwarf, but we would rather escort you than chase you.
+- The Khazad! Our riders know your caravans well. No one outruns the Hippians, dwarf, but we would rather escort you than chase you.
 - Well met, dwarf. Your gold is famous across Erebus, and so are our lances. Let us keep them away from each other.
-- The Hippus greet you. Your feet may not reach our stirrups, but your purses reach deep.
+- The Hippians greet you. Your feet may not reach our stirrups, but your purses reach deep.
 
 #### Declares war
 - Nothing personal, dwarf. Your caravans are heavy, slow, and full of gold.
-- No one outruns the Hippus. Your merchants are about to learn it.
+- No one outruns the Hippians. Your merchants are about to learn it.
 - Your vaults are full and your legs are short. Business is business.
 
 #### Refuses to talk
@@ -9782,16 +9782,16 @@ names neither and calls neither he or she.
 - No, dwarf. Our purses are lighter than yours, and they are staying that way.
 - Come and take it, if your legs are long enough to catch us.
 
-### Hippus → Kuriotates
+### Hippus → Kuriotate
 
 #### First contact
-- The Kuriotates. You have centaurs; we have horses and riders. Let us see which arrangement is better.
+- The Kuriotes. You have centaurs; we have horses and riders. Let us see which arrangement is better.
 - Well met. Your royal shepherds pushed some of our clans out of the valley of Caledor. We have not forgotten.
-- The Hippus greet you. Your great cities are rich, and our companies are for hire. You see where this is going.
+- The Hippians greet you. Your great cities are rich, and our companies are for hire. You see where this is going.
 
 #### Declares war
 - Your centaurs think they are the finest horsemen in Erebus. We are coming to correct them.
-- Nothing personal, Kuriotate. Your settlements are wide open and far from your cities.
+- Nothing personal, Kuriote. Your settlements are wide open and far from your cities.
 - For the valley of Caledor, and for every herd driven out of it.
 
 #### Refuses to talk
@@ -9800,9 +9800,9 @@ names neither and calls neither he or she.
 - Not now. Your courtesy will keep.
 
 #### Greeting (friendly)
-- Kuriotate! Your settlements need guarding, and our riders need work.
+- Kuriote! Your settlements need guarding, and our riders need work.
 - Welcome. Your centaurs and our riders should race some day. We would win.
-- Still gathering the peoples of Erebus under one banner, [CT_NAME]? Gather some Hippus companies too.
+- Still gathering the peoples of Erebus under one banner, [CT_NAME]? Gather some Hippian companies too.
 
 #### Greeting (hostile)
 - Your centaurs scattered our herds. Speak.
@@ -9815,7 +9815,7 @@ names neither and calls neither he or she.
 - Done, and fair. Even the centaurs would approve.
 
 #### Thanks for a gift
-- Our thanks, Kuriotate. Generous, for a rival.
+- Our thanks, Kuriote. Generous, for a rival.
 - You honor our clans. Perhaps we will forgive Caledor. Someday.
 - A fine gift. We will toast your centaurs. Once.
 
@@ -9835,16 +9835,16 @@ names neither and calls neither he or she.
 - Nah. Your turtle has pulled its head in, and we are going to knock on the shell.
 
 #### Rejects a demand
-- Tribute to your throne? The Hippus kneel to no throne.
+- Tribute to your throne? The Hippians kneel to no throne.
 - No. Your shepherds took enough from us already.
 - Come and take it, and bring your centaurs. We will race you for it.
 
 ### Hippus → Lanun
 
 #### First contact
-- The Lanun. Sea-thieves, our clans call you. Tell me, is there no honor on the seas?
+- The Lanunese. Sea-thieves, our clans call you. Tell me, is there no honor on the seas?
 - Well met, captain. Our riders turn green just looking at your ships. Keep to the waves, and we will keep to the grass.
-- The Hippus greet you. Your captains once held a Hippus envoy at sea until the price was paid in trade contracts. We still remember the bill.
+- The Hippians greet you. Your captains once held a Hippian envoy at sea until the price was paid in trade contracts. We still remember the bill.
 
 #### Declares war
 - Nothing personal, captain. You raid our coasts from the sea, so we will raid your ports from the land.
@@ -9857,7 +9857,7 @@ names neither and calls neither he or she.
 - Go back to your ship, sea-thief.
 
 #### Greeting (friendly)
-- Lanun! Have you any of that good wine left?
+- Lanunese! Have you any of that good wine left?
 - Welcome ashore, captain. Are your legs still wobbling from the sea?
 - Need riders to carry your cargo inland, [CT_NAME]? Your ships stop at the shore; our horses do not.
 
@@ -9896,12 +9896,12 @@ names neither and calls neither he or she.
 - No. Your charm does not work on riders.
 - You will get your gold the day your ships learn to gallop.
 
-### Hippus → Ljosalfar
+### Hippus → Ljosalfheim
 
 #### First contact
 - The Ljosalfar. Your forests are bad country for horses. Open a few meadows, and we will be friends.
 - Well met, elf. They say your archers are the finest in Erebus. Our riders would prefer to stay out of their range.
-- The Hippus greet the Summer Court. You have long memories, and so do our clans, though mostly of who paid.
+- The Hippians greet the Summer Court. You have long memories, and so do our clans, though mostly of who paid.
 
 #### Declares war
 - Nothing personal, elf. Your groves are rich and your borders are thin.
@@ -9956,9 +9956,9 @@ names neither and calls neither he or she.
 ### Hippus → Luchuirp
 
 #### First contact
-- The Luchuirp. In Patria, golems took our horses' place in the fields. Our clans never quite forgave the golems.
+- The Luchuirians. In Patria, golems took our horses' place in the fields. Our clans never quite forgave the golems.
 - Well met, golem-maker. Your servants never tire, we hear. Can they gallop?
-- The Hippus greet you. Your ancestors built golems and ours bred horses. At least ours enjoyed the work.
+- The Hippians greet you. Your ancestors built golems and ours bred horses. At least ours enjoyed the work.
 
 #### Declares war
 - Your golems are slow and your workshops are rich. Nothing personal.
@@ -9971,7 +9971,7 @@ names neither and calls neither he or she.
 - Wind down your machines, and then we will talk.
 
 #### Greeting (friendly)
-- Luchuirp! Have you built anything with legs that can outrun a horse yet?
+- Luchuirian! Have you built anything with legs that can outrun a horse yet?
 - Welcome, artificer. Need riders to scout ahead of your golems?
 - Our horses and your golems could plow half of Erebus together, [CT_NAME].
 
@@ -10013,24 +10013,24 @@ names neither and calls neither he or she.
 ### Hippus → Malakim
 
 #### First contact
-- The Malakim. Your deserts are hard on horses, but our riders have crossed worse.
+- The Malakimites. Your deserts are hard on horses, but our riders have crossed worse.
 - Well met, children of the sun. You have your Lugus, and we have our saddles. Both get a people through hard country.
-- The Hippus greet you. We hear your Empyrean gives an equal voice to small nations. Good; our clans are small, and very loud.
+- The Hippians greet you. We hear your Empyrean gives an equal voice to small nations. Good; our clans are small, and very loud.
 
 #### Declares war
-- Nothing personal, Malakim. Your temples are gilded, and gold is our trade.
+- Nothing personal, Malakimite. Your temples are gilded, and gold is our trade.
 - Your Radiant Guard shines very brightly. Bright things make good targets.
 - Someone has paid us well to ride across your desert. We will try not to take the sun with us.
 
 #### Refuses to talk
-- No sermons about light today, Malakim.
+- No sermons about light today, Malakimite.
 - Not while your armies are camped in our grass.
 - Idle chat in this heat? No.
 
 #### Greeting (friendly)
-- Malakim! Need riders for your desert roads?
+- Malakimite! Need riders for your desert roads?
 - Welcome. Your light is warm, and your gold is warmer.
-- What can the Hippus do for the children of the sun, [CT_NAME]?
+- What can the Hippians do for the children of the sun, [CT_NAME]?
 
 #### Greeting (hostile)
 - Your Vicars called our riders creatures of shadow. Speak.
@@ -10043,7 +10043,7 @@ names neither and calls neither he or she.
 - Done. May your sun shine on it.
 
 #### Thanks for a gift
-- Our thanks, Malakim. Your light reaches a long way.
+- Our thanks, Malakimite. Your light reaches a long way.
 - You honor our clans. Generous, as the desert never is.
 - A fine gift. Our riders will toast the dawn tonight, just for you.
 
@@ -10067,12 +10067,12 @@ names neither and calls neither he or she.
 - No. Your light does not pay our riders.
 - Your Empyrean gives equal voice to the small. Ours says no.
 
-### Hippus → Mercurians
+### Hippus → Heaven
 
 #### First contact
 - The Mercurians. You fight demons for nothing, we hear. For nothing! You give soldiering a bad name.
 - Well met, angel. If you ever need cavalry for your war on hell, we have a price list.
-- The Hippus greet you. You broke the Compact to keep on fighting. We understand; peace is bad for business.
+- The Hippians greet you. You broke the Compact to keep on fighting. We understand; peace is bad for business.
 
 #### Declares war
 - Nothing personal, angel. Your host is small and your camps are full of spoils from hell.
@@ -10097,7 +10097,7 @@ names neither and calls neither he or she.
 #### Accepts a deal
 - Aye, done. Now go and kill some demons with it.
 - Agreed. Even a rebel angel can bargain, it seems.
-- Done. The Hippus will ride against hell at this price.
+- Done. The Hippians will ride against hell at this price.
 
 #### Thanks for a gift
 - An angel giving gifts! Our thanks, and our astonishment.
@@ -10127,14 +10127,14 @@ names neither and calls neither he or she.
 ### Hippus → Sheaim
 
 #### First contact
-- The Sheaim. You want the world to end. A bad idea, if you ask us: the dead hire no mercenaries.
+- The Sheaimites. You want the world to end. A bad idea, if you ask us: the dead hire no mercenaries.
 - Well met, gate-openers. When your end of days comes, who will be left to buy our horses?
-- The Hippus greet you. We ride for gold, and you work for doom. The gold, at least, can be spent.
+- The Hippians greet you. We ride for gold, and you work for doom. The gold, at least, can be spent.
 
 #### Declares war
 - Nothing personal, cultist. Ending the world is simply bad for business.
 - Your gates spill monsters onto our plains. We will close them with lances.
-- If the world must end, it will not end with the Hippus standing still.
+- If the world must end, it will not end with the Hippians standing still.
 
 #### Refuses to talk
 - No talk with doom-sayers today.
@@ -10142,7 +10142,7 @@ names neither and calls neither he or she.
 - Idle chat about the end of days? Not with warriors.
 
 #### Greeting (friendly)
-- Sheaim! Still waiting for the end? Meanwhile, do you need riders?
+- Sheaimite! Still waiting for the end? Meanwhile, do you need riders?
 - Welcome. You will not need gold where you are going, so spend it with us.
 - How goes the apocalypse, [CT_NAME]? Slowly, I hope.
 
@@ -10158,7 +10158,7 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - Our thanks. Giving gifts before the world ends; how thoughtful.
-- You honor us, Sheaim. Strange, from people who want us all dead.
+- You honor us, Sheaimite. Strange, from people who want us all dead.
 - Generous of you. Well, you cannot take it with you.
 
 #### Turns down a deal
@@ -10181,12 +10181,12 @@ names neither and calls neither he or she.
 - No. Wait for the end, and then take whatever is left.
 - Your doom may come for us all, but your tax collectors will not.
 
-### Hippus → Sidar
+### Hippus → Sidara
 
 #### First contact
 - The Sidar. It is very hard to raid a city one cannot find.
 - Well met, shade. Our horses shy at you; they cannot tell whether you are there or not.
-- The Hippus greet you. You traded pieces of your souls for long life. We trade our swords for gold. I think ours is the better bargain.
+- The Hippians greet you. You traded pieces of your souls for long life. We trade our swords for gold. I think ours is the better bargain.
 
 #### Declares war
 - Nothing personal, Sidar. Your hidden cities are full of old treasures, and we have finally found one.
@@ -10238,12 +10238,12 @@ names neither and calls neither he or she.
 - No. You need nothing, you always say.
 - Come and take it, if you can hold onto it.
 
-### Hippus → Svartalfar
+### Hippus → Svartalfheim
 
 #### First contact
 - The Svartalfar. You raid by night with knives, and we raid by day with lances. Both work.
 - Well met, Winter Court. Your assassins are famous; our riders are faster.
-- The Hippus greet you. We hear you do not betray all of your allies. We would like to be among the lucky ones, or at least well paid.
+- The Hippians greet you. We hear you do not betray all of your allies. We would like to be among the lucky ones, or at least well paid.
 
 #### Declares war
 - Nothing personal, dark elf. Your halls are rich, and your knives are short.
@@ -10258,7 +10258,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Svartalfar! Need riders who strike by daylight, for a change?
 - Welcome, dark elf. Please leave your knives with the grooms.
-- What can the Hippus do for the Winter Court, [CT_NAME]? Nothing involving poison, I hope.
+- What can the Hippians do for the Winter Court, [CT_NAME]? Nothing involving poison, I hope.
 
 #### Greeting (hostile)
 - We found an assassin in our horse lines. Speak.
@@ -10295,9 +10295,9 @@ names neither and calls neither he or she.
 - No. Persuade us with something other than a dagger.
 - Your academies of persuasion would fail us anyway. We do not listen; we ride.
 
-## Illians
+## Illiand
 
-### Illians → Amurites
+### Illiand → Amuria
 
 #### First contact
 - Children of Kylorin. Your forefather walked into the ice with a glowing blade, and the Thaw followed him out. Did he never come home to you?
@@ -10354,7 +10354,7 @@ names neither and calls neither he or she.
 - Kylorin's children have taken enough from the winter. Not one thing more.
 - Demand of me again, and I will answer you with a season that does not end.
 
-### Illians → Balseraphs
+### Illiand → Balseraphia
 
 #### First contact
 - The circus that hid from the White Hand all winter long. My priests searched for you, you know. You hid well.
@@ -10411,10 +10411,10 @@ names neither and calls neither he or she.
 - Your taskmasters take what they want from the weak. I am not weak, and you are not my master.
 - Juggle something else, jester. My treasury is not one of your props.
 
-### Illians → Bannor
+### Illiand → Bannor
 
 #### First contact
-- The Bannor. You climbed out of hell just as the world was freezing. The snow must have seemed a mercy.
+- The Bannorians. You climbed out of hell just as the world was freezing. The snow must have seemed a mercy.
 - Crusaders of Junil. Your priests keep a list of the damned, I am told. I expect to rise near the top of it.
 - Your farms are castles and your peasants drill like soldiers. Good. You will last longer in the cold.
 
@@ -10426,31 +10426,31 @@ names neither and calls neither he or she.
 #### Refuses to talk
 - I will not hear a sermon from a soldier. Take your Confessors home.
 - Your obedience belongs to Junil. Ask him what to say to me; I am not listening.
-- No. Bannor envoys never come to talk, only to read out judgements.
+- No. Bannorian envoys never come to talk, only to read out judgements.
 
 #### Greeting (friendly)
 - Even crusaders need a moment of quiet. Winter is full of quiet, [CT_NAME]. Sit.
 - You fought the orcs of Braduk for an age. I can respect any enemy of fire.
-- The Bannor at my gate, and no sword drawn. These are strange days indeed.
+- The Bannorians at my gate, and no sword drawn. These are strange days indeed.
 
 #### Greeting (hostile)
 - Your Order would burn my priests and call it law. I have not forgotten.
 - I hear your Crusaders praying for my fall. Pray louder; the wind is drowning you out.
-- Speak, Bannor, and be quick. My patience with zealots melts slower than snow, but it melts.
+- Speak, Bannorian, and be quick. My patience with zealots melts slower than snow, but it melts.
 
 #### Accepts a deal
-- Agreed. A Bannor bargain, drawn up like a battle order. I approve.
+- Agreed. A Bannorian bargain, drawn up like a battle order. I approve.
 - Done. Junil's people keep their word, they say. So do mine, though for colder reasons.
 - Acceptable. Tell your priesthood the infidel was reasonable.
 
 #### Thanks for a gift
 - A gift from the crusaders. Does your priesthood know you consort with the damned?
-- I accept, and I will remember that the Bannor once gave and asked nothing.
+- I accept, and I will remember that the Bannorians once gave and asked nothing.
 - Generous. Your years in hell must have taught you the worth of a gift freely given.
 
 #### Turns down a deal
 - Your terms are drawn up like a surrender. I am not surrendering.
-- No. The Bannor do not bargain; they dictate. I do not take dictation.
+- No. The Bannorians do not bargain; they dictate. I do not take dictation.
 - Even your own law would call this unjust. Try again.
 
 #### Agrees to peace
@@ -10468,10 +10468,10 @@ names neither and calls neither he or she.
 - Your priests may tax their own faithful. I am not among them.
 - You demand like a judge. I do not recognise your court.
 
-### Illians → Calabim
+### Illiand → Calabim
 
 #### First contact
-- The Calabim. Winter nearly starved your kind out of the world. Strange that you come to greet the one who would bring it back.
+- The Calabimites. Winter nearly starved your kind out of the world. Strange that you come to greet the one who would bring it back.
 - Vampire princes and their herds. I keep no herds; my people run colder than your palate likes.
 - You survived the long winter by turning men into cattle. Clever. I survived it by turning myself into something else.
 
@@ -10525,7 +10525,7 @@ names neither and calls neither he or she.
 - Demand blood from your herds. From me you get nothing.
 - You thirst for what is mine? Thirst on.
 
-### Illians → Clan of Embers
+### Illiand → Clan of Embers
 
 #### First contact
 - Orcs of Braduk. You huddled around your burning city all through the Age of Ice. I watched your fires from the dark.
@@ -10582,7 +10582,7 @@ names neither and calls neither he or she.
 - Raid someone weaker. You will get nothing from me but frostbite.
 - Ask again and I will send my answer on the north wind.
 
-### Illians → Doviello
+### Illiand → Doviella
 
 #### First contact
 - The wolves of the long winter. We let you hunt, once, and you hunted well. Then you turned on us.
@@ -10639,10 +10639,10 @@ names neither and calls neither he or she.
 - Take what you can, as your pack always has. You cannot take this.
 - No. The pack eats what it kills, and you have killed nothing of mine.
 
-### Illians → Elohim
+### Illiand → Elohim
 
 #### First contact
-- The Elohim. You watched the Godslayer handed to Finner, they say. Tell me, where did they bury him?
+- The Elohimites. You watched the Godslayer handed to Finner, they say. Tell me, where did they bury him?
 - Monks and pilgrims, reclaiming your shrines from the ice. Some of them, I fear, are mine now.
 - You tended the dying all through the Age of Ice. You must have seen my priests at their work.
 
@@ -10654,7 +10654,7 @@ names neither and calls neither he or she.
 #### Refuses to talk
 - No, monk. You came to speak of mercy, and I have none to discuss.
 - Your chants will not soften me. Go home and sing them to the dying.
-- Silence suits the Elohim. Keep it.
+- Silence suits the Elohimites. Keep it.
 
 #### Greeting (friendly)
 - Welcome, keepers. Even I cannot fault a people who carried learning through the long winter.
@@ -10663,7 +10663,7 @@ names neither and calls neither he or she.
 
 #### Greeting (hostile)
 - You pray for my fall at every shrine you reclaim. I hear it on the wind.
-- Speak, Elohim, and spare me the homily.
+- Speak, Elohimite, and spare me the homily.
 - You guard secrets meant for killing gods. Do you think I do not know why you look at me so?
 
 #### Accepts a deal
@@ -10672,7 +10672,7 @@ names neither and calls neither he or she.
 - Acceptable. Go in peace, as your people say.
 
 #### Thanks for a gift
-- A gift from the Elohim, freely given. Your order never changes.
+- A gift from the Elohimites, freely given. Your order never changes.
 - I accept. Your charity once reached even the frozen. It still does, it seems.
 - Kind. Tell me where Finner lies, and I will be kinder still.
 
@@ -10694,12 +10694,12 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - You preach charity, and then you demand? How unlike you.
 - Ask the gods for alms, monk. I am not one of them. Not yet.
-- No. The Elohim do not threaten well; it embarrasses us both.
+- No. The Elohimites do not threaten well; it embarrasses us both.
 
-### Illians → Grigori
+### Illiand → Grigori
 
 #### First contact
-- The Grigori, who need no gods. How fortunate; I am not one yet.
+- The Grigorites, who need no gods. How fortunate; I am not one yet.
 - A people who turned their backs on heaven. You will find it harder to turn your backs on winter.
 - Your adventurers wander everywhere, I hear. Tell them the far north is not for wandering.
 
@@ -10716,7 +10716,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Freethinkers. I confess you interest me; you bow to no one, and neither do I.
 - Your cities shelter anyone who wants to live without gods. Some of my people might like to live without the sun.
-- Come in, Grigori. I promise not to demand worship. Today.
+- Come in, Grigorite. I promise not to demand worship. Today.
 
 #### Greeting (hostile)
 - You whisper to my people that gods are tyrants. Whisper it again and I will freeze your tongue.
@@ -10745,19 +10745,19 @@ names neither and calls neither he or she.
 
 #### Refuses peace
 - No. Your heroes still carry swords, and I can still hear them.
-- The Grigori fight without gods. Let us see how long.
+- The Grigorites fight without gods. Let us see how long.
 - Peace is a gift of the gods, the priests would tell you. And you have none.
 
 #### Rejects a demand
-- You bow to no god, and I bow to no Grigori. Nothing.
+- You bow to no god, and I bow to no Grigorite. Nothing.
 - Careful, freethinker. Demands are the habit of gods; you of all people should disdain them.
 - No. Find it yourself; your people pride themselves on that.
 
-### Illians → Hippus
+### Illiand → Hippus
 
 #### First contact
 - Horse lords. You held back my frostlings in the old winter. Few did.
-- The Hippus. You let frost golems trample whole camps rather than beg help of a cousin. Pride like that is nearly Illian.
+- The Hippians. You let frost golems trample whole camps rather than beg help of a cousin. Pride like that is nearly Illian.
 - Mercenaries now, are you? I may have work for your companies when the snow returns.
 
 #### Declares war
@@ -10773,7 +10773,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome, rider. Stable your horse by the hall; the stalls are cold but sheltered.
 - I like a people who know their worth to the last coin. Speak.
-- The Hippus at my gate, and not raiding. Times change.
+- The Hippians at my gate, and not raiding. Times change.
 
 #### Greeting (hostile)
 - Your raiders took from my villages. I take memories, and keep them a long time.
@@ -10786,7 +10786,7 @@ names neither and calls neither he or she.
 - Acceptable. I am almost tempted to hire you.
 
 #### Thanks for a gift
-- A gift from the Hippus, who give nothing without a fee. You honour me.
+- A gift from the Hippians, who give nothing without a fee. You honour me.
 - I accept. Tell your clans the north remembers.
 - Good. This buys you a warm winter. One.
 
@@ -10810,7 +10810,7 @@ names neither and calls neither he or she.
 - Gold is your god, horse lord. Do not expect me to worship it.
 - Earn it with your lances, if you can. You will not have it for asking.
 
-### Illians → Infernal
+### Illiand → Hell
 
 #### First contact
 - So Agares has sent his furnace up into the world. Do not expect the world to stay warm for you.
@@ -10867,7 +10867,7 @@ names neither and calls neither he or she.
 - You will have nothing of mine, in this world or in yours.
 - No. Hell takes; I do not give.
 
-### Illians → Khazad
+### Illiand → Khazadhold
 
 #### First contact
 - The dwarves who slept through my god's winter in their holes. Did you even notice it?
@@ -10924,10 +10924,10 @@ names neither and calls neither he or she.
 - You hoard in your vaults and demand from mine? No.
 - Not a single coin. Mine it yourselves.
 
-### Illians → Kuriotates
+### Illiand → Kuriotate
 
 #### First contact
-- The Kuriotates. You were born in the Thaw, on the bones of my winter. I do not hold it against you. Yet.
+- The Kuriotes. You were born in the Thaw, on the bones of my winter. I do not hold it against you. Yet.
 - Centaurs, lamia, giants and men, all under one crown. Do you take in the frozen dead as well?
 - Your settlements stretch so very far. How will you hold them when the snow comes back?
 
@@ -10944,12 +10944,12 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome. Your realm shelters every odd creature in Erebus; I find that useful.
 - You take in strangers from the wilderness. Some of mine might like to visit.
-- The Kuriotates, polite as ever. Sit and speak.
+- The Kuriotes, polite as ever. Sit and speak.
 
 #### Greeting (hostile)
 - Your realm is a bazaar of half-men and outcasts. Tell me why I should care for its opinions.
 - You make citizens of my deserters. That ends.
-- Speak, Kuriotate. Your settlements creep too near my snows.
+- Speak, Kuriote. Your settlements creep too near my snows.
 
 #### Accepts a deal
 - Agreed. Your royal administration is efficient; I approve.
@@ -10963,7 +10963,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. That is the offer of a nation that believes itself the centre of the world.
-- The Kuriotates welcome everyone, I hear. That does not mean I welcome this offer.
+- The Kuriotes welcome everyone, I hear. That does not mean I welcome this offer.
 - Refused. Keep it in your core lands.
 
 #### Agrees to peace
@@ -10978,13 +10978,13 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - Your crown commands its subjects. I am not among them.
-- No. The Kuriotates have taken in enough strays; they will not take in my treasure.
+- No. The Kuriotes have taken in enough strays; they will not take in my treasure.
 - You demand like the king of many peoples. I am lord of one, and the answer is no.
 
-### Illians → Lanun
+### Illiand → Lanun
 
 #### First contact
-- The Lanun. My icebergs tore your galleys apart in the old winter. I am glad some of you survived; it makes the story better.
+- The Lanunese. My icebergs tore your galleys apart in the old winter. I am glad some of you survived; it makes the story better.
 - Sea-raiders. Your god of the waters stopped answering you, I hear. Mine stopped answering too. We manage.
 - Captains, each a king on his own deck. Which of you speaks for the rest?
 
@@ -10994,14 +10994,14 @@ names neither and calls neither he or she.
 - War, pirate. Run before the wind while you still have water to run on.
 
 #### Refuses to talk
-- No. A Lanun's word drifts with the tide, and I am not wading after it.
+- No. A Lanunese's word drifts with the tide, and I am not wading after it.
 - Your envoy smells of salt and lies. Send him back to his ship.
 - I do not bargain with pirates in the middle of a raid.
 
 #### Greeting (friendly)
 - Welcome, captain. Even I enjoy a sea story, if it is cold enough.
 - You traded with every frozen tribe in the last winter. You must know how to talk to me.
-- The Lanun, ashore and sober. What brings you?
+- The Lanunese, ashore and sober. What brings you?
 
 #### Greeting (hostile)
 - Your ships prowl my coasts like gulls around a carcass. Say what you want.
@@ -11030,7 +11030,7 @@ names neither and calls neither he or she.
 
 #### Refuses peace
 - No. Your word lasts one tide, and this war will last many winters.
-- Peace with the Lanun is just a pause before the next raid.
+- Peace with the Lanunese is just a pause before the next raid.
 - Your harbours are icing over, captain. I will wait until the last ship is locked in.
 
 #### Rejects a demand
@@ -11038,7 +11038,7 @@ names neither and calls neither he or she.
 - You will take nothing from me without boarding first, and you cannot board a glacier.
 - No. Ask your silent god for it.
 
-### Illians → Ljosalfar
+### Illiand → Ljosalfheim
 
 #### First contact
 - The elves of the Summer Court. The long winter killed your god and most of your people. You look well, considering.
@@ -11095,10 +11095,10 @@ names neither and calls neither he or she.
 - Nothing, elf. You will get nothing from the frost but frost.
 - No. Your court rules in summer only. This is not summer.
 
-### Illians → Luchuirp
+### Illiand → Luchuirp
 
 #### First contact
-- The Luchuirp. Your golems froze in the fields while your cities cracked under the blue ice. I am surprised any of you remain.
+- The Luchuirians. Your golems froze in the fields while your cities cracked under the blue ice. I am surprised any of you remain.
 - Open-Skiers, back under the open sky. You remember what happened the last time.
 - Little builders. Your clockwork men stopped working in the cold, did they not?
 
@@ -11113,7 +11113,7 @@ names neither and calls neither he or she.
 - I have no words for a people who hid under the mountain while the glaciers took their cities.
 
 #### Greeting (friendly)
-- Welcome, Luchuirp. Your craft is fine, even if it dislikes the cold.
+- Welcome, Luchuirian. Your craft is fine, even if it dislikes the cold.
 - Builders at my gate. Perhaps you could build me something that does not freeze.
 - Come in out of the wind. Your kind feels the cold more than most.
 
@@ -11128,7 +11128,7 @@ names neither and calls neither he or she.
 - Acceptable. Kilmorph's children are better traders than they are survivors.
 
 #### Thanks for a gift
-- A gift from the Luchuirp. I hope it was not one of your golems; they rust here.
+- A gift from the Luchuirians. I hope it was not one of your golems; they rust here.
 - I accept. Your cities may keep their roofs a while longer.
 - Generous. When the glaciers come again, I may tell them to go around your workshops.
 
@@ -11140,7 +11140,7 @@ names neither and calls neither he or she.
 #### Agrees to peace
 - Peace. Go back to your workshops while they still stand.
 - I accept. Your golems have done enough marching in the snow.
-- Enough. Rebuild your cities, Luchuirp. I have no need to crush them twice.
+- Enough. Rebuild your cities, Luchuirian. I have no need to crush them twice.
 
 #### Refuses peace
 - No. Your cities crumbled once. They will crumble again.
@@ -11152,10 +11152,10 @@ names neither and calls neither he or she.
 - No. Your golems can dig it up for you.
 - Not a thing, gnome. The ice gave nothing to your ancestors, and I give nothing to you.
 
-### Illians → Malakim
+### Illiand → Malakim
 
 #### First contact
-- The Malakim. Your faith in Lugus began in the Shadowed Vale, in a light I tore through the mist. You owe your god to me.
+- The Malakimites. Your faith in Lugus began in the Shadowed Vale, in a light I tore through the mist. You owe your god to me.
 - Children of the sun. You will find the sun does not reach everywhere, and never into my halls.
 - Desert folk. You have never seen real snow, have you? I will show you.
 
@@ -11171,13 +11171,13 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, children of the desert. Shelter from my wind; your robes are thin.
-- The Malakim, come to see the cold for themselves. Look your fill.
+- The Malakimites, come to see the cold for themselves. Look your fill.
 - Even the sun must set, and visit the night now and then. Sit.
 
 #### Greeting (hostile)
 - Your Radiant Guard stares at my borders as if the sun could melt them. It cannot.
 - I know what your priests call me. A shadow. A shadow needs a light to cast it, remember.
-- You hate the cold, Malakim. The cold does not care. Speak.
+- You hate the cold, Malakimite. The cold does not care. Speak.
 
 #### Accepts a deal
 - Agreed. Your Empyrean prizes fairness; this was fair.
@@ -11201,7 +11201,7 @@ names neither and calls neither he or she.
 
 #### Refuses peace
 - No. Your sun rose because I let it. I mean to see it set.
-- Peace with the Malakim? Not while a single temple of Lugus still blazes.
+- Peace with the Malakimites? Not while a single temple of Lugus still blazes.
 - Your light is fading at the edges, I see. I will keep pressing.
 
 #### Rejects a demand
@@ -11209,7 +11209,7 @@ names neither and calls neither he or she.
 - No. Ask your sun for it; it gives so freely.
 - The desert is barren for a reason. I will not water it.
 
-### Illians → Mercurians
+### Illiand → Heaven
 
 #### First contact
 - Angels who broke the Compact. So did my god. We have that in common, at least.
@@ -11266,10 +11266,10 @@ names neither and calls neither he or she.
 - No. Angels who disobey their lords have no right to command me.
 - Ask the hells for tribute, angel; you spend half your days there. There is none for you in the snow.
 
-### Illians → Sheaim
+### Illiand → Sheaim
 
 #### First contact
-- The Sheaim, who want the world to end. I want it to sleep. There is a difference.
+- The Sheaimites, who want the world to end. I want it to sleep. There is a difference.
 - Gate-openers. I hear your master once crawled through the mire of Mulcarn. Did it leave a chill?
 - You long for the end of creation. Let me show you a gentler end: snow, and silence.
 
@@ -11279,13 +11279,13 @@ names neither and calls neither he or she.
 - The end of the world will come when I say so, not when your rituals do.
 
 #### Refuses to talk
-- No. Talking to the Sheaim is talking to the end of everything.
+- No. Talking to the Sheaimites is talking to the end of everything.
 - Your envoy speaks of doom. I have heard better from the wind.
 - Go back to your rituals. I do not barter with the apocalypse.
 
 #### Greeting (friendly)
 - Welcome, gate-opener. We both find this green world wearisome.
-- The Sheaim at my hearth. Do sit, and tell me how the world will end. I like to know.
+- The Sheaimites at my hearth. Do sit, and tell me how the world will end. I like to know.
 - You want endings, I want stillness. We may find much to agree on.
 
 #### Greeting (hostile)
@@ -11299,7 +11299,7 @@ names neither and calls neither he or she.
 - Acceptable. Even the end of the world needs supplies, it seems.
 
 #### Thanks for a gift
-- The Sheaim, giving things away. Is the end so near already?
+- The Sheaimites, giving things away. Is the end so near already?
 - I accept, and I will use it to delay your apocalypse.
 - Generous. I will spend it keeping the world alive long enough to freeze it properly.
 
@@ -11315,7 +11315,7 @@ names neither and calls neither he or she.
 
 #### Refuses peace
 - No. Your gates are an affront to my winter.
-- Peace with the Sheaim? There is nothing to be peaceful about at the end of the world.
+- Peace with the Sheaimites? There is nothing to be peaceful about at the end of the world.
 - You want the end, gate-opener. I am giving it to you.
 
 #### Rejects a demand
@@ -11323,7 +11323,7 @@ names neither and calls neither he or she.
 - No. You will not need it at the end of the world anyway.
 - Nothing. What use is treasure to a people who mean to burn the world it lies in?
 
-### Illians → Sidar
+### Illiand → Sidara
 
 #### First contact
 - The Sidar. Shades in grey, watching the world from your hidden cities. My Illians watched from the caverns of Letum Frigus for an age. We know the waiting.
@@ -11380,7 +11380,7 @@ names neither and calls neither he or she.
 - No. You need nothing, grey ones; that is your whole creed.
 - Nothing. A people who cut away their own desires should not be making demands.
 
-### Illians → Svartalfar
+### Illiand → Svartalfheim
 
 #### First contact
 - The Winter Court. When spring never came, your queens ruled for an age. You should thank my god for that.
@@ -11437,9 +11437,9 @@ names neither and calls neither he or she.
 - No. Esus sells his miracles; go and buy one.
 - Nothing. Your court grew fat on the long winter. It is you who should be paying.
 
-## Infernal
+## Hell
 
-### Infernal → Amurites
+### Hell → Amuria
 
 #### First contact
 - The Amurites. Your Kylorin banished my kind from Patria when he shut the portals. Look who found the door again.
@@ -11496,7 +11496,7 @@ names neither and calls neither he or she.
 - Study this answer carefully: no.
 - A tribute from hell? Your bureaucrats would need a new form for that, and I will not fill it in.
 
-### Infernal → Balseraphs
+### Hell → Balseraphia
 
 #### First contact
 - The Balseraphs. Your court raises its children among imps, I hear. We should get on famously.
@@ -11553,10 +11553,10 @@ names neither and calls neither he or she.
 - No. The flames do not juggle.
 - Nothing. Ask your imps; they owe you more than I do.
 
-### Infernal → Bannor
+### Hell → Bannor
 
 #### First contact
-- The Bannor. You were ours once, in the ash. Your angel stole you away. We remember every name.
+- The Bannorians. You were ours once, in the ash. Your angel stole you away. We remember every name.
 - Your ancestors ran across the plains of ash with my hounds at their heels. Do you still dream of it?
 - One of you stayed behind to hold the door, you know. Donal Lugh still fights in the pit. Shall I tell him you said hello?
 
@@ -11571,7 +11571,7 @@ names neither and calls neither he or she.
 - I have nothing to say to the runaways of the ash, except come home.
 
 #### Greeting (friendly)
-- The Bannor, come willingly to hell's door. What an improvement.
+- The Bannorians, come willingly to hell's door. What an improvement.
 - Even crusaders get tired, [CT_NAME]. Sit, rest, and tell me what you want.
 - Your people know the pit better than any. Perhaps you know what we can offer.
 
@@ -11581,7 +11581,7 @@ names neither and calls neither he or she.
 - Your priests preach against us at every altar. Speak.
 
 #### Accepts a deal
-- Agreed. A contract with the Bannor, at last. The pit will be laughing for ages.
+- Agreed. A contract with the Bannorians, at last. The pit will be laughing for ages.
 - Done. Your Order would burn you for this. I find that delightful.
 - Acceptable. Junil will not like it, but Junil does not have to.
 
@@ -11596,24 +11596,24 @@ names neither and calls neither he or she.
 - Refused. Hell does not take promises, only payment.
 
 #### Agrees to peace
-- Peace. But know that every Bannor soldier who dies will still come to me.
+- Peace. But know that every Bannorian soldier who dies will still come to me.
 - Very well. Go back to your fortress farms. I know where they are.
 - Enough. Rest, crusaders. Hell can wait for you.
 
 #### Refuses peace
 - You stole yourselves out of hell. I am not done collecting.
 - No. Your Basilicas burn so well.
-- Peace with the Bannor? Not while you still pray for my destruction.
+- Peace with the Bannorians? Not while you still pray for my destruction.
 
 #### Rejects a demand
 - Demand of hell? You fled from us; you do not get to make demands.
 - No. Junil can pay your tithes.
 - You would demand something from me? Have you forgotten what we did to your ancestors?
 
-### Infernal → Calabim
+### Hell → Calabim
 
 #### First contact
-- The Calabim. Every soul your vampires drink is a soul stolen from my fires. We must talk about that.
+- The Calabimites. Every soul your vampires drink is a soul stolen from my fires. We must talk about that.
 - Vampire lords and their herds. You keep cattle; I keep souls. We are almost colleagues.
 - You devour men's spirits rather than let them fall where they belong. Thief.
 
@@ -11630,7 +11630,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Ah, the vampire princes. Come, let us discuss the division of the spoils.
 - [CT_NAME], your nobility has such refined cruelty. I could learn from it.
-- The Calabim, at my table. Shall we talk about how to make cattle of the world?
+- The Calabimites, at my table. Shall we talk about how to make cattle of the world?
 
 #### Greeting (hostile)
 - You eat the souls that should come to me. Do you know what I do to thieves?
@@ -11643,7 +11643,7 @@ names neither and calls neither he or she.
 - Acceptable. Now stop drinking from my supply.
 
 #### Thanks for a gift
-- A gift from the Calabim. It does not quite make up for the souls you swallow, but it is a start.
+- A gift from the Calabimites. It does not quite make up for the souls you swallow, but it is a start.
 - I accept. You know how to treat a lord of hell.
 - How generous. Feed well, vampire; you will come to me eventually.
 
@@ -11667,7 +11667,7 @@ names neither and calls neither he or she.
 - No. Hell does not feed leeches.
 - Nothing. You have already taken enough souls from me.
 
-### Infernal → Clan of Embers
+### Hell → Clan of Embers
 
 #### First contact
 - Children of Bhall. Your goddess fell because she listened to Agares. Will you listen too?
@@ -11687,7 +11687,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - The orcs of Braduk. Your goddess fell to a whisper. Listen to mine.
 - [CT_NAME], your clans burn and pillage with real enthusiasm. I respect that.
-- Come, orc. Your clans and my legions both hate the Bannor. That is a fine place to begin.
+- Come, orc. Your clans and my legions both hate the Bannorians. That is a fine place to begin.
 
 #### Greeting (hostile)
 - You sacrifice humans to your fallen goddess. Their souls come to me anyway.
@@ -11721,10 +11721,10 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - Demand of hell? Your goddess listened to Agares once. Ask her how that ended.
-- No. Go and pull your tribute out of a Bannor village, like an honest orc.
+- No. Go and pull your tribute out of a Bannorian village, like an honest orc.
 - Nothing. Your clans take; they do not demand.
 
-### Infernal → Doviello
+### Hell → Doviella
 
 #### First contact
 - The Doviello. You cull your weak the way wolves do. In hell we would call that a promising start.
@@ -11781,36 +11781,36 @@ names neither and calls neither he or she.
 - No. Take it by force, if your pack can.
 - Nothing. A wolf that begs at hell's door ends up on a spit.
 
-### Infernal → Elohim
+### Hell → Elohim
 
 #### First contact
-- The Elohim. Keepers of holy places, guardians of the weak. Every one of you will look lovely in the pit.
+- The Elohimites. Keepers of holy places, guardians of the weak. Every one of you will look lovely in the pit.
 - Your monks' purity wards off things like me, they say. Let us find out how far it reaches.
 - You stood witness to the Compact, monk. Hell never signed it. Remember that.
 
 #### Declares war
 - Your shrines will be our altars. Your sacred sites will be our gates.
 - I will make your monks watch their holy places burn, and then I will take the monks.
-- The last time the Elohim made peace with hell, it ended in a house full of blood. This war will end worse.
+- The last time the Elohimites made peace with hell, it ended in a house full of blood. This war will end worse.
 
 #### Refuses to talk
-- No. Elohim treaties are written in tears, and I have no use for tears that are not mine to cause.
+- No. Elohimite treaties are written in tears, and I have no use for tears that are not mine to cause.
 - I do not bargain with saints. I break them.
 - Go back to your shrines, monk. Pray I do not follow you home.
 
 #### Greeting (friendly)
-- The Elohim at my gate, unarmed as always. Brave, or foolish?
+- The Elohimites at my gate, unarmed as always. Brave, or foolish?
 - Come, keeper. You tend the dying and I receive them. We are in the same trade, at different ends.
 - [CT_NAME], even saints have needs. Tell me yours.
 
 #### Greeting (hostile)
 - Your monks sanctify the land against my taint. It washes off.
-- You look at me as if you remember the last time the Elohim trusted hell. Good. Keep remembering.
+- You look at me as if you remember the last time the Elohimites trusted hell. Good. Keep remembering.
 - Speak, priest. Your purity makes my teeth ache.
 
 #### Accepts a deal
 - Agreed. Read every word, saint. Hell keeps its treaties to the letter, and only to the letter.
-- Done. A bargain with the Elohim; the pit will be talking of it for an age.
+- Done. A bargain with the Elohimites; the pit will be talking of it for an age.
 - Acceptable. Go home to your shrines, and sleep well, if you can.
 
 #### Thanks for a gift
@@ -11826,7 +11826,7 @@ names neither and calls neither he or she.
 #### Agrees to peace
 - Peace. All that came before is forgiven, as the treaties say. Every word of it binding.
 - As you like. Go and tend your sacred sites. Lock your doors at night.
-- Enough. The Elohim always come round to peace in the end, and hell can always wait.
+- Enough. The Elohimites always come round to peace in the end, and hell can always wait.
 
 #### Refuses peace
 - No. You signed with hell once and paid for it. I want you to pay again.
@@ -11835,20 +11835,20 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - A demand? Your monks carry no weapons, and you think you can carry threats?
-- No. The Elohim give; they do not take. Do not forget yourselves.
+- No. The Elohimites give; they do not take. Do not forget yourselves.
 - Nothing. Pray for it instead; you are good at that.
 
-### Infernal → Grigori
+### Hell → Grigori
 
 #### First contact
-- The Grigori, who trust no god. Wise. But the lords of the pit are not gods, and we are much closer.
+- The Grigorites, who trust no god. Wise. But the lords of the pit are not gods, and we are much closer.
 - Your creed says the heavens the gods built are counterfeit. You never said that of hell, did you?
 - A people who walked away from the gods' war. How sad; the war followed you.
 
 #### Declares war
 - You refuse to believe in the gods. You will believe in me.
 - Your adventurers wanted heroes' deaths. They will get heroes' afterlives, and those are very long.
-- No god protects the Grigori. That is precisely why I came first to you.
+- No god protects the Grigorites. That is precisely why I came first to you.
 
 #### Refuses to talk
 - No. Your famous counsel is wasted on the damned.
@@ -11863,7 +11863,7 @@ names neither and calls neither he or she.
 #### Greeting (hostile)
 - Your adventurers hunt my demons for sport. Speak, before I hunt yours.
 - Your people call my Ashen Veil a cult of murderers. They are; they are also mine.
-- Speak, Grigori. A lack of faith is not a shield.
+- Speak, Grigorite. A lack of faith is not a shield.
 
 #### Accepts a deal
 - Agreed. You trust no one, so I know you read the terms. Good.
@@ -11895,10 +11895,10 @@ names neither and calls neither he or she.
 - No. Rely on yourselves, as you are always telling the world.
 - Nothing. Your creed teaches self-reliance. Practise it.
 
-### Infernal → Hippus
+### Hell → Hippus
 
 #### First contact
-- The Hippus. You rode beside Kylorin when he drove my kind out of Patria. Did you think we would forget?
+- The Hippians. You rode beside Kylorin when he drove my kind out of Patria. Did you think we would forget?
 - Horse lords and sell-swords. I pay very well, in coin you have never seen.
 - Your horses shy from my hounds already. Wise beasts.
 
@@ -11915,7 +11915,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome, horse lord. I am always hiring.
 - Your companies fight for gold, [CT_NAME]. I offer more than gold.
-- The Hippus at my gate. Your horses are trembling; you are not. Good.
+- The Hippians at my gate. Your horses are trembling; you are not. Good.
 
 #### Greeting (hostile)
 - Your companies have been selling their lances against me. Who paid more?
@@ -11945,14 +11945,14 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. Your companies are breaking, and I want to watch them run.
 - Peace? You hunted my kind across Patria. Now be hunted.
-- No one outruns the Hippus, they say. No one outruns hell either.
+- No one outruns the Hippians, they say. No one outruns hell either.
 
 #### Rejects a demand
 - A demand? Mercenaries are paid for their work, not given gifts for their gall.
 - No. Your lances have been for sale to my enemies; let my enemies pay you.
 - Nothing. Go and raid your own cousins for it, as you always have.
 
-### Infernal → Illians
+### Hell → Illiand
 
 #### First contact
 - The Illians. I have walked through the mire of Mulcarn, below. It was cold and dull. Rather like you.
@@ -12009,7 +12009,7 @@ names neither and calls neither he or she.
 - No. The flames give nothing to the cold.
 - Nothing. Go and freeze.
 
-### Infernal → Khazad
+### Hell → Khazadhold
 
 #### First contact
 - The Khazad. Your Stonewardens say hell burns hotter than any forge. They are right. Come and see.
@@ -12066,10 +12066,10 @@ names neither and calls neither he or she.
 - No. Dig it up yourselves; you are good at that.
 - Nothing. Your vaults are full enough to keep you warm until I arrive.
 
-### Infernal → Kuriotates
+### Hell → Kuriotate
 
 #### First contact
-- The Kuriotates. You take in every outcast and stray in Erebus. Would you take in a demon?
+- The Kuriotes. You take in every outcast and stray in Erebus. Would you take in a demon?
 - A crown over centaurs, giants, lamia and men. So many different flavours of soul in one realm.
 - Your settlements stretch so far and so thin. Each one is a little door left open for me.
 
@@ -12084,7 +12084,7 @@ names neither and calls neither he or she.
 - Your court sends an envoy of a different race each time. Send the one who surrenders.
 
 #### Greeting (friendly)
-- Welcome, Kuriotate. Your realm opens its doors to everyone; so does mine, though it never lets them out.
+- Welcome, Kuriote. Your realm opens its doors to everyone; so does mine, though it never lets them out.
 - Your lamia command real magic, [CT_NAME]. I could teach them so much more.
 - The confederation comes to the pit. Do bring the centaurs next time; they fascinate me.
 
@@ -12123,10 +12123,10 @@ names neither and calls neither he or she.
 - No. Your realm has plenty of everything; take it from your settlements.
 - Nothing. Hell grants no asylum to your treasury.
 
-### Infernal → Lanun
+### Hell → Lanun
 
 #### First contact
-- The Lanun. Your sea god stopped answering your prayers an age ago. Hell always answers.
+- The Lanunese. Your sea god stopped answering your prayers an age ago. Hell always answers.
 - You sold ships to both sides when Patria tore itself apart. A people after my own heart.
 - Captains who answer to no one. You will all answer to me, in the end.
 
@@ -12143,7 +12143,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome, captain. You have no god who answers, and neither, strictly, do I.
 - Your Overlords drive their dreamers mad, [CT_NAME]. I prefer despair. We could compare methods.
-- The Lanun come to hell. I hear you will trade with anyone, and I am anyone.
+- The Lanunese come to hell. I hear you will trade with anyone, and I am anyone.
 
 #### Greeting (hostile)
 - Your ships smuggle my prey out of my reach. That stops now.
@@ -12180,7 +12180,7 @@ names neither and calls neither he or she.
 - No. Ask the Overlords; their gifts come with madness attached, but at least they come.
 - Nothing. Hell pays no tolls to the sea.
 
-### Infernal → Ljosalfar
+### Hell → Ljosalfheim
 
 #### First contact
 - The Ljosalfar. Your priests of Leaves say there is no rebirth for those exiled to hell. Your priests are right.
@@ -12237,10 +12237,10 @@ names neither and calls neither he or she.
 - No. Ask Cernunnos; he is new to being a god, and may still be generous.
 - Nothing. Hell is not a grove for you to harvest.
 
-### Infernal → Luchuirp
+### Hell → Luchuirp
 
 #### First contact
-- The Luchuirp. You build servants without souls. How wasteful; the soul is the only part worth having.
+- The Luchuirians. You build servants without souls. How wasteful; the soul is the only part worth having.
 - Gnome artificers. Your miners keep turning up pieces of Mammon's hoard in the deep shafts. Do keep digging.
 - Little makers of golems. Your clockwork men cannot feel pain. Fortunately, their makers can.
 
@@ -12257,7 +12257,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome, builder. Hell always has work for clever hands.
 - Your golems are marvels, [CT_NAME]. Imagine one with a demon inside it instead of a spell.
-- The Luchuirp at hell's door. Mind your step; the hounds are taller than you.
+- The Luchuirians at hell's door. Mind your step; the hounds are taller than you.
 
 #### Greeting (hostile)
 - Your golems trample my imps into the mud. Speak, before I take them apart.
@@ -12294,10 +12294,10 @@ names neither and calls neither he or she.
 - No. Kilmorph hands out gifts to her children. I do not.
 - Nothing, gnome. Not a cog.
 
-### Infernal → Malakim
+### Hell → Malakim
 
 #### First contact
-- The Malakim. Your desert is already halfway to hell. I could finish the work for you.
+- The Malakimites. Your desert is already halfway to hell. I could finish the work for you.
 - Children of Lugus. You worship the sun. How sweet. Let me show you a fire that never sets.
 - Desert folk with an elf's faith. Lugus' light will not reach you in the pit.
 
@@ -12314,7 +12314,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome, desert wanderer. You know heat; you will find hell homely.
 - Your Empyrean gives an equal voice to small and great, [CT_NAME]. I give an equal fate to them.
-- The Malakim at my door. Do not stare at the flames; they are not your sun.
+- The Malakimites at my door. Do not stare at the flames; they are not your sun.
 
 #### Greeting (hostile)
 - Your Radiant Guard burns my demons. It hurts, a little. Speak.
@@ -12351,7 +12351,7 @@ names neither and calls neither he or she.
 - No. Lugus gives; hell takes.
 - Nothing. You chose a god of light, and he gave you sand. Do not ask me to make up the difference.
 
-### Infernal → Mercurians
+### Hell → Heaven
 
 #### First contact
 - The Mercurians. Of course you followed us up. You always do.
@@ -12408,10 +12408,10 @@ names neither and calls neither he or she.
 - No. You came to take my life, not my gold. Try for the one you came for.
 - Nothing. Carve that into your skin.
 
-### Infernal → Sheaim
+### Hell → Sheaim
 
 #### First contact
-- The Sheaim. One of yours slipped out of Camulos' prisons, I hear. Hell noticed.
+- The Sheaimites. One of yours slipped out of Camulos' prisons, I hear. Hell noticed.
 - Gate-openers. You and I both work at thinning the walls of creation. For very different reasons.
 - You want creation to end. I want it full of mortals for me to collect. We should talk.
 
@@ -12426,7 +12426,7 @@ names neither and calls neither he or she.
 - I do not barter with people who would burn the market down.
 
 #### Greeting (friendly)
-- The Sheaim at hell's door. You know the way well enough.
+- The Sheaimites at hell's door. You know the way well enough.
 - Your rituals thin the walls of creation, [CT_NAME]. I like a thin wall.
 - Come in, gate-opener. Let us discuss how the world ends, and who gets to keep the pieces.
 
@@ -12441,7 +12441,7 @@ names neither and calls neither he or she.
 - Acceptable. Your gate-magic is useful. Keep it pointed elsewhere.
 
 #### Thanks for a gift
-- A gift from the Sheaim. Generosity at the end of the world. How touching, and how pointless.
+- A gift from the Sheaimites. Generosity at the end of the world. How touching, and how pointless.
 - I accept. Ceridwen would not like this, I suspect.
 - How generous. I will use it to keep the world going a little longer; I need it full of sinners.
 
@@ -12457,7 +12457,7 @@ names neither and calls neither he or she.
 
 #### Refuses peace
 - No. I need the world intact, and you do not.
-- Peace with the Sheaim? You would just open another gate behind my back.
+- Peace with the Sheaimites? You would just open another gate behind my back.
 - Your gates are closing, one by one. I mean to close them all.
 
 #### Rejects a demand
@@ -12465,7 +12465,7 @@ names neither and calls neither he or she.
 - No. Ask Ceridwen, who opened your prison. Let her pay for her own apocalypse.
 - Nothing. The end of the world will not be funded by hell.
 
-### Infernal → Sidar
+### Hell → Sidara
 
 #### First contact
 - The Sidar. You sold pieces of your souls for endless life. Whoever bought them, I will pay more for the rest.
@@ -12522,7 +12522,7 @@ names neither and calls neither he or she.
 - No. You traded your soul for time. Trade some time for gold.
 - Nothing. Shades need nothing; you have said so for centuries.
 
-### Infernal → Svartalfar
+### Hell → Svartalfheim
 
 #### First contact
 - The Svartalfar. A god who sells his miracles for a price. Esus and hell are in the same trade.
@@ -12579,9 +12579,9 @@ names neither and calls neither he or she.
 - No. Your court has lied its way into enough wealth.
 - Nothing. The dark gives nothing to those who live in it.
 
-## Khazad
+## Khazadhold
 
-### Khazad → Amurites
+### Khazadhold → Amuria
 
 #### First contact
 - Amurites. A whole nation of spell-weavers. Our grandfathers traded their finest work to your kind for illusions that vanished by morning. We remember.
@@ -12638,7 +12638,7 @@ names neither and calls neither he or she.
 - No. The Khazad were cheated by mages once. Never again.
 - Not a single coin. You can transmute lead into gold, can't you? Then do it.
 
-### Khazad → Balseraphs
+### Khazadhold → Balseraphia
 
 #### First contact
 - The Balseraphs. Masks and tricks and painted faces. Everything a dwarf hates, all in one court.
@@ -12695,10 +12695,10 @@ names neither and calls neither he or she.
 - Not a coin. You'd only spend it on more masks.
 - Ah, no, I'll not be shoved around by a clown.
 
-### Khazad → Bannor
+### Khazadhold → Bannor
 
 #### First contact
-- The Bannor. Every farm a fort, every peasant a soldier. Now that's a people who understand walls.
+- The Bannorians. Every farm a fort, every peasant a soldier. Now that's a people who understand walls.
 - Crusaders of Junil, eh? We follow Kilmorph, and she doesn't ask for unquestioning obedience. Just honest work.
 - Your Halls are full of merchants from every land, I hear. Good. The Khazad are always looking for a new market.
 
@@ -12713,17 +12713,17 @@ names neither and calls neither he or she.
 - Ach, away with your priest-talk. Come back when you've something to pay with.
 
 #### Greeting (friendly)
-- Ah, the Bannor! Disciplined, honest and well armed. My kind of neighbour.
+- Ah, the Bannorians! Disciplined, honest and well armed. My kind of neighbour.
 - Come in, crusader. We'll not talk religion, and we'll get on fine.
 - Welcome. Your Orders buy good steel, and we make the best. Shall we talk business?
 
 #### Greeting (hostile)
 - Your priests keep adding names to their list of the damned. I hope ours isn't on it, for your sake.
 - Your Crusaders marched a bit close to our mines last season. Speak.
-- I'll hear you out, Bannor, but I'm in no mood for preaching.
+- I'll hear you out, Bannorian, but I'm in no mood for preaching.
 
 #### Accepts a deal
-- Agreed! A Bannor contract, signed and sealed. As solid as one of your fortresses.
+- Agreed! A Bannorian contract, signed and sealed. As solid as one of your fortresses.
 - Done. You drive a hard bargain, crusader, but a fair one.
 - A fine trade. Junil's people know the value of good iron.
 
@@ -12752,10 +12752,10 @@ names neither and calls neither he or she.
 - No. Your Order can collect from its own faithful.
 - Your priests may tax the faithful. The Khazad keep faith with Kilmorph and with our ledgers, and neither owes you a copper.
 
-### Khazad → Calabim
+### Khazadhold → Calabim
 
 #### First contact
-- The Calabim. Vampires, ruling over herds of men. Kilmorph made us from stone; there's no blood in us worth drinking.
+- The Calabimites. Vampires, ruling over herds of men. Kilmorph made us from stone; there's no blood in us worth drinking.
 - Blood-drinkers. I hear you keep your people like cattle. We keep our people in good stone halls with food on the table.
 - Vampire lords. You'd best know that dwarves don't make good bloodpets. Too stubborn by half.
 
@@ -12770,7 +12770,7 @@ names neither and calls neither he or she.
 - We don't parley with things that feed on people. Out.
 
 #### Greeting (friendly)
-- Ah, the Calabim. Come in, but keep your teeth to yourselves.
+- Ah, the Calabimites. Come in, but keep your teeth to yourselves.
 - You're a strange folk, vampire, but you pay in gold, and gold's the same no matter who holds it.
 - Welcome. You'll find no throats down here, only ledgers. Shall we open them?
 
@@ -12785,7 +12785,7 @@ names neither and calls neither he or she.
 - Done. Pleasure doing business, though not much pleasure.
 
 #### Thanks for a gift
-- Something from the Calabim with no blood on it? It's not cursed, is it?
+- Something from the Calabimites with no blood on it? It's not cursed, is it?
 - I'm obliged. I hope none of your herd went hungry for it.
 - Well now. A vampire giving instead of taking. That's a new one.
 
@@ -12809,7 +12809,7 @@ names neither and calls neither he or she.
 - No. Go drain your own people, if you need more.
 - Not a single coin. Our gold is not your blood to drink.
 
-### Khazad → Clan of Embers
+### Khazadhold → Clan of Embers
 
 #### First contact
 - The Clan of Embers. We fought a goblin war not long back. I hope you've brought better manners than they did.
@@ -12866,7 +12866,7 @@ names neither and calls neither he or she.
 - No. Orcs take; dwarves trade. You'll get nothing for nothing.
 - Not a nail. Go and beg at your sacred fire.
 
-### Khazad → Doviello
+### Khazadhold → Doviella
 
 #### First contact
 - The Doviello. Wolf-folk of the north. You leave your fallen for the snow; we carve ours into the rune halls. We're not much alike.
@@ -12923,10 +12923,10 @@ names neither and calls neither he or she.
 - No. Your creed says the strong take from the weak. Look around; we're the strong ones here.
 - Not a scrap, wolf. Go and hunt.
 
-### Khazad → Elohim
+### Khazadhold → Elohim
 
 #### First contact
-- The Elohim. Keepers of holy places. We keep vaults. It's much the same work, though we lock our doors better.
+- The Elohimites. Keepers of holy places. We keep vaults. It's much the same work, though we lock our doors better.
 - Pilgrims and monks. You're the most trusted folk in Erebus, they say. That's a fine thing in a trading partner.
 - Your monks carry no weapons? Then you'll be needing someone to make you good strong locks.
 
@@ -12938,25 +12938,25 @@ names neither and calls neither he or she.
 #### Refuses to talk
 - No. You'll talk of mercy, and I've heard it all before.
 - Your monks can sit at our gates and meditate. We're not coming out.
-- Not now, Elohim. Come back when your purse is open and your sermon's shut.
+- Not now, Elohimite. Come back when your purse is open and your sermon's shut.
 
 #### Greeting (friendly)
-- Ah, the Elohim! Honest folk. Come in, come in.
+- Ah, the Elohimites! Honest folk. Come in, come in.
 - Welcome, pilgrim. Kilmorph's halls are holy too, in their way. Mind the steps; they're older than your order.
 - The Khazad respect anyone who keeps their word, and you've kept yours for ages. Sit.
 
 #### Greeting (hostile)
 - Your monks keep wandering into our mines looking for holy relics. There's only ore down there.
-- Speak, Elohim. I've no time for preaching today.
+- Speak, Elohimite. I've no time for preaching today.
 - You look at our forges as if they offended you. Speak.
 
 #### Accepts a deal
-- Agreed! A deal with the Elohim is as good as carved in stone.
+- Agreed! A deal with the Elohimites is as good as carved in stone.
 - Done. Your word's good, and so is ours.
 - A fine trade. Your monks drive a gentle bargain, but they drive it straight.
 
 #### Thanks for a gift
-- A gift from the Elohim. I'm touched, truly.
+- A gift from the Elohimites. I'm touched, truly.
 - Well, I'm obliged. Your charity's famous, and now I see why.
 - Thank you. Kilmorph will remember your kindness, and so will our ledgers.
 
@@ -12976,44 +12976,44 @@ names neither and calls neither he or she.
 - Your warrior monks fight well with bare hands. Not well enough.
 
 #### Rejects a demand
-- A demand from the Elohim? You're meant to be the giving sort.
+- A demand from the Elohimites? You're meant to be the giving sort.
 - No. Your monks took vows of poverty; I'd hate to tempt them.
 - Not a coin. Your order lived on charity through the whole Age of Ice; ask your charity.
 
-### Khazad → Grigori
+### Khazadhold → Grigori
 
 #### First contact
-- The Grigori. No gods, no masters, just your own two hands. A dwarf can respect that.
+- The Grigorites. No gods, no masters, just your own two hands. A dwarf can respect that.
 - Adventurers, eh? Every one of your heroes wants to go poking about in someone else's tunnels. Not ours, if you please.
 - You've turned your backs on the gods; we turned ours on most of the world. Perhaps we'll get along.
 
 #### Declares war
 - Your heroes are mighty, they say. Let's see a hero hold up against dwarven siegecraft.
-- You lead yourselves, Grigori. We'll see how well you lead yourselves under cannon fire.
+- You lead yourselves, Grigorite. We'll see how well you lead yourselves under cannon fire.
 - Your adventurers come looting through our holds. We'll send them home in pieces.
 
 #### Refuses to talk
 - No. Your famous counsel's wasted on us till the fighting's done.
 - Go home and think for yourselves, as you're so fond of doing.
-- Not now, Grigori. Our ears are full of the sound of hammers.
+- Not now, Grigorite. Our ears are full of the sound of hammers.
 
 #### Greeting (friendly)
-- Welcome, Grigori. Free folk, standing on your own feet. Come in.
+- Welcome, Grigorite. Free folk, standing on your own feet. Come in.
 - Ah, the godless! No offence meant. Sit.
 - You don't pray and we don't preach. We'll get on fine.
 
 #### Greeting (hostile)
 - Your adventurers keep turning up in our mines with empty sacks and leaving with full ones. Speak.
 - You tell our miners Kilmorph doesn't care for them. She does. Speak, and mind your tongue.
-- Speak, Grigori. If it's another lecture on the gods, save your breath for the climb home.
+- Speak, Grigorite. If it's another lecture on the gods, save your breath for the climb home.
 
 #### Accepts a deal
 - Agreed. No god to swear by, so you swore by your own name. Good enough for me.
-- Done. You bargain like a dwarf, Grigori. That's a compliment.
+- Done. You bargain like a dwarf, Grigorite. That's a compliment.
 - A fair trade, by our reckoning and by yours.
 
 #### Thanks for a gift
-- A gift from the Grigori? Well, I'm obliged, and I'll not ask which ruin your adventurers dug it out of.
+- A gift from the Grigorites? Well, I'm obliged, and I'll not ask which ruin your adventurers dug it out of.
 - Thank you. You didn't need a god to tell you to be generous, did you?
 - I accept it gladly. Your heroes are welcome to a drink in our halls.
 
@@ -13030,18 +13030,18 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. Your heroes are still at our gates.
 - Peace? Not until your adventurers have learned to leave our holds alone.
-- You rely on yourselves, Grigori. Rely on yourselves to survive this.
+- You rely on yourselves, Grigorite. Rely on yourselves to survive this.
 
 #### Rejects a demand
 - A demand? You're the ones who say a free folk earns its own way.
 - No. Earn it, as your creed says.
 - Not a coin. Go and adventure for it.
 
-### Khazad → Hippus
+### Khazadhold → Hippus
 
 #### First contact
-- The Hippus. Your raiders once took a dwarven company with nets and bolas. Then the muskets came out. Remember?
-- Horse lords. They say no one outruns the Hippus. Musket balls do.
+- The Hippians. Your raiders once took a dwarven company with nets and bolas. Then the muskets came out. Remember?
+- Horse lords. They say no one outruns the Hippians. Musket balls do.
 - Mercenaries, aye? We've gold and you've lances. That could be fine business, if you keep your hands off our caravans.
 
 #### Declares war
@@ -13056,7 +13056,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, horse lord. Leave the beast outside; our halls weren't built for it.
-- The Hippus at our gate, and not raiding! Come in, we've a contract to discuss.
+- The Hippians at our gate, and not raiding! Come in, we've a contract to discuss.
 - Sit, rider. Your companies want gold, and we've plenty. Let's talk.
 
 #### Greeting (hostile)
@@ -13065,17 +13065,17 @@ names neither and calls neither he or she.
 - Speak, rider, before I start counting the horses I'm owed.
 
 #### Accepts a deal
-- Agreed! A Hippus contract, and an honest one. I'll have the scribes frame it.
+- Agreed! A Hippian contract, and an honest one. I'll have the scribes frame it.
 - Done. Your companies keep their word, I'll give you that.
 - A fair trade. Spend it on fodder.
 
 #### Thanks for a gift
-- From the Hippus, and no invoice attached? I'll frame the empty space where it should be.
+- From the Hippians, and no invoice attached? I'll frame the empty space where it should be.
 - I'm obliged. Perhaps the old grudge can rest a while.
 - Thank you. Next time you pass through the hills, our gates will be open.
 
 #### Turns down a deal
-- No. We hire Hippus companies at a fair rate; we don't buy their leftovers at a dear one.
+- No. We hire Hippian companies at a fair rate; we don't buy their leftovers at a dear one.
 - Ach, that's a horse-trader's price, and I've seen the horse. No.
 - Not good enough, rider. You can't rush a dwarf into a bad deal; we don't run.
 
@@ -13087,14 +13087,14 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. You've raided us once too often.
 - Peace? Our roads aren't safe for a single cart yet. Not yet.
-- No one outruns the Hippus? Fine. We'll see who outlasts.
+- No one outruns the Hippians? Fine. We'll see who outlasts.
 
 #### Rejects a demand
 - You'll have to raid us for it, and you know how that went last time.
 - No. Your companies get paid for work, not for nothing.
 - Not a coin, rider. Earn it with your lances.
 
-### Khazad → Illians
+### Khazadhold → Illiand
 
 #### First contact
 - The Illians. Your god's winter lasted six generations up top. Down in the Underhome, we hardly noticed.
@@ -13151,7 +13151,7 @@ names neither and calls neither he or she.
 - No. Your winter took enough from the world as it is.
 - Not a coin. Mulcarn's gone, and his old priests make no demands of us.
 
-### Khazad → Infernal
+### Khazadhold → Hell
 
 #### First contact
 - Demons. Our Stonewardens warned us: hell burns hotter than any forge, and the foolish burn away like fool's gold.
@@ -13208,15 +13208,15 @@ names neither and calls neither he or she.
 - No. Mammon can fill your coffers; we won't.
 - Not a coin. The flames can find their own fuel.
 
-### Khazad → Kuriotates
+### Khazadhold → Kuriotate
 
 #### First contact
-- The Kuriotates. Centaurs, giants, lamia and men all under one crown. That's a market with a lot of mouths.
+- The Kuriotes. Centaurs, giants, lamia and men all under one crown. That's a market with a lot of mouths.
 - A confederation, is it? Well, the Khazad were a lot of squabbling clans once. We know how hard it is to hold together.
 - Your settlements are spread thin over a great deal of land. That's a great many roads to sell paving for.
 
 #### Declares war
-- Your settlements are spread thin, Kuriotate. We'll take them one by one.
+- Your settlements are spread thin, Kuriote. We'll take them one by one.
 - You'll pull back into your shell, I hear. Good. Shells are what our siege engines were made for.
 - Your giants are big, but they fall like anyone else under cannon fire.
 
@@ -13226,14 +13226,14 @@ names neither and calls neither he or she.
 - Ach, away with your courtly manners. We're busy.
 
 #### Greeting (friendly)
-- Welcome, Kuriotate. Your realm's open to all, and so is our market.
+- Welcome, Kuriote. Your realm's open to all, and so is our market.
 - Ah, the confederation. Sit; your giants will have to stand, I'm afraid. Low ceilings.
 - Come in. Your centaurs are fine soldiers, and we make fine armour. Let's talk.
 
 #### Greeting (hostile)
 - Your settlements keep creeping closer to our mines. Speak.
 - Your court is too clever by half. Say what you mean.
-- Speak, Kuriotate, and leave the lamia's magic outside.
+- Speak, Kuriote, and leave the lamia's magic outside.
 
 #### Accepts a deal
 - Agreed! A royal contract. I'll have it carved in stone.
@@ -13265,10 +13265,10 @@ names neither and calls neither he or she.
 - No. The Khazad are not one of your settlements.
 - Not a coin. Ask your many races; one of them must have some.
 
-### Khazad → Lanun
+### Khazadhold → Lanun
 
 #### First contact
-- The Lanun. Pirates and traders, they say, and no telling which you'll be on a given morning.
+- The Lanunese. Pirates and traders, they say, and no telling which you'll be on a given morning.
 - Sea-folk. You sold ships to both sides when Patria tore itself apart. A dwarf can admire the profit, if not the honour.
 - A captain's word is law on his own deck, I hear, and nowhere else. Then we'll want it in writing.
 
@@ -13283,7 +13283,7 @@ names neither and calls neither he or she.
 - Ach, you'd sell me the sea if you could. Not today.
 
 #### Greeting (friendly)
-- Ah, the Lanun! Come in, but leave your cutlass by the door.
+- Ah, the Lanunese! Come in, but leave your cutlass by the door.
 - Welcome, captain. You've goods from every shore, and we've gold from under every mountain. Let's talk.
 - Sit, captain. You've traded with every frozen tribe and every drowned port; you'll have news worth hearing.
 
@@ -13313,7 +13313,7 @@ names neither and calls neither he or she.
 - Peace, aye, and our shore batteries stay loaded, in case your word drifts.
 
 #### Refuses peace
-- No. We've had Lanun treaties before; they washed off in the first rain.
+- No. We've had Lanunese treaties before; they washed off in the first rain.
 - Peace? Your captains would each sign a different one and keep none.
 - Your harbours are still burning, captain. We'll finish the job.
 
@@ -13322,7 +13322,7 @@ names neither and calls neither he or she.
 - No. The Khazad don't pay tribute to the sea.
 - Not a coin. Your sea god's silent; ask him anyway.
 
-### Khazad → Ljosalfar
+### Khazadhold → Ljosalfheim
 
 #### First contact
 - The Ljosalfar. Elves of the forest, with magic that our old kings said could fell any warrior. We'll see.
@@ -13379,11 +13379,11 @@ names neither and calls neither he or she.
 - No. The Fellowship of Leaves can feed its own.
 - Not a coin. Elves have lived long enough to save their own.
 
-### Khazad → Luchuirp
+### Khazadhold → Luchuirp
 
 #### First contact
 - Cousins! The Open-Skiers, back under the sun. Kilmorph kept you alive beneath the ice; it does my heart good to see the old blood still about.
-- The Luchuirp. Your forefathers forgot how to dig, and the glaciers nearly took the lot of you. We never forgot.
+- The Luchuirians. Your forefathers forgot how to dig, and the glaciers nearly took the lot of you. We never forgot.
 - Heirs of Kradh-Ke-zun. Your golems are clever things, cousin, but a dwarf's own two hands never seize up in the cold.
 
 #### Declares war
@@ -13398,13 +13398,13 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Cousin! Come in, come in. The ale's cold and the forge is hot.
-- Welcome, Luchuirp. Kilmorph's children ought to stand together, above ground and below.
+- Welcome, Luchuirian. Kilmorph's children ought to stand together, above ground and below.
 - Sit down, cousin, and tell me how the golems are getting on. Still putting the plough horses out of work?
 
 #### Greeting (hostile)
 - Your golems trampled our surveyors' stakes. Is this how kin treat kin?
 - You've been selling enchanted trinkets to our miners. We've had our fill of magic tricks, cousin, even from family.
-- Speak, Luchuirp. Even kin can wear out their welcome.
+- Speak, Luchuirian. Even kin can wear out their welcome.
 
 #### Accepts a deal
 - Agreed! A bargain between Kilmorph's children; She Who Dwells Beneath would smile on it.
@@ -13436,17 +13436,17 @@ names neither and calls neither he or she.
 - No. You've your own mines; dig in them. Kilmorph taught your people that much again.
 - Not a coin. Family helps family, but family doesn't make demands at the door.
 
-### Khazad → Malakim
+### Khazadhold → Malakim
 
 #### First contact
-- The Malakim. Desert folk who follow Lugus. Your caravans cross the sands, I hear. We've goods enough to fill every one of them.
+- The Malakimites. Desert folk who follow Lugus. Your caravans cross the sands, I hear. We've goods enough to fill every one of them.
 - Children of the sun. We've lived under the mountain and you under the open sky. It'll be interesting to see what we have in common.
 - Your Empyrean gives small nations the same voice as great ones. A fair principle. We'll see whether your prices are as fair.
 
 #### Declares war
 - Your Radiant Guard shines bright, but good steel and black powder win the day in the end.
 - The desert's no place for siege engines, they say. We'll prove them wrong at your walls.
-- Lugus may light your way, Malakim. Our cannon will light up your gates.
+- Lugus may light your way, Malakimite. Our cannon will light up your gates.
 
 #### Refuses to talk
 - No. I've no wish to hear about the light of Lugus while we're at war.
@@ -13454,13 +13454,13 @@ names neither and calls neither he or she.
 - Not now. Your Vicars can weigh the merits of the case when the guns are cold.
 
 #### Greeting (friendly)
-- Welcome, Malakim. Come out of the sun and into the cool of our halls.
+- Welcome, Malakimite. Come out of the sun and into the cool of our halls.
 - Ah, the desert folk. Sit; you'll find it pleasantly dark down here, for a change.
 - Come in. Your caravans and our goods could make rich folk of us both.
 
 #### Greeting (hostile)
 - Your priests keep preaching their sun at our miners. Miners don't care for daylight. Speak.
-- Speak, Malakim. And I'll have no sermons today.
+- Speak, Malakimite. And I'll have no sermons today.
 - Your Radiant Guard marched past our hills last season with their spears shining. Speak.
 
 #### Accepts a deal
@@ -13469,7 +13469,7 @@ names neither and calls neither he or she.
 - A fair bargain. May it travel well across the sands.
 
 #### Thanks for a gift
-- Sun-gold from the desert. I'm obliged to you, Malakim.
+- Sun-gold from the desert. I'm obliged to you, Malakimite.
 - Thank you. The sun shines on our halls today, and that's a rare thing.
 - I accept, and gladly. Our caravans will remember your generosity at every oasis.
 
@@ -13486,14 +13486,14 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. Your sun-priests started this; our gunners will finish it.
 - Peace? Not while your armies stand on our hills.
-- The sun sets every evening, Malakim. Yours is setting now.
+- The sun sets every evening, Malakimite. Yours is setting now.
 
 #### Rejects a demand
 - A demand? Your Empyrean preaches fairness between nations. Point to the fairness in this.
-- No. Gold doesn't grow in the sun, Malakim. It's dug out of the dark, and it stays there.
+- No. Gold doesn't grow in the sun, Malakimite. It's dug out of the dark, and it stays there.
 - Not a coin. Your desert must have some gold buried somewhere. Dig.
 
-### Khazad → Mercurians
+### Khazadhold → Heaven
 
 #### First contact
 - Angels. You broke the Compact to go on fighting demons. A dwarf can respect a grudge that long.
@@ -13550,10 +13550,10 @@ names neither and calls neither he or she.
 - No. Even the heavens pay their debts.
 - Not a coin. Go and loot hell; there's plenty down there.
 
-### Khazad → Sheaim
+### Khazadhold → Sheaim
 
 #### First contact
-- The Sheaim. Folk who want the world to end. Who'd lend money to the likes of you?
+- The Sheaimites. Folk who want the world to end. Who'd lend money to the likes of you?
 - Gate-openers. We dwarves spent ages sealing our doors against the world. You spend yours prying open doors to worse ones.
 - You'd end creation, I hear. Then you'll pay in coin, up front. There's no credit at the end of the world.
 
@@ -13568,14 +13568,14 @@ names neither and calls neither he or she.
 - Not now. Your doom-talk curdles the ale.
 
 #### Greeting (friendly)
-- Ah, the Sheaim. Come in, but don't open anything.
+- Ah, the Sheaimites. Come in, but don't open anything.
 - Welcome, I suppose. Your gold spends the same, whatever you mean to do with the world afterwards.
 - Sit, gate-opener, and keep your rituals in your pocket. This is a respectable hall.
 
 #### Greeting (hostile)
 - Your rituals have spoiled the land near our mines; the ore comes up tainted. Speak.
 - Ending the world is terrible for business, you know. Speak.
-- Speak, Sheaim, and no prophecies.
+- Speak, Sheaimite, and no prophecies.
 
 #### Accepts a deal
 - Agreed. Payment up front, mind.
@@ -13583,7 +13583,7 @@ names neither and calls neither he or she.
 - A fair trade, and settled today. With your sort, I'll not wait for tomorrow.
 
 #### Thanks for a gift
-- What's the catch? With the Sheaim there's always a catch.
+- What's the catch? With the Sheaimites there's always a catch.
 - Thank you, I suppose. I'll put it somewhere safe, in case the world doesn't end after all.
 - I accept. It's a strange thing, a present from someone who wants everything gone.
 
@@ -13607,7 +13607,7 @@ names neither and calls neither he or she.
 - No. The Khazad don't fund the end of the world.
 - Not a coin. Go and ask the void; it's got all your other hopes.
 
-### Khazad → Sidar
+### Khazadhold → Sidara
 
 #### First contact
 - The Sidar. You traded pieces of your souls for long life, I hear. A bad bargain, by any dwarf's reckoning.
@@ -13664,7 +13664,7 @@ names neither and calls neither he or she.
 - No. You've no hunger, no thirst and no need. Then you've no need of this.
 - Not a coin. You've endless time; earn it.
 
-### Khazad → Svartalfar
+### Khazadhold → Svartalfheim
 
 #### First contact
 - The Svartalfar, elves of the Winter Court. We'll trade, but we'll weigh every coin and count every spoon.
@@ -13721,9 +13721,9 @@ names neither and calls neither he or she.
 - No. Your court has enough stolen gold already.
 - Not a coin. Go and lie to someone else.
 
-## Kuriotates
+## Kuriotate
 
-### Kuriotates → Amurites
+### Kuriotate → Amuria
 
 #### First contact
 - The children of Kylorin, at last. Our lamia have spoken of your schools for years; perhaps now a few of them may study there.
@@ -13780,7 +13780,7 @@ names neither and calls neither he or she.
 - You may study our refusal at your leisure, [CT_NAME]. It will not change under examination.
 - The confederation pays no tuition to the Amurite schools. Ask as a friend, and we might give.
 
-### Kuriotates → Balseraphs
+### Kuriotate → Balseraphia
 
 #### First contact
 - A court of masks and puppets. Some who fled your carnival found asylum with us; they call it a nightmare that laughs.
@@ -13837,17 +13837,17 @@ names neither and calls neither he or she.
 - No. Find another audience for your threats; this one has stopped laughing.
 - Our treasury feeds our people, not your court's hunger for spectacle.
 
-### Kuriotates → Bannor
+### Kuriotate → Bannor
 
 #### First contact
-- The Bannor. Your Orders take fighters of every race, we hear. So do we, though we ask ours to build as well as fight.
+- The Bannorians. Your Orders take fighters of every race, we hear. So do we, though we ask ours to build as well as fight.
 - Greetings, soldiers of Junil. Our centaurs have heard of your drill and would like to see it, from a friendly distance.
 - You walked out of hell and into war, and never stopped marching. Rest a while at our border; you are welcome.
 
 #### Declares war
 - Your priests have added us to their list of the damned. Very well; let them come and argue the point with our lances.
 - Law without mercy is only a cage. The confederation will not live in one, and we will break yours.
-- You call it a crusade. We call it the last time a Bannor column crosses our borders uninvited.
+- You call it a crusade. We call it the last time a Bannorian column crosses our borders uninvited.
 
 #### Refuses to talk
 - Your priesthood named us enemies before your envoy said a word. We return the courtesy.
@@ -13857,11 +13857,11 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Both our peoples took in the lost and made them strong, friend. That counts for a great deal.
 - It is good to see you, [CT_NAME]. How goes the long war against chaos? Ours is quieter, but never quite over.
-- Bannor envoys are always punctual and always armed. We have prepared a hall suited to both.
+- Bannorian envoys are always punctual and always armed. We have prepared a hall suited to both.
 
 #### Greeting (hostile)
 - Your Confessors have been preaching obedience to our centaurs. They did not take it kindly.
-- The Bannor priesthood seems to think every free people is a disorder in need of correcting.
+- The Bannorian priesthood seems to think every free people is a disorder in need of correcting.
 - Speak, if you must. But do not tell us again what Sabathiel wants.
 
 #### Accepts a deal
@@ -13871,8 +13871,8 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - A generous gift, and delivered without a sermon. We are grateful, [CT_NAME].
-- The Bannor give the way they fight: wholeheartedly. Thank you.
-- We will share this among our settlements, so all may know the Bannor were kind to us.
+- The Bannorians give the way they fight: wholeheartedly. Thank you.
+- We will share this among our settlements, so all may know the Bannorians were kind to us.
 
 #### Turns down a deal
 - No. A bargain should serve two peoples, not one Crusade's war chest.
@@ -13894,12 +13894,12 @@ names neither and calls neither he or she.
 - Tribute? Our people serve the crown and the confederation, not the Halls of Sabathiel.
 - No. Even Junil asks obedience only of those who chose him.
 
-### Kuriotates → Calabim
+### Kuriotate → Calabim
 
 #### First contact
-- The Calabim. We sent an ambassador to vampires once, and he never came home. This time we will speak from a distance.
+- The Calabimites. We sent an ambassador to vampires once, and he never came home. This time we will speak from a distance.
 - We know what you are, nobles of the night. Our borders are open to many peoples, but never to hunters of men.
-- Greetings, Calabim. Your human herds may seek asylum with us whenever they wish. We say so plainly, at the start.
+- Greetings, Calabimite. Your human herds may seek asylum with us whenever they wish. We say so plainly, at the start.
 
 #### Declares war
 - Every refugee from your blood-farms tells the same tale. We are done listening; now we ride.
@@ -13912,7 +13912,7 @@ names neither and calls neither he or she.
 - Nothing the Grand Broods can say will bring our dead back from your cellars.
 
 #### Greeting (friendly)
-- Welcome, Calabim envoy. Kindly stay on that side of the table; it is an old custom of our court.
+- Welcome, Calabimite envoy. Kindly stay on that side of the table; it is an old custom of our court.
 - We speak because peace serves our people. Do not mistake it for warmth, [CT_NAME].
 - Our centaurs report that your borders are quiet and orderly. That is something.
 
@@ -13951,7 +13951,7 @@ names neither and calls neither he or she.
 - Tell your Broods the confederation is not on the menu.
 - No, [CT_NAME]. Hunger is not a claim.
 
-### Kuriotates → Clan of Embers
+### Kuriotate → Clan of Embers
 
 #### First contact
 - Orcs of the Ember Banner. We have fought barbarians on our frontier since the confederation was young. Are you different?
@@ -14008,7 +14008,7 @@ names neither and calls neither he or she.
 - No. The confederation does not buy off raiders; it breaks them.
 - Bhall herself could not frighten a coin out of our treasury, [CT_NAME].
 
-### Kuriotates → Doviello
+### Kuriotate → Doviella
 
 #### First contact
 - The wolves of the north. We take in the weak and make them strong; you leave yours on the ice. We shall see whose way lasts.
@@ -14065,15 +14065,15 @@ names neither and calls neither he or she.
 - No. Take your growling elsewhere.
 - Tribute to the Doviello? Even our children would laugh at us.
 
-### Kuriotates → Elohim
+### Kuriotate → Elohim
 
 #### First contact
-- The Elohim, keepers of the holy places. Your monks have tended the broken of every age; our gates will always open to them.
+- The Elohimites, keepers of the holy places. Your monks have tended the broken of every age; our gates will always open to them.
 - Well met, pilgrims. Your order stood witness when the Compact was forged; we would be honored to hear the tale.
 - Welcome. Two peoples who shelter the lost and the hunted should know each other well.
 
 #### Declares war
-- It grieves us, Elohim, but your shrines stand on land our people cannot do without.
+- It grieves us, Elohimite, but your shrines stand on land our people cannot do without.
 - Even holy men must be moved when they stand in the way of a nation's survival. We march.
 - We have no quarrel with your monks, only with your borders. Forgive us if you can; we will not ask twice.
 
@@ -14085,12 +14085,12 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Your healers tended our wounded on the frontier, friend; we owe you thanks.
 - It is always a pleasure, [CT_NAME]. How goes the reclaiming of your lost shrines?
-- The Elohim honor us. Sit; our lamia have questions about the old sacred sites.
+- The Elohimites honor us. Sit; our lamia have questions about the old sacred sites.
 
 #### Greeting (hostile)
 - Your monks lecture our settlers on the evils of war. We know them better than they think.
 - Keepers of holy places should not covet our land for new ones.
-- Speak, Elohim, but spare us the parables.
+- Speak, Elohimite, but spare us the parables.
 
 #### Accepts a deal
 - Agreed. A fair trade between two peoples who keep their word.
@@ -14100,7 +14100,7 @@ names neither and calls neither he or she.
 #### Thanks for a gift
 - Your generosity is everything the old stories promised. Thank you.
 - We will remember this kindness, [CT_NAME], whenever your pilgrims cross our lands.
-- The Elohim give as their founder did, without counting. We are humbled.
+- The Elohimites give as their founder did, without counting. We are humbled.
 
 #### Turns down a deal
 - Kindness does not balance a ledger. We cannot accept this.
@@ -14115,24 +14115,24 @@ names neither and calls neither he or she.
 #### Refuses peace
 - Not yet. We must first secure what our soldiers took, however little we like it.
 - Your peace would hand back everything our soldiers bled for. No.
-- We regret it, Elohim, but this war must run its course.
+- We regret it, Elohimite, but this war must run its course.
 
 #### Rejects a demand
 - Even holy men must pay their own way. No.
 - That is not how alms work, pilgrim.
 - We will not be shamed into paying, [CT_NAME], however gently you ask.
 
-### Kuriotates → Grigori
+### Kuriotate → Grigori
 
 #### First contact
-- The Grigori! A haven for those who would lead their own lives. In that, we are kin.
-- You shelter the Luonnotar, Grigori; we shelter centaurs and lamia. The world calls us both strange.
+- The Grigorites! A haven for those who would lead their own lives. In that, we are kin.
+- You shelter the Luonnotar, Grigorites; we shelter centaurs and lamia. The world calls us both strange.
 - Welcome. We, too, judge our people by what they give, not by which god they kneel to.
 
 #### Declares war
 - Your adventurers raid our settlements and call it freedom. That ends now.
 - Even a haven must answer for it when its heroes turn bandit.
-- No god guards you, Grigori, by your own choice. You will have only yourselves when our lances arrive.
+- No god guards you, Grigorite, by your own choice. You will have only yourselves when our lances arrive.
 
 #### Refuses to talk
 - Your adventurers can talk their way out of most things. Not this war.
@@ -14157,7 +14157,7 @@ names neither and calls neither he or she.
 #### Thanks for a gift
 - A gift freely given by a free people. We thank you.
 - Thank you. Our refugees speak well of your cities; now we see why.
-- Generous, Grigori. Should your people ever need asylum, it is theirs.
+- Generous, Grigorite. Should your people ever need asylum, it is theirs.
 
 #### Turns down a deal
 - You prize self-reliance; rely on yourselves for the rest.
@@ -14172,18 +14172,18 @@ names neither and calls neither he or she.
 #### Refuses peace
 - Your heroes are still in our lands. Not until they leave.
 - A people who answer to no god must answer to us, for now.
-- The war continues, Grigori. Your adventurers began it, and our soldiers will end it.
+- The war continues, Grigorite. Your adventurers began it, and our soldiers will end it.
 
 #### Rejects a demand
 - You turned your back on the gods' demands. We turn ours on yours.
 - No. Lead yourselves, and pay your own way.
 - Tribute, from one haven to another? You should be ashamed, [CT_NAME].
 
-### Kuriotates → Hippus
+### Kuriotate → Hippus
 
 #### First contact
 - The horse lords! Our centaurs have been eager to meet you. They have firm opinions about who ought to carry whom.
-- Greetings, Hippus. Your companies are famous; perhaps our treasury will become famous among them.
+- Greetings, Hippian. Your companies are famous; perhaps our treasury will become famous among them.
 - Welcome. You ride horses; some of our citizens are half horse. We will get along, or we will race.
 
 #### Declares war
@@ -14194,12 +14194,12 @@ names neither and calls neither he or she.
 #### Refuses to talk
 - Your riders have quick tongues and quicker hands. We will not talk.
 - No. We are not hiring, and we are not selling.
-- Ride on, Hippus. The court has nothing to say to you.
+- Ride on, Hippian. The court has nothing to say to you.
 
 #### Greeting (friendly)
 - Welcome, friend! Our centaurs have saved you the best pasture outside the city.
 - Our centaurs and your riders raced last spring, [CT_NAME], and nobody has yet agreed who won.
-- Hippus envoys are always welcome. Your companies honor their contracts, which is more than most can say.
+- Hippian envoys are always welcome. Your companies honor their contracts, which is more than most can say.
 
 #### Greeting (hostile)
 - Your companies took our enemies' coin. Explain yourself.
@@ -14214,7 +14214,7 @@ names neither and calls neither he or she.
 #### Thanks for a gift
 - A gift from the horse lords. We are touched, and our centaurs are impressed.
 - We will remember this when your companies next seek a patron. Thank you.
-- Generous of you. For once, the gold flows away from the Hippus.
+- Generous of you. For once, the gold flows away from the Hippians.
 
 #### Turns down a deal
 - No. Even mercenaries expect a fair price, and so do we.
@@ -14236,7 +14236,7 @@ names neither and calls neither he or she.
 - No. Go and find someone else's caravan to rob.
 - Our centaurs say no, and they put it far more colorfully than I would.
 
-### Kuriotates → Illians
+### Kuriotate → Illiand
 
 #### First contact
 - The Illians. Our confederation was gathered from the ruins your winter left behind. We remember.
@@ -14293,7 +14293,7 @@ names neither and calls neither he or she.
 - No. The confederation does not pay homage to the cold.
 - Ask again in high summer, [CT_NAME]. The answer will be just as frozen.
 
-### Kuriotates → Infernal
+### Kuriotate → Hell
 
 #### First contact
 - So hell has a city in Erebus now. The confederation opens its borders to every people; we find the rule has limits after all.
@@ -14350,7 +14350,7 @@ names neither and calls neither he or she.
 - No. Go back to the pit and make your demands there.
 - Our coin buys bread for the living, not favors from the damned.
 
-### Kuriotates → Khazad
+### Kuriotate → Khazadhold
 
 #### First contact
 - The Khazad, come up from under the hills. Welcome to the sunlight; it has improved since your last visit.
@@ -14370,7 +14370,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome, friend! Our masons speak of your stonework with something close to reverence.
 - Your merchants and ours have been doing good business, [CT_NAME].
-- The Khazad envoy is welcome. Our scales are honest here; check them yourself, as we know you will.
+- The Khazadic envoy is welcome. Our scales are honest here; check them yourself, as we know you will.
 
 #### Greeting (hostile)
 - Your merchants have been weighing our goods with a thumb on the scale.
@@ -14407,10 +14407,10 @@ names neither and calls neither he or she.
 - No. You have gold enough beneath your mountains.
 - Ask your vaults, dwarf, not ours.
 
-### Kuriotates → Lanun
+### Kuriotate → Lanun
 
 #### First contact
-- The Lanun, lords of the waves. Our harbors are open, but our customs officers are very thorough.
+- The Lanunese, lords of the waves. Our harbors are open, but our customs officers are very thorough.
 - We hear every one of your captains rules a ship as a kingdom. To which of them are we speaking?
 - Welcome. Our coasts are long and our patience longer, but please do not test either.
 
@@ -14420,14 +14420,14 @@ names neither and calls neither he or she.
 - You raid where you please and sail off laughing. Not this time; our army marches on your ports.
 
 #### Refuses to talk
-- No. We know how a Lanun bargain ends.
+- No. We know how a Lanunese bargain ends.
 - Sail away, captain. There is nothing here for you but war.
 - The court will not hear sea-wolves while our coast still burns.
 
 #### Greeting (friendly)
 - Welcome, captain! Our merchants have been watching the horizon for your sails.
 - You bring the smell of the sea, [CT_NAME], and, we hope, a full hold.
-- The Lanun are always welcome in our ports, so long as they pay the harbor fees.
+- The Lanunese are always welcome in our ports, so long as they pay the harbor fees.
 
 #### Greeting (hostile)
 - Our merchant ships keep vanishing near your islands. Curious, is it not?
@@ -14440,7 +14440,7 @@ names neither and calls neither he or she.
 - A bargain. Our harbors will be glad of your sails.
 
 #### Thanks for a gift
-- A gift from the Lanun, and nobody had to be boarded for it. Thank you.
+- A gift from the Lanunese, and nobody had to be boarded for it. Thank you.
 - Thank you, captain. We will drink your health in rum, as your custom demands.
 - Our harbor masters will never believe it. Generous, captain.
 
@@ -14452,7 +14452,7 @@ names neither and calls neither he or she.
 #### Agrees to peace
 - Peace. Let your ships carry cargo into our ports, not boarding parties.
 - The sea is wide enough for both our peoples. We accept.
-- Agreed. Only try to keep your word longer than a Lanun usually does.
+- Agreed. Only try to keep your word longer than a Lanunese usually does.
 
 #### Refuses peace
 - Your fleets would use a truce to reload their cannon. No.
@@ -14464,7 +14464,7 @@ names neither and calls neither he or she.
 - No. You will have to steal it, and you will find that harder than you think.
 - Our coin is for honest ships, captain.
 
-### Kuriotates → Ljosalfar
+### Kuriotate → Ljosalfheim
 
 #### First contact
 - The elves of the Summer Court! Our confederation has long hoped to meet the Ljosalfar.
@@ -14521,10 +14521,10 @@ names neither and calls neither he or she.
 - No. Our people are not your servants, however old your court may be.
 - The oak does not bend, your people say. Neither does the confederation.
 
-### Kuriotates → Luchuirp
+### Kuriotate → Luchuirp
 
 #### First contact
-- The Luchuirp, heirs of the Open-Skiers! Your golems are the stuff of legend in our cities.
+- The Luchuirians, heirs of the Open-Skiers! Your golems are the stuff of legend in our cities.
 - You waited out the ice beneath the mountains and came back to the sun, as you swore you would. We salute such patience.
 - Welcome, friends of Kilmorph. Our engineers would give a great deal for an hour with your artificers.
 
@@ -14535,18 +14535,18 @@ names neither and calls neither he or she.
 
 #### Refuses to talk
 - No. Golems do not negotiate, and neither will we, today.
-- The court will not speak with the Luchuirp while their machines march on our cities.
+- The court will not speak with the Luchuirians while their machines march on our cities.
 - Your golems do not talk, and today neither do we.
 
 #### Greeting (friendly)
 - Welcome, friend. Our engineers are hoping you brought a golem to show them.
 - How do your people find life under the open sky again, [CT_NAME]?
-- The Luchuirp are always welcome among us. Graoin the Delver's heirs could ask for nothing less.
+- The Luchuirians are always welcome among us. Graoin the Delver's heirs could ask for nothing less.
 
 #### Greeting (hostile)
 - Your golems wrecked our roads again. Who pays for that?
 - Your artificers' arrogance is as finely made as their machines.
-- Speak, Luchuirp, but do not expect us to marvel at every gear today.
+- Speak, Luchuirian, but do not expect us to marvel at every gear today.
 
 #### Accepts a deal
 - Your craftsmanship is worth every coin. Agreed.
@@ -14554,7 +14554,7 @@ names neither and calls neither he or she.
 - A bargain. Our engineers will be delighted.
 
 #### Thanks for a gift
-- A gift from the Luchuirp! Our engineers will take it apart at once, with your permission.
+- A gift from the Luchuirians! Our engineers will take it apart at once, with your permission.
 - Your generosity is as fine as your craft, friend.
 - We will put it on display in the capital, where every guild can admire it.
 
@@ -14576,19 +14576,19 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute? Build it yourself; you are good at that.
 - No. Your workshops are rich enough without our coin.
-- We pay nothing to the Luchuirp but our respect, and today you have less of that.
+- We pay nothing to the Luchuirians but our respect, and today you have less of that.
 
-### Kuriotates → Malakim
+### Kuriotate → Malakim
 
 #### First contact
-- The Malakim, people of the sun. We hear you once took in a dying stranger from the wastes. So do we, every day.
+- The Malakimites, people of the sun. We hear you once took in a dying stranger from the wastes. So do we, every day.
 - Greetings. Your Empyrean gives small nations the same voice as great ones, we are told. Our confederation likes the sound of that.
 - Welcome, travelers from the desert. Our centaurs wonder how anyone crosses that much sand without four legs.
 
 #### Declares war
 - Even the light of Lugus casts shadows, and yours has fallen across our lands. We march.
 - Your zealots burn our shrines and call it illumination. We call it war.
-- The sun does not rule here, Malakim. Our army will show you where its warmth ends.
+- The sun does not rule here, Malakimite. Our army will show you where its warmth ends.
 
 #### Refuses to talk
 - Your preachers can carry their light elsewhere. The court will not listen.
@@ -14603,7 +14603,7 @@ names neither and calls neither he or she.
 #### Greeting (hostile)
 - Your Vicars keep telling our people what Lugus thinks of them. We did not ask.
 - You preach that small empires deserve an equal voice. Then listen to ours, for once.
-- You blaze into our court like noon, Malakim. Dim yourself a little, and speak.
+- You blaze into our court like noon, Malakimite. Dim yourself a little, and speak.
 
 #### Accepts a deal
 - Agreed. A fair judgment, as the Empyrean would want.
@@ -14617,8 +14617,8 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. Weigh it again, on the scales your own judges use.
-- We decline. Sunlight is free, Malakim; these terms are not.
-- The desert has made you a hard bargainer, Malakim.
+- We decline. Sunlight is free, Malakimites; these terms are not.
+- The desert has made you a hard bargainer, Malakimite.
 
 #### Agrees to peace
 - Peace. Let your caravans cross our lands again in safety.
@@ -14628,14 +14628,14 @@ names neither and calls neither he or she.
 #### Refuses peace
 - Your zealots would not stop for a treaty. Neither will we.
 - Not yet. Our settlements are still in your hands.
-- No. Even the sun sets, Malakim; we will wait for yours.
+- No. Even the sun sets, Malakimites; we will wait for yours.
 
 #### Rejects a demand
 - Your own Empyrean says small nations are not to be bullied. Remember that.
 - No. Find your gold in the desert sand.
 - Our treasury owes nothing to the light of Lugus.
 
-### Kuriotates → Mercurians
+### Kuriotate → Heaven
 
 #### First contact
 - Angels, walking among men. We have heard you care little for mortals. Our people are mortals; we hope that will not matter.
@@ -14692,11 +14692,11 @@ names neither and calls neither he or she.
 - No. Fight your crusade with your own wealth.
 - We give to those who ask with humility, [CT_NAME]. That was not humble.
 
-### Kuriotates → Sheaim
+### Kuriotate → Sheaim
 
 #### First contact
-- The Sheaim. You gather people from every nation, as we do. We gather them to build. You gather them to end the world.
-- We are building an edifice to last the ages, Sheaim. We understand you hope to have no ages left.
+- The Sheaimites. You gather people from every nation, as we do. We gather them to build. You gather them to end the world.
+- We are building an edifice to last the ages, Sheaimite. We understand you hope to have no ages left.
 - Our lamia felt your gates open long before your envoy arrived. They are not pleased.
 
 #### Declares war
@@ -14710,7 +14710,7 @@ names neither and calls neither he or she.
 - The court will not listen to those who long for its ruin.
 
 #### Greeting (friendly)
-- We speak, Sheaim, but our lamia watch every gesture you make.
+- We speak, Sheaimite, but our lamia watch every gesture you make.
 - Greetings, [CT_NAME]. While the world still stands, let us at least be courteous.
 - You are welcome, for today. Tomorrow, we shall see if there is a tomorrow.
 
@@ -14725,7 +14725,7 @@ names neither and calls neither he or she.
 - A fair exchange. Spend it on something that lasts, for once.
 
 #### Thanks for a gift
-- A gift from the Sheaim? Our lamia will check it for curses, but thank you.
+- A gift from the Sheaimites? Our lamia will check it for curses, but thank you.
 - Thank you. Perhaps you are not wholly eager for the end.
 - We will build something with it, which may annoy you. Generous, all the same.
 
@@ -14749,7 +14749,7 @@ names neither and calls neither he or she.
 - No. Our coin builds things; yours would only unmake them.
 - Ask the void for it, [CT_NAME]. You seem to know it well.
 
-### Kuriotates → Sidar
+### Kuriotate → Sidara
 
 #### First contact
 - The Sidar, the Grey. Our confederation has taken in many of the rarer peoples of Erebus, but never shades. You would be welcome.
@@ -14806,7 +14806,7 @@ names neither and calls neither he or she.
 - No. Our coin is for the living, every one of them.
 - You gave up appetite along with your souls, they say. Then you will not miss our gold.
 
-### Kuriotates → Svartalfar
+### Kuriotate → Svartalfheim
 
 #### First contact
 - The dark elves of the Winter Court. We know of your war with your Summer kin, and we would rather stay out of it.
@@ -14865,7 +14865,7 @@ names neither and calls neither he or she.
 
 ## Lanun
 
-### Lanun → Amurites
+### Lanun → Amuria
 
 #### First contact
 - Children of Kylorin! Our grandsires ferried his runaway mages across the sea, then sold ships to the fire priests chasing them. Good business, both ways.
@@ -14893,7 +14893,7 @@ names neither and calls neither he or she.
 - Speak up, Amurite, and keep your hands out of your sleeves while ye do.
 
 #### Accepts a deal
-- Done, and done well. Never let it be said a Lanun can't bargain with a wizard.
+- Done, and done well. Never let it be said a Lanunese can't bargain with a wizard.
 - Your crates will arrive before the ink dries, and hardly opened at all.
 - A fair trade. Your schools will want for nothing that floats.
 
@@ -14922,7 +14922,7 @@ names neither and calls neither he or she.
 - Ha! Ye want my gold, ye come and take it. Bring your best spells.
 - No, [CT_NAME]. A captain doesn't pay; a captain collects.
 
-### Lanun → Balseraphs
+### Lanun → Balseraphia
 
 #### First contact
 - The mad court! Your vintages are famous in every port from here to the ice; I've a hold standing empty for them.
@@ -14930,7 +14930,7 @@ names neither and calls neither he or she.
 - A circus that grew into a kingdom. I've seen stranger things at sea, but not many.
 
 #### Declares war
-- Your Taskmasters took Lanun sailors for slaves. Now my fleets come for every barrel in your cellars.
+- Your Taskmasters took Lanunese sailors for slaves. Now my fleets come for every barrel in your cellars.
 - I've laughed at your jests long enough. Here's mine: a thousand sails on your horizon.
 - Ye love a spectacle, jester? Then watch your harbor burn from the palace windows.
 
@@ -14977,12 +14977,12 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute to the jester? Make me laugh first.
 - Ha! The answer's no, and that's no joke.
-- Your Taskmasters can't whip coin out of a Lanun, [CT_NAME].
+- Your Taskmasters can't whip coin out of a Lanunese, [CT_NAME].
 
 ### Lanun → Bannor
 
 #### First contact
-- The Bannor. All law and order, I hear. Well, the sea keeps its own law, and out here I'm the one who keeps it.
+- The Bannorians. All law and order, I hear. Well, the sea keeps its own law, and out here I'm the one who keeps it.
 - Ahoy, crusaders. You keep fugitives in chains; we sign them on as crew. Let's not quarrel over it.
 - Soldiers of Junil! I've sold swords to worse folk. Might sell a few to you.
 
@@ -14998,8 +14998,8 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Leave your sermons on the dock, [CT_NAME], and come aboard.
-- Welcome. I've a few runaway Bannor conscripts in my crew; they send their regards, from below decks.
-- Order and discipline, the Bannor way! I keep a little of each in the hold, for emergencies.
+- Welcome. I've a few runaway Bannorian conscripts in my crew; they send their regards, from below decks.
+- Order and discipline, the Bannorian way! I keep a little of each in the hold, for emergencies.
 
 #### Greeting (hostile)
 - Your priests hanged one of my captains in port. Talk fast.
@@ -15034,14 +15034,14 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - The Order wants a tithe? The sea pays no tithes.
 - No. Junil can pray for my gold, if he wants it so badly.
-- Demand away, [CT_NAME]. The Lanun don't kneel to anyone's god.
+- Demand away, [CT_NAME]. The Lanunese don't kneel to anyone's god.
 
 ### Lanun → Calabim
 
 #### First contact
 - Vampires! Ye'll find nothing worth drinking aboard my ships but rum and seawater.
-- The Calabim. Your nobles go about by night; so do my smugglers. We'll get on.
-- Fair warning, noble: Lanun blood is mostly salt and grog. You'd not enjoy it.
+- The Calabimites. Your nobles go about by night; so do my smugglers. We'll get on.
+- Fair warning, noble: Lanunese blood is mostly salt and grog. You'd not enjoy it.
 
 #### Declares war
 - Your Broods rule from fine castles. Castles on a coast fall to cannon.
@@ -15056,7 +15056,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome. Your Grand Broods buy silk and silver from my captains; we're old friends by now.
 - Greetings, [CT_NAME]. Night trading suits us both, doesn't it?
-- Come aboard, Calabim, though the crew sleeps in shifts, with cutlasses. No offense meant.
+- Come aboard, Calabimite, though the crew sleeps in shifts, with cutlasses. No offense meant.
 
 #### Greeting (hostile)
 - Your Broods snatched sailors off my docks. Explain it, before I explain things with cannon.
@@ -15075,7 +15075,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. You're draining my purse like it was one of your bloodpets.
-- Too thin, Calabim. Bring something with a little more blood in it.
+- Too thin, Calabimite. Bring something with a little more blood in it.
 - That deal's as dead as you are.
 
 #### Agrees to peace
@@ -15091,7 +15091,7 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute to a leech? I'd sooner open my own veins.
 - No, noble. You'll not drink my gold.
-- Demand it of your cattle, [CT_NAME], not of the Lanun.
+- Demand it of your cattle, [CT_NAME], not of the Lanunese.
 
 ### Lanun → Clan of Embers
 
@@ -15147,10 +15147,10 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - A raider asking a raider for tribute? Bring a boat first, orc.
-- No. The Lanun don't pay raiders; we are raiders.
+- No. The Lanunese don't pay raiders; we are raiders.
 - Ye'd need a fleet to threaten me, [CT_NAME], and orcs make poor oarsmen.
 
-### Lanun → Doviello
+### Lanun → Doviella
 
 #### First contact
 - The wolves of the north. Ye survived the ice; so did we, dodging bergs that could tear a galley in half. Respect, of a sort.
@@ -15210,7 +15210,7 @@ names neither and calls neither he or she.
 ### Lanun → Elohim
 
 #### First contact
-- The Elohim! Your pilgrims are forever asking passage to the Aegean Isles, then never finding the time to sail. The offer stands.
+- The Elohimites! Your pilgrims are forever asking passage to the Aegean Isles, then never finding the time to sail. The offer stands.
 - Ahoy, monks. You tend the old holy places; my captains have found a few on islands nobody else remembers.
 - Keepers of the holy sites, eh? We keep the sea. Between us, we've most of the world covered.
 
@@ -15221,12 +15221,12 @@ names neither and calls neither he or she.
 
 #### Refuses to talk
 - No, monk. I know how your envoys work: they talk until the enemy surrenders.
-- I'll not sit across from an Elohim. I'd come away having agreed to something.
+- I'll not sit across from an Elohimite. I'd come away having agreed to something.
 - Go and tend your shrines, monk. My guns don't need tending.
 
 #### Greeting (friendly)
 - Ahoy, [CT_NAME]! Come aboard, but no sermons; my crew blushes.
-- Your healers patched up half my crew last winter, Elohim. I owe you.
+- Your healers patched up half my crew last winter, Elohimite. I owe you.
 - Need passage somewhere holy, pilgrim? My rates are... reasonable.
 
 #### Greeting (hostile)
@@ -15240,9 +15240,9 @@ names neither and calls neither he or she.
 - Even my crew can't find a way to cheat it. Sold.
 
 #### Thanks for a gift
-- A gift from the Elohim? I'll not even ask what it costs; you'd tell me the truth.
+- A gift from the Elohimites? I'll not even ask what it costs; you'd tell me the truth.
 - Your monks sail safe on any ship of mine from now on. Thank ye.
-- You make it very hard to be a pirate, Elohim.
+- You make it very hard to be a pirate, Elohimite.
 
 #### Turns down a deal
 - Too charitable to yourselves, monk. Try again.
@@ -15257,7 +15257,7 @@ names neither and calls neither he or she.
 #### Refuses peace
 - Your coastal towns still have cargo worth carrying off. Peace can wait.
 - No. You'll only talk my crews into deserting.
-- The sea doesn't hurry, monk, and neither does a Lanun's mercy.
+- The sea doesn't hurry, monk, and neither does a Lanunese's mercy.
 
 #### Rejects a demand
 - Monks making demands? Your founder would weep to hear it.
@@ -15267,8 +15267,8 @@ names neither and calls neither he or she.
 ### Lanun → Grigori
 
 #### First contact
-- The Grigori! A Lanun captain named Malus once carried an artifact from your lands toward the Amurites. The blizzards took ship and cargo both. Our condolences, a little late.
-- No gods, no masters, every soul its own captain? Ye'd make fine sailors, Grigori.
+- The Grigorites! A Lanunese captain named Malus once carried an artifact from your lands toward the Amurites. The blizzards took ship and cargo both. Our condolences, a little late.
+- No gods, no masters, every soul its own captain? Ye'd make fine sailors, Grigorite.
 - A haven for runaways, eh? We've ferried runaways since before Patria fell. Let's talk about shipping.
 
 #### Declares war
@@ -15283,13 +15283,13 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Any adventurers looking for a berth, [CT_NAME]? A good ship always needs hands who think for themselves.
-- Welcome, Grigori. No priests at your back scowling at my crew; that makes you the best company in Erebus.
+- Welcome, Grigorite. No priests at your back scowling at my crew; that makes you the best company in Erebus.
 - Ah, the free folk! Sit, drink, and tell me what your heroes have dug up lately. I may know a buyer.
 
 #### Greeting (hostile)
 - One of your adventurers walked off my flagship with my best chart. I want it back, and the thief with it.
 - You scorn the gods. Fine. Must you scorn my harbor fees as well?
-- Spare me the lecture on freedom, Grigori. My people learned it on the open water, long before yours.
+- Spare me the lecture on freedom, Grigorite. My people learned it on the open water, long before yours.
 
 #### Accepts a deal
 - Free folk trading freely; that's how the sea likes it. Done.
@@ -15297,8 +15297,8 @@ names neither and calls neither he or she.
 - A fair trade. Now your heroes can buy a ship of their own and stop borrowing mine.
 
 #### Thanks for a gift
-- A gift from the Grigori! Thank ye, and not a prayer owed for it.
-- Your adventurers sail free on any Lanun ship this year. My thanks.
+- A gift from the Grigorites! Thank ye, and not a prayer owed for it.
+- Your adventurers sail free on any Lanunese ship this year. My thanks.
 - I'll tell my crews the godless make better friends than the godly.
 
 #### Turns down a deal
@@ -15324,13 +15324,13 @@ names neither and calls neither he or she.
 ### Lanun → Hippus
 
 #### First contact
-- The horse lords! A Lanun captain once gave one of your queens passage. Paid in contracts, cursed the sea all the way, and still looked back from the dock.
-- No one outruns the Hippus on land, they say. Out here, no one outruns us.
+- The horse lords! A Lanunese captain once gave one of your queens passage. Paid in contracts, cursed the sea all the way, and still looked back from the dock.
+- No one outruns the Hippians on land, they say. Out here, no one outruns us.
 - Mercenaries and pirates; we both sell what others won't. Let's talk.
 
 #### Declares war
 - Your raiders hit my harbor towns at a gallop. My fleets hit back under full sail.
-- No one outruns the Hippus on land. Pity for you, this war's coming in from the water.
+- No one outruns the Hippians on land. Pity for you, this war's coming in from the water.
 - Your companies took gold to raid my coast. Let's see what they charge to drown.
 
 #### Refuses to talk
@@ -15350,7 +15350,7 @@ names neither and calls neither he or she.
 
 #### Accepts a deal
 - Done. A contract's a contract, and you of all folk honor one.
-- Hippus gold rings true, and there's more of it every year. Agreed.
+- Hippian gold rings true, and there's more of it every year. Agreed.
 - Your companies will march well provisioned. You've a bargain, horse lord.
 
 #### Thanks for a gift
@@ -15361,7 +15361,7 @@ names neither and calls neither he or she.
 #### Turns down a deal
 - No. Even a sell-sword can see this is a bad contract.
 - That offer's worth less than a saddle with no horse under it.
-- Too thin, Hippus. Saddle up a better offer and ride it back here.
+- Too thin, Hippian. Saddle up a better offer and ride it back here.
 
 #### Agrees to peace
 - Peace. Ride home over your plains; the waves were never your road.
@@ -15376,9 +15376,9 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute? You're the mercenaries; I'm the one who pays you, remember?
 - No. Ride off and find a richer client.
-- Charge your employers, [CT_NAME], not the Lanun.
+- Charge your employers, [CT_NAME], not the Lanunese.
 
-### Lanun → Illians
+### Lanun → Illiand
 
 #### First contact
 - The Illians. Your winter froze our seas, cut off our islands and swallowed a generation of good crews. We have not forgotten.
@@ -15387,7 +15387,7 @@ names neither and calls neither he or she.
 
 #### Declares war
 - Your winter took our islands once. My fleets will take your coast in payment.
-- You would bring the ice back. Not while there's one Lanun hull afloat.
+- You would bring the ice back. Not while there's one Lanunese hull afloat.
 - Every berg that split a galley of ours was a debt. Today I come to collect.
 
 #### Refuses to talk
@@ -15435,15 +15435,15 @@ names neither and calls neither he or she.
 - No. My gold stays somewhere warm.
 - Ask Mulcarn for it, [CT_NAME]. Oh, that's right; he's gone.
 
-### Lanun → Infernal
+### Lanun → Hell
 
 #### First contact
-- Demons with a city of their own, in Erebus. Well, the Lanun trade with anyone, they say. Today we find out if that's true.
+- Demons with a city of their own, in Erebus. Well, the Lanunese trade with anyone, they say. Today we find out if that's true.
 - Ahoy, envoy of the pit. Ye smell of sulfur; stand well away from the powder kegs, there's a good devil.
 - Every soul aboard my ships is already promised to the sea. Ye'll find nothing to collect here.
 
 #### Declares war
-- Ye burned a Lanun port to the waterline. Hellfire doesn't burn underwater, demon, and that's where I'm sending you.
+- Ye burned a Lanunese port to the waterline. Hellfire doesn't burn underwater, demon, and that's where I'm sending you.
 - I'll bargain with anyone, but not with folk who take souls as interest. War.
 - The sea drowns everything in the end. We'll start with your legions.
 
@@ -15475,7 +15475,7 @@ names neither and calls neither he or she.
 #### Turns down a deal
 - No. Every bargain with your kind has a hook in it, and I'm no fish.
 - That deal smells of brimstone. No.
-- Not even a Lanun is greedy enough to take that.
+- Not even a Lanunese is greedy enough to take that.
 
 #### Agrees to peace
 - Peace. Keep your fires off my water.
@@ -15492,7 +15492,7 @@ names neither and calls neither he or she.
 - No. The damned can pay their own way.
 - Ask your friends in the Ashen Veil, [CT_NAME]. They seem to enjoy giving you things.
 
-### Lanun → Khazad
+### Lanun → Khazadhold
 
 #### First contact
 - The Khazad! Our grandsires traded with yours in the Age of Magic. I hear your people are still sore about it.
@@ -15549,10 +15549,10 @@ names neither and calls neither he or she.
 - No. Your vaults are deep enough without mine.
 - Go and dig it up, [CT_NAME]. You're good at that.
 
-### Lanun → Kuriotates
+### Lanun → Kuriotate
 
 #### First contact
-- The Kuriotates! Centaurs, lamia and men under one crown. A ship's crew is much the same, only wetter.
+- The Kuriotes! Centaurs, lamia and men under one crown. A ship's crew is much the same, only wetter.
 - Your settlements trade with everyone, and so do my ships. We'll be good friends or great rivals, confederation.
 - Your borders are open to all, they say. My captains will take that as a warm invitation.
 
@@ -15568,7 +15568,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Ahoy, [CT_NAME]! Your settlements are the friendliest ports in Erebus.
-- Your lamia frighten my crew, Kuriotate, in the pleasant way.
+- Your lamia frighten my crew, Kuriote, in the pleasant way.
 - Do any of your centaurs fancy a sea voyage? We've never had one aboard, and the crew is placing bets.
 
 #### Greeting (hostile)
@@ -15606,7 +15606,7 @@ names neither and calls neither he or she.
 - No. Build your great edifice with your own gold.
 - Take your bullying elsewhere, [CT_NAME]. I believe that's how your court puts it.
 
-### Lanun → Ljosalfar
+### Lanun → Ljosalfheim
 
 #### First contact
 - The Ljosalfar. Fine forests ye have there. I'm only looking, I swear it.
@@ -15661,12 +15661,12 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute to elves? Ha! What would ye spend it on, acorns?
 - No. Your treasure grows on trees; mine has to be stolen.
-- The oak doesn't bend, your people say. Neither does a Lanun's purse, [CT_NAME].
+- The oak doesn't bend, your people say. Neither does a Lanunese's purse, [CT_NAME].
 
 ### Lanun → Luchuirp
 
 #### First contact
-- The Luchuirp! I've wanted a golem to turn my capstan for years. Name your price.
+- The Luchuirians! I've wanted a golem to turn my capstan for years. Name your price.
 - Heirs of the Open-Skiers, back under the open sky! Try the open sea next; it's even bigger.
 - Ye build servants that never tire. I've a crew that never stops drinking. We should talk.
 
@@ -15691,12 +15691,12 @@ names neither and calls neither he or she.
 - Out with it, gnome, and call that iron man away from my docks before it sinks them.
 
 #### Accepts a deal
-- Done. Luchuirp craftsmanship is worth every coin, and I've paid in real coin, too.
+- Done. Luchuirian craftsmanship is worth every coin, and I've paid in real coin, too.
 - Your goods are worth their weight in gold, and they're heavy. Agreed.
 - Kilmorph smiles on honest dealing, I'm told, so mark this one down in my favor.
 
 #### Thanks for a gift
-- A gift from the Luchuirp! I'll bolt it to the bow and polish it every morning.
+- A gift from the Luchuirians! I'll bolt it to the bow and polish it every morning.
 - My shipwrights will take it apart, with your blessing, and maybe even put it back together.
 - You've a friend at sea now, gnome, and a fast one.
 
@@ -15717,20 +15717,20 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - Tribute? Ye've golems to fetch and carry gold for you. Send one.
-- No. A Luchuirp crying poor is a sight I'll not pay to see.
+- No. A Luchuirian crying poor is a sight I'll not pay to see.
 - Ask again with a golem at your back, [CT_NAME]. I'll still say no, but I'll say it politely.
 
 ### Lanun → Malakim
 
 #### First contact
-- The Malakim! Desert folk. Ever seen the sea? It's like your sand, only it fights back.
+- The Malakimites! Desert folk. Ever seen the sea? It's like your sand, only it fights back.
 - Ahoy, children of the sun. Lugus loves the truth, they say. I'll try to keep my lies small while you're aboard.
 - Your caravans carry spice across the dunes, my ships carry it across the waves. Let's not undercut each other.
 
 #### Declares war
 - Your Empyrean judges named my captains pirates. Accurate, but now they'll learn what pirates do.
 - The sun beats down on your sand. My fleets will beat down on your coast.
-- Your zealots burned a Lanun ship for carrying an idol of the Overlords. I'll burn ten of yours for it.
+- Your zealots burned a Lanunese ship for carrying an idol of the Overlords. I'll burn ten of yours for it.
 
 #### Refuses to talk
 - No. Folk who worship truth make poor company for a pirate in wartime.
@@ -15739,13 +15739,13 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Did ye bring any of that desert spice, [CT_NAME]? My cook has been weeping for it.
-- Welcome, Malakim. Your judges listen to small folk and great alike, I hear. Even a pirate can respect that.
+- Welcome, Malakimite. Your judges listen to small folk and great alike, I hear. Even a pirate can respect that.
 - Ah, the sun people! Come aboard; the sea breeze will cool you after all that sand.
 
 #### Greeting (hostile)
 - Your priests preached honesty to my crew. Half of them jumped ship, and the other half are confused.
 - You squint at me as if I were a shadow that needs burning away.
-- Speak, Malakim, and turn down that glare.
+- Speak, Malakimite, and turn down that glare.
 
 #### Accepts a deal
 - A fair trade under a fair sun. Done.
@@ -15759,7 +15759,7 @@ names neither and calls neither he or she.
 
 #### Turns down a deal
 - No. There's too much sand in that deal and not enough gold.
-- Even the desert gives up more water than that, Malakim.
+- Even the desert gives up more water than that, Malakimite.
 - That deal's as dry as your dunes. Wet it a little.
 
 #### Agrees to peace
@@ -15777,7 +15777,7 @@ names neither and calls neither he or she.
 - No. Go and sift your sand for gold.
 - Ask the sun for it, [CT_NAME]. It gives everything away for free, I'm told.
 
-### Lanun → Mercurians
+### Lanun → Heaven
 
 #### First contact
 - Angels! Rebel angels, at that. Ye broke the Compact; I break a law every morning before breakfast. We'll get on.
@@ -15822,7 +15822,7 @@ names neither and calls neither he or she.
 #### Agrees to peace
 - Peace. Go and kill demons; it's what you're good at.
 - Fighting angels is bad luck, every sailor knows it. Aye.
-- Your war's with hell, not with the Lanun, and we both know it.
+- Your war's with hell, not with the Lanunese, and we both know it.
 
 #### Refuses peace
 - Not yet. Your hammers wrecked my harbors; you'll pay for the timber.
@@ -15837,7 +15837,7 @@ names neither and calls neither he or she.
 ### Lanun → Sheaim
 
 #### First contact
-- The Sheaim. You want the world to end? Then nobody pays their debts, and I'm owed plenty. I'm against it.
+- The Sheaimites. You want the world to end? Then nobody pays their debts, and I'm owed plenty. I'm against it.
 - Ahoy, gate-openers. Ye open doors to other planes; I open casks of rum. Mine's the better hobby.
 - A people gathered out of every nation for one purpose, they say. So is a pirate crew, but ours is a merrier purpose.
 
@@ -15853,13 +15853,13 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Ahoy, [CT_NAME]! Still here? The world, I mean. Good, good.
-- Welcome, Sheaim. While the world lasts, let's make some coin out of it.
+- Welcome, Sheaimite. While the world lasts, let's make some coin out of it.
 - Ah, the doom-sayers! Come aboard and watch a sunset; I'll show you something worth keeping.
 
 #### Greeting (hostile)
 - Things have been crawling out of the sea off your coast, all eyes and teeth. Yours?
 - Your rituals are rotting my fishing grounds. The fish come up wrong.
-- Speak, Sheaim, and stop looking at my ships as if they were already wrecks.
+- Speak, Sheaimite, and stop looking at my ships as if they were already wrecks.
 
 #### Accepts a deal
 - Spend it before the world ends, eh? Done.
@@ -15867,13 +15867,13 @@ names neither and calls neither he or she.
 - A fair trade. Let's both enjoy it while there's still a sky to drink under.
 
 #### Thanks for a gift
-- A gift from the Sheaim? Thank ye; I'll spend it fast, just in case.
+- A gift from the Sheaimites? Thank ye; I'll spend it fast, just in case.
 - Maybe ye're in less of a hurry for the end than you let on. Thank ye.
 - Generous. Odd, coming from folk who want it all gone, but generous.
 
 #### Turns down a deal
 - No. Why should I trade for tomorrow with folk who don't want one?
-- Too little, Sheaim. If the world's ending anyway, ye might as well be generous.
+- Too little, Sheaimite. If the world's ending anyway, ye might as well be generous.
 - That deal stinks of a ritual, and I'll not be part of the offering.
 
 #### Agrees to peace
@@ -15891,7 +15891,7 @@ names neither and calls neither he or she.
 - No. My treasure is for spending, not for feeding your apocalypse.
 - Ask the void for it, [CT_NAME]. It's never given me anything either.
 
-### Lanun → Sidar
+### Lanun → Sidara
 
 #### First contact
 - The Sidar. My lookouts swore they saw ghosts walking in the fog. It turns out it was you.
@@ -15948,7 +15948,7 @@ names neither and calls neither he or she.
 - No. The dead don't need gold, and you're most of the way there.
 - Fade away, [CT_NAME], and take the demand with you.
 
-### Lanun → Svartalfar
+### Lanun → Svartalfheim
 
 #### First contact
 - The Svartalfar! Knives in the dark and smiles by daylight. Ye'd make fine pirates.
@@ -16005,9 +16005,9 @@ names neither and calls neither he or she.
 - No. Esus charges for miracles; I charge for everything.
 - Steal it if ye can, [CT_NAME]. I'd almost admire you for it.
 
-## Ljosalfar
+## Ljosalfheim
 
-### Ljosalfar → Amurites
+### Ljosalfheim → Amuria
 
 #### First contact
 - The Amurites. When Patria burned, your people were a single clan shivering in the snow. You have grown quickly, children of Kylorin.
@@ -16064,7 +16064,7 @@ names neither and calls neither he or she.
 - The oak does not bend for every blustering wizard.
 - Our groves are not a library for your scholars to borrow from, [CT_NAME].
 
-### Ljosalfar → Balseraphs
+### Ljosalfheim → Balseraphia
 
 #### First contact
 - The Balseraphs. We have heard of your court, where the masks laugh and the faces beneath them weep.
@@ -16121,17 +16121,17 @@ names neither and calls neither he or she.
 - No. The forest is not an audience for your threats; it does not applaud.
 - Our forest is not your stage, [CT_NAME].
 
-### Ljosalfar → Bannor
+### Ljosalfheim → Bannor
 
 #### First contact
-- The Bannor. A confessor of the Order once brought fire into our forest to cleanse a cult. We sent him back to the Order in two pieces.
+- The Bannorians. A confessor of the Order once brought fire into our forest to cleanse a cult. We sent him back to the Order in two pieces.
 - Greetings, soldiers of Junil. You fight the Ashen Veil, and for that we are grateful. Do it outside our woods.
 - You walked out of a hell of fire and became a people of order. We walked out of a winter and became a people of patience.
 
 #### Declares war
 - Your priests have named our groves heathen ground. Then come and take them, if the trees allow it.
 - You burn what you cannot command. The forest has endured worse than your Crusade.
-- Order is not the only law of the world, Bannor. The seasons have their own, and now it is the season of war.
+- Order is not the only law of the world, Bannorian. The seasons have their own, and now it is the season of war.
 
 #### Refuses to talk
 - We do not bargain with zealots who burn forests to save them.
@@ -16139,14 +16139,14 @@ names neither and calls neither he or she.
 - Your Confessors' fire is still warm in our woods. The trees have nothing to say to you.
 
 #### Greeting (friendly)
-- Welcome, Bannor. We respect a people who keep their word, even if they shout it.
+- Welcome, Bannorian. We respect a people who keep their word, even if they shout it.
 - Ah, [CT_NAME]. Your discipline is admirable. Our rangers have been watching your drills from the trees.
 - Greetings, soldier. There is room in this world for your order and our forests both.
 
 #### Greeting (hostile)
 - Your crusaders cut a road through our oldest grove. Explain that to the trees.
 - Your priests preach that our faith is error. Our faith was old before Junil looked down at all.
-- Speak, Bannor, but lower your voice. This is a grove, not a parade ground.
+- Speak, Bannorian, but lower your voice. This is a grove, not a parade ground.
 
 #### Accepts a deal
 - A just and orderly bargain. We accept.
@@ -16154,8 +16154,8 @@ names neither and calls neither he or she.
 - We accept. Let it stand, as your Order would say, without question.
 
 #### Thanks for a gift
-- A gift from the Bannor, given without a sermon. You honor us.
-- Our thanks, [CT_NAME]. The forest will remember the Bannor kindly, for once.
+- A gift from the Bannorians, given without a sermon. You honor us.
+- Our thanks, [CT_NAME]. The forest will remember the Bannorians kindly, for once.
 - You give generously, as you fight. We are grateful.
 
 #### Turns down a deal
@@ -16165,7 +16165,7 @@ names neither and calls neither he or she.
 
 #### Agrees to peace
 - Let the swords rest. Our forests need tending, and your Crusade needs other enemies.
-- Fight the demons, Bannor, and leave the trees alone.
+- Fight the demons, Bannorian, and leave the trees alone.
 - There is enough true evil in Erebus for both of us to fight. We accept.
 
 #### Refuses peace
@@ -16178,10 +16178,10 @@ names neither and calls neither he or she.
 - No. The forest pays no tithes.
 - Command your own people, [CT_NAME]. Not ours.
 
-### Ljosalfar → Calabim
+### Ljosalfheim → Calabim
 
 #### First contact
-- The Calabim. We keep a grimoire once taken from your libraries, locked away where such things belong.
+- The Calabimites. We keep a grimoire once taken from your libraries, locked away where such things belong.
 - Vampires. The forest knows the cycle of death and rebirth. You stepped out of it long ago, and the trees can smell it on you.
 - Nobles of the night. Our woods are dark too, but their darkness is full of life, not hunger.
 
@@ -16196,7 +16196,7 @@ names neither and calls neither he or she.
 - We have centuries to wait, vampire, and so do you. Wait, then.
 
 #### Greeting (friendly)
-- Welcome, Calabim. Forgive our rangers their drawn bows; they mean nothing by it. Mostly.
+- Welcome, Calabimite. Forgive our rangers their drawn bows; they mean nothing by it. Mostly.
 - Ah, [CT_NAME]. You are gracious, for one who sees every mortal as a meal.
 - Greetings. Your libraries are finer than your manners, we hear. We will gladly trade for books, never for blood.
 
@@ -16235,7 +16235,7 @@ names neither and calls neither he or she.
 - No. Your appetite gives you no rights over us.
 - The forest feeds no parasites, [CT_NAME].
 
-### Ljosalfar → Clan of Embers
+### Ljosalfheim → Clan of Embers
 
 #### First contact
 - Orcs of Braduk. Bhall's fire raged through every forest on the day she fell. Our oldest trees still carry the scars.
@@ -16292,7 +16292,7 @@ names neither and calls neither he or she.
 - No. Take your threats back to your sacred flame.
 - Burn every tree on the border if you can, [CT_NAME]; the roots will still say no.
 
-### Ljosalfar → Doviello
+### Ljosalfheim → Doviella
 
 #### First contact
 - The Doviello. You were the winter's own wolves while our people froze in the last groves. We have not forgotten.
@@ -16349,10 +16349,10 @@ names neither and calls neither he or she.
 - No. The forest bows to no wolf.
 - Howl all you like, [CT_NAME]. The answer will not change.
 
-### Ljosalfar → Elohim
+### Ljosalfheim → Elohim
 
 #### First contact
-- The Elohim! Before he fell silent, Sucellus entrusted his holy places to your order. His children thank you for keeping them.
+- The Elohimites! Before he fell silent, Sucellus entrusted his holy places to your order. His children thank you for keeping them.
 - Greetings, pilgrims. Your order saw the seven firs born at the signing of the Compact. We would hear of it from your lips.
 - Welcome. Your monks tended the dying through the winter that nearly ended our kind. We owe you more than words.
 
@@ -16363,18 +16363,18 @@ names neither and calls neither he or she.
 
 #### Refuses to talk
 - Not now, pilgrim. Our hearts are too heavy for your gentle words.
-- No. We know how Elohim envoys work: they speak until their enemies lay down their arms.
+- No. We know how Elohimite envoys work: they speak until their enemies lay down their arms.
 - The Summer Court will not be talked out of this war, however wise the speaker.
 
 #### Greeting (friendly)
 - How fare the sacred places you tend, friend? The forest asks after them.
 - Your monks and our druids pray in different tongues, [CT_NAME], but for the same things.
-- It is always good to see the Elohim. Sit; the grove is glad of you.
+- It is always good to see the Elohimites. Sit; the grove is glad of you.
 
 #### Greeting (hostile)
 - Your pilgrims tramp through our sacred groves as if they were their own.
 - You preach peace to us while your monks lay claim to our holy places.
-- Speak, Elohim. We are listening, but not as warmly as we once did.
+- Speak, Elohimite. We are listening, but not as warmly as we once did.
 
 #### Accepts a deal
 - A fair bargain, and an honest one. We expected nothing less.
@@ -16399,17 +16399,17 @@ names neither and calls neither he or she.
 #### Refuses peace
 - Not yet. The holy place is still closed to us.
 - No. This war must run its course, however it pains us.
-- We cannot stop, Elohim. Not until the grove is tended by elven hands again.
+- We cannot stop, Elohimite. Not until the grove is tended by elven hands again.
 
 #### Rejects a demand
 - Even pilgrims must carry their own bread. No.
 - Tribute? Charity is your calling, not ours.
 - You of all peoples should know that a gift demanded is no gift, [CT_NAME].
 
-### Ljosalfar → Grigori
+### Ljosalfheim → Grigori
 
 #### First contact
-- The Grigori. Our god died, and we prayed to an empty sky for an age. You chose that silence. We are curious why.
+- The Grigorites. Our god died, and we prayed to an empty sky for an age. You chose that silence. We are curious why.
 - You shelter those who would lead their own lives. In the long winter, the elves learned to do the same.
 - A people without gods. The forest has no use for priests either; it simply grows.
 
@@ -16421,10 +16421,10 @@ names neither and calls neither he or she.
 #### Refuses to talk
 - No. The forest has no patience for a people who scorn every power but their own.
 - Your heroes came seeking adventure. They have found it; they will not find a parley.
-- The Summer Court has nothing to say to Grigori raiders.
+- The Summer Court has nothing to say to Grigorite raiders.
 
 #### Greeting (friendly)
-- Our people know what it is to stand without a god, Grigori. We may have much to discuss.
+- Our people know what it is to stand without a god, Grigorite. We may have much to discuss.
 - Your adventurers have been respectful in our woods, [CT_NAME]. We thank you.
 - The Luonnotar you shelter speak of one greater god beyond the others. Our druids find that most interesting.
 
@@ -16459,29 +16459,29 @@ names neither and calls neither he or she.
 - The war continues until your heroes understand that some places are not for plundering.
 
 #### Rejects a demand
-- You pay no tithe to the gods, Grigori, and we pay none to you.
+- You pay no tithe to the gods, Grigorite, and we pay none to you.
 - No. Rely on yourselves, as you are so fond of saying.
 - The forest gives nothing to those who demand, [CT_NAME].
 
-### Ljosalfar → Hippus
+### Ljosalfheim → Hippus
 
 #### First contact
-- The Hippus. Your herds graze where forests once stood. We hope they do not graze further.
+- The Hippians. Your herds graze where forests once stood. We hope they do not graze further.
 - Horse lords. You sell your swords, we hear. Elves are not for hire.
 - Riders of the plains. Our woods are thick and our paths narrow; your horses will not like them.
 
 #### Declares war
 - Your riders trample our saplings as they pass. We will plant arrows in their place.
 - You sell your swords to anyone. Someone paid you to burn our borderwoods, and now you will pay for it.
-- On the open plain no one outruns the Hippus. Under the trees, no one escapes the Ljosalfar.
+- On the open plain no one outruns the Hippians. Under the trees, no one escapes the Ljosalfar.
 
 #### Refuses to talk
 - No. Your riders are too quick with their words and their torches.
-- Ride on, Hippus. We are not talking.
+- Ride on, Hippian. We are not talking.
 - We will speak when your horses are off our land.
 
 #### Greeting (friendly)
-- Your horses are beautiful, Hippus; we have none like them.
+- Your horses are beautiful, Hippians; we have none like them.
 - Your companies keep their contracts, [CT_NAME], which is more than most can say.
 - Our rangers and your riders could guard a long border together, if you wished it.
 
@@ -16513,14 +16513,14 @@ names neither and calls neither he or she.
 #### Refuses peace
 - Your riders are still raiding along the forest's edge. We are not finished with them.
 - No. The forest does not forgive riders who burned it for hire.
-- The war continues until no Hippus rider dares the forest's edge.
+- The war continues until no Hippian rider dares the forest's edge.
 
 #### Rejects a demand
 - Tribute is what you charge others. We do not pay it.
 - No. We hire no mercenaries, least of all ones who threaten us.
 - Ride on, [CT_NAME]. The forest has nothing for you.
 
-### Ljosalfar → Illians
+### Ljosalfheim → Illiand
 
 #### First contact
 - The Illians. Your god's winter killed ours. The elves who survived it remember every frozen grove, and every name.
@@ -16577,7 +16577,7 @@ names neither and calls neither he or she.
 - No. We gave the winter everything once. Never again.
 - Our god died in your master's winter, [CT_NAME]. You will have nothing from us.
 
-### Ljosalfar → Infernal
+### Ljosalfheim → Hell
 
 #### First contact
 - Demons, walking in Erebus. Our priests teach that there is no rebirth for those exiled to your realm. Looking at you, we believe them.
@@ -16634,7 +16634,7 @@ names neither and calls neither he or she.
 - No. The pit may keep its threats; the forest has heard them before.
 - Our groves owe nothing to the damned, [CT_NAME].
 
-### Ljosalfar → Khazad
+### Ljosalfheim → Khazadhold
 
 #### First contact
 - The Khazad, children of Kilmorph, up from under the hills. The sun has missed you; the forest, rather less.
@@ -16691,10 +16691,10 @@ names neither and calls neither he or she.
 - No. Kilmorph gave you the riches of the earth; ask her for more.
 - Dig deeper, [CT_NAME]. You will find nothing of ours down there.
 
-### Ljosalfar → Kuriotates
+### Ljosalfheim → Kuriotate
 
 #### First contact
-- The Kuriotates. Centaurs, lamia and men under one crown; the forest approves of such variety.
+- The Kuriotes. Centaurs, lamia and men under one crown; the forest approves of such variety.
 - Your crown sits on a head that never ages, we hear. Elves understand such things better than most.
 - Welcome. Your nation is young, but its doors are open. That is a good beginning.
 
@@ -16709,14 +16709,14 @@ names neither and calls neither he or she.
 - The forest will not hear the confederation until its settlers leave.
 
 #### Greeting (friendly)
-- Your centaurs run well beneath the trees, Kuriotate. They are always welcome among us.
+- Your centaurs run well beneath the trees, Kuriote. They are always welcome among us.
 - Your nation is young, [CT_NAME], but it already knows how to listen.
 - Your lamia and our mages could teach each other much, if you would allow it.
 
 #### Greeting (hostile)
 - Your settlers have been felling our trees for their fences. That must stop.
 - You address us as one empire to another. We are older than empires.
-- Speak, Kuriotate, but spare us the courtier's flourishes; the trees find them tiresome.
+- Speak, Kuriote, but spare us the courtier's flourishes; the trees find them tiresome.
 
 #### Accepts a deal
 - You are wise beyond your years, as ever. We accept.
@@ -16748,10 +16748,10 @@ names neither and calls neither he or she.
 - No. The forest was ancient before your crown was forged.
 - Build your great edifice without our timber, [CT_NAME].
 
-### Ljosalfar → Lanun
+### Ljosalfheim → Lanun
 
 #### First contact
-- The Lanun. Your ships are built from our cousins, the trees. Forgive us if we look at them sadly.
+- The Lanunese. Your ships are built from our cousins, the trees. Forgive us if we look at them sadly.
 - Greetings, sea-folk. You love freedom, they say. So does the wind in the canopy.
 - Pirates and traders both. Keep to the coast, and our forest will keep to the hills.
 
@@ -16761,12 +16761,12 @@ names neither and calls neither he or she.
 - The sea is yours. The forests along the coast are ours, and your fleets will learn where one ends.
 
 #### Refuses to talk
-- No. A Lanun's word is as fleeting as sea foam.
+- No. A Lanunese's word is as fleeting as sea foam.
 - Sail away, captain. We are not listening.
 - Not while your axes still ring in our coastal woods.
 
 #### Greeting (friendly)
-- Your sea songs are lovely, Lanun. Ours are of the trees; we should trade.
+- Your sea songs are lovely, Lanunese. Ours are of the trees; we should trade.
 - Your ships bring wonders from far islands, [CT_NAME]. We are grateful for them.
 - The seeds your captains brought from the far isles have taken root in our groves. Come and see.
 
@@ -16782,13 +16782,13 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - A gift from the sea. The forest thanks the waves.
-- Perhaps the Lanun are not all salt and steel, after all.
+- Perhaps the Lanunese are not all salt and steel, after all.
 - Our thanks. Perhaps you will spare our forests an axe or two in return.
 
 #### Turns down a deal
 - No. Your terms shift like a tide.
 - We decline. Not one more tree for your shipyards.
-- You know as well as we do that the scale is tipped, Lanun.
+- You know as well as we do that the scale is tipped, Lanunese.
 
 #### Agrees to peace
 - Peace. Take your fleets back to the open sea.
@@ -16805,10 +16805,10 @@ names neither and calls neither he or she.
 - No. The sea gives you plenty; you need nothing of ours.
 - The forest pays no harbor fees, [CT_NAME].
 
-### Ljosalfar → Luchuirp
+### Ljosalfheim → Luchuirp
 
 #### First contact
-- The Luchuirp, heirs of the Open-Skiers. The ice crushed your golems as it crushed our groves. We understand loss.
+- The Luchuirians, heirs of the Open-Skiers. The ice crushed your golems as it crushed our groves. We understand loss.
 - Children of Kilmorph. Your golems are marvels. Please keep them on the roads.
 - Welcome back to the sun. Our people also waited out the winter in hiding, and came back changed.
 
@@ -16823,7 +16823,7 @@ names neither and calls neither he or she.
 - Not while your machines still march through our woods.
 
 #### Greeting (friendly)
-- Your artificers are marvels, Luchuirp. Our mages would love to study their work.
+- Your artificers are marvels, Luchuirian. Our mages would love to study their work.
 - It is good to see you, [CT_NAME]. How fare your people under the open sky?
 - A golem that tends a garden would be a beautiful thing. Have you ever thought of building one for us?
 
@@ -16838,7 +16838,7 @@ names neither and calls neither he or she.
 - It is done. Kilmorph and the forest would both approve, we think.
 
 #### Thanks for a gift
-- A gift wrought by Luchuirp hands. The forest is honored.
+- A gift wrought by Luchuirian hands. The forest is honored.
 - Your generosity matches your skill, [CT_NAME].
 - You honor us. We will set it among our trees, where it will be admired for centuries.
 
@@ -16862,10 +16862,10 @@ names neither and calls neither he or she.
 - No. Not even a golem could carry away what we will not give.
 - Ask your golems, [CT_NAME]. They never refuse anything.
 
-### Ljosalfar → Malakim
+### Ljosalfheim → Malakim
 
 #### First contact
-- The Malakim. Your hunters once found an elf freezing in the wastes and chose to tend the wounds rather than kill. The forest remembers kindness.
+- The Malakimites. Your hunters once found an elf freezing in the wastes and chose to tend the wounds rather than kill. The forest remembers kindness.
 - Greetings, people of the sun. Before that day, the only elves you had ever seen were our dark cousins. We are not them.
 - Welcome. The light of Lugus is harsh on the desert, but our trees drink it gladly.
 
@@ -16887,7 +16887,7 @@ names neither and calls neither he or she.
 #### Greeting (hostile)
 - Your Vicars preach in our groves as if the trees needed converting.
 - The desert is creeping toward our forest, and your herds are to blame.
-- Speak, Malakim, and step out of the sun; the shade will cool your temper.
+- Speak, Malakimite, and step out of the sun; the shade will cool your temper.
 
 #### Accepts a deal
 - A fair judgment, as your Empyrean would want. We accept.
@@ -16919,7 +16919,7 @@ names neither and calls neither he or she.
 - No. Lugus loves the truth, so here it is: you will get nothing.
 - Shine as brightly as you like, [CT_NAME]. We have stood in harsher light.
 
-### Ljosalfar → Mercurians
+### Ljosalfheim → Heaven
 
 #### First contact
 - Angels of Arawn who would not lay down their swords at the Compact. The seven firs were born to witness that peace, and you broke it.
@@ -16976,10 +16976,10 @@ names neither and calls neither he or she.
 - No. Your war with the pit does not entitle you to our gold.
 - Carve your demand into your arm with the other prayers, [CT_NAME]. The answer is still no.
 
-### Ljosalfar → Sheaim
+### Ljosalfheim → Sheaim
 
 #### First contact
-- The Sheaim. A corruption once crept through our forest, withering everything it touched. We wonder now whose spell it was.
+- The Sheaimites. A corruption once crept through our forest, withering everything it touched. We wonder now whose spell it was.
 - Greetings, gate-openers. You want creation to end. The forest has endured every age so far, and intends to endure yours.
 - You gathered from every nation to end them all. We gathered in the last groves to survive. We are not alike.
 
@@ -16994,7 +16994,7 @@ names neither and calls neither he or she.
 - Not while your rituals poison our soil.
 
 #### Greeting (friendly)
-- While the world lasts, let us at least be civil, Sheaim.
+- While the world lasts, let us at least be civil, Sheaimite.
 - Our druids are watching you closely, [CT_NAME]. Do not take offense.
 - The forest is still green, despite everything. Come and see it, and perhaps reconsider.
 
@@ -17009,7 +17009,7 @@ names neither and calls neither he or she.
 - It is done. A strange trade with a stranger people.
 
 #### Thanks for a gift
-- A gift from the Sheaim. We will bury it in the earth for a season to draw out any curse, then thank you properly.
+- A gift from the Sheaimites. We will bury it in the earth for a season to draw out any curse, then thank you properly.
 - Our thanks. Perhaps you do not hate the world quite as much as you claim.
 - You honor us, [CT_NAME]. Every gift is a seed; we will see what this one grows into.
 
@@ -17033,7 +17033,7 @@ names neither and calls neither he or she.
 - No. Everything we own is something living, and you want it dead.
 - Your apocalypse can pay for itself, [CT_NAME].
 
-### Ljosalfar → Sidar
+### Ljosalfheim → Sidara
 
 #### First contact
 - The Sidar. We live long by nature; you bought your long lives with pieces of your souls. The trees find the bargain sad.
@@ -17090,7 +17090,7 @@ names neither and calls neither he or she.
 - No. You gave up desire with your souls; give up this demand as well.
 - The forest gives its gifts to living things, [CT_NAME].
 
-### Ljosalfar → Svartalfar
+### Ljosalfheim → Svartalfheim
 
 #### First contact
 - So the Unseelie court survives. You declared Sucellus dead and punished those who kept faith. We kept faith, cousins.
@@ -17149,7 +17149,7 @@ names neither and calls neither he or she.
 
 ## Luchuirp
 
-### Luchuirp → Amurites
+### Luchuirp → Amuria
 
 #### First contact
 - Children of Kylorin, is it? Half of old Patria ran on golems our forefathers built. We should compare notes, mage to artificer.
@@ -17206,7 +17206,7 @@ names neither and calls neither he or she.
 - Hah! Conjure it yourself, if your archmages are so very clever.
 - No. And tell your headmasters that threatening a golem-maker is a poorly designed experiment.
 
-### Luchuirp → Balseraphs
+### Luchuirp → Balseraphia
 
 #### First contact
 - So this is the court of masks. We have heard how your merrymen carry dwarves off like sacks of potatoes, singing as they go.
@@ -17214,7 +17214,7 @@ names neither and calls neither he or she.
 - Keep your harlequins and their dancing on your side of the border, and our hammers will stay on ours.
 
 #### Declares war
-- Your court once made a Luchuirp lord dive into a mud pit for a coin while the nobles applauded. The show is over. The golems are coming.
+- Your court once made a Luchuirian lord dive into a mud pit for a coin while the nobles applauded. The show is over. The golems are coming.
 - Mindless golems guarded the Tower of Eyes once, and your madness slipped past them. Ours have been built with more care.
 - No more riddles and no more rhymes. We march on Jubilee, and iron does not laugh.
 
@@ -17266,9 +17266,9 @@ names neither and calls neither he or she.
 ### Luchuirp → Bannor
 
 #### First contact
-- So you are the Bannor, all drill and discipline. You would like golems; they never question an order either.
+- So you are the Bannorians, all drill and discipline. You would like golems; they never question an order either.
 - Every farm a castle, we hear. Fine work. Our masons would love to see your walls, if your priests permit it.
-- Greetings from the Luchuirp, children of Kilmorph. Your Junil asks only obedience, they say. We ask only fair trade.
+- Greetings from the Luchuirians, children of Kilmorph. Your Junil asks only obedience, they say. We ask only fair trade.
 
 #### Declares war
 - Your priests have added us to their list, have they? Then they can explain it to our golems.
@@ -17281,14 +17281,14 @@ names neither and calls neither he or she.
 - Not now, [CT_NAME]. Go and consult your codex; we have repairs to make.
 
 #### Greeting (friendly)
-- Hail, Bannor. Your garrisons keep the orcs busy, and every Luchuirp sleeps better for it.
+- Hail, Bannorian. Your garrisons keep the orcs busy, and every Luchuirian sleeps better for it.
 - Welcome, [CT_NAME]. Are your armourers still asking about our riveting? The offer to teach them stands.
 - Come in. A people that turns every farm into a fortress understands good craftsmanship.
 
 #### Greeting (hostile)
 - Another sermon? We have heard the Order's views on us. State your business.
 - If you have come to tell us that Kilmorph is not enough, save your breath.
-- The Bannor again. Do your Confessors know you are visiting heathens?
+- The Bannorians again. Do your Confessors know you are visiting heathens?
 
 #### Accepts a deal
 - Agreed. Your quartermasters drive a hard bargain, but an honest one.
@@ -17307,7 +17307,7 @@ names neither and calls neither he or she.
 
 #### Agrees to peace
 - Peace, then. Turn your Orders back toward the Clan of Embers, where they belong.
-- Agreed. You fight well, Bannor, but you were fighting the wrong people.
+- Agreed. You fight well, Bannorian, but you were fighting the wrong people.
 - Done. Have your priests strike us off their list, and the golems will stand down.
 
 #### Refuses peace
@@ -17324,7 +17324,7 @@ names neither and calls neither he or she.
 
 #### First contact
 - Vampires. Well, our golems have no blood, so you will find them poor company at dinner.
-- The Calabim, shepherds of human herds. We prefer servants made of stone; they need no frightening into obedience.
+- The Calabimites, shepherds of human herds. We prefer servants made of stone; they need no frightening into obedience.
 - Greetings. We know exactly what you are, and our doors are very thick.
 
 #### Declares war
@@ -17338,7 +17338,7 @@ names neither and calls neither he or she.
 - No talks. Our golems feel no charm, and today neither do I.
 
 #### Greeting (friendly)
-- Hello, [CT_NAME]. Peace with the Calabim; who would have thought it. Keep your nobles out of our mines, all the same.
+- Hello, [CT_NAME]. Peace with the Calabimites; who would have thought it. Keep your nobles out of our mines, all the same.
 - Welcome. Not too close, please; my guards have their orders, and they are very literal.
 - Greetings. Your cities buy good tools, I will grant you, though I would rather not ask what for.
 
@@ -17353,7 +17353,7 @@ names neither and calls neither he or she.
 - Fine. This bargain bleeds neither of us, for once.
 
 #### Thanks for a gift
-- A gift from the Calabim? Thank you. I will count my apprentices tonight.
+- A gift from the Calabimites? Thank you. I will count my apprentices tonight.
 - Thank you. I shall not ask where it came from, or from whom.
 - Kind of you. Golems do not drink, but I will find a use for it.
 
@@ -17374,7 +17374,7 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - Tribute? Bleed someone else, [CT_NAME].
-- No. The Luchuirp feed no lords but our own families.
+- No. The Luchuirians feed no lords but our own families.
 - Go and ask your cattle. We are not on the menu.
 
 ### Luchuirp → Clan of Embers
@@ -17385,7 +17385,7 @@ names neither and calls neither he or she.
 - The Clan of Embers, who tear down what others build. You will find we build very sturdily.
 
 #### Declares war
-- Your raiders have burned their last Luchuirp village. The golems are marching on Braduk.
+- Your raiders have burned their last Luchuirian village. The golems are marching on Braduk.
 - Bring your axes and your sacred fires. Stone does not burn, and neither do we.
 - Bhall fell from the heavens and you fell with her. Now you will learn how far down the mines go.
 
@@ -17425,7 +17425,7 @@ names neither and calls neither he or she.
 - Fine. Peace. Just remember how hard stone hits.
 
 #### Refuses peace
-- No. Every scorched Luchuirp field wants an answer, and the golems are giving it.
+- No. Every scorched Luchuirian field wants an answer, and the golems are giving it.
 - Peace? Your war-chiefs would break it before the ink was dry.
 - Not yet. Bhall fell once. Her orcs can fall a little further.
 
@@ -17434,7 +17434,7 @@ names neither and calls neither he or she.
 - No. We did not live through the Age of Ice to pay orcs for the right to breathe.
 - Your warlords stole a holy scepter and bolted an axe to it. Steal from someone else.
 
-### Luchuirp → Doviello
+### Luchuirp → Doviella
 
 #### First contact
 - The Doviello. You thrived in the very winter that nearly killed us. Forgive us if we are not delighted.
@@ -17494,14 +17494,14 @@ names neither and calls neither he or she.
 ### Luchuirp → Elohim
 
 #### First contact
-- The Elohim! Keepers of the old holy places. If any of your shrines need mending, our masons would be honoured.
+- The Elohimites! Keepers of the old holy places. If any of your shrines need mending, our masons would be honoured.
 - Well met. They say your monks fight without weapons. Our golems fight without fear. Different virtues, but virtues.
 - Greetings, pilgrims. You kept the old knowledge alive through the ice in your chants. We kept ours alive in our workshops.
 
 #### Declares war
 - I regret this, truly I do. But your holy places will not shield your cities from iron.
 - Peaceful folk, and yet you stand in our way. The golems march, and Kilmorph forgive us.
-- You tend to the broken, Elohim. I am sorry to say you will have a great deal of tending to do.
+- You tend to the broken, Elohimite. I am sorry to say you will have a great deal of tending to do.
 
 #### Refuses to talk
 - Not now. Your monks could talk the hammer out of a smith's hand, and we need ours.
@@ -17510,11 +17510,11 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, friend. How fare your shrines? Our masons still offer their hands.
-- Ah, [CT_NAME]. A visit from the Elohim always reminds me there is decency left in Erebus.
+- Ah, [CT_NAME]. A visit from the Elohimites always reminds me there is decency left in Erebus.
 - Hello! Come, sit. Your monks are welcome at our hearths any day of the year.
 
 #### Greeting (hostile)
-- What now, Elohim? Have you come to scold us about our mines as well?
+- What now, Elohimite? Have you come to scold us about our mines as well?
 - You keep the holy sites; we keep our patience. Ours is wearing thin.
 - Speak. Even pilgrims can wear out their welcome.
 
@@ -17524,13 +17524,13 @@ names neither and calls neither he or she.
 - Gladly. Your word is worth more than most nations' gold.
 
 #### Thanks for a gift
-- Thank you, truly. Kindness was always the Elohim way.
+- Thank you, truly. Kindness was always the Elohimite way.
 - How generous. We will build something worthy of it.
-- Thank you, [CT_NAME]. The Luchuirp will remember this.
+- Thank you, [CT_NAME]. The Luchuirians will remember this.
 
 #### Turns down a deal
 - I am sorry, no. Generous souls make hard bargains without meaning to.
-- No, friend. Even for the Elohim, that price is too steep.
+- No, friend. Even for the Elohimites, that price is too steep.
 - We cannot. Good craftsmanship costs what it costs.
 
 #### Agrees to peace
@@ -17546,19 +17546,19 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - No, friend. Not even for the folk who saw the Godslayer handed down.
 - Tribute? From you, of all people? No.
-- Charity is your calling, Elohim, not ours.
+- Charity is your calling, Elohimite, not ours.
 
 ### Luchuirp → Grigori
 
 #### First contact
-- The Grigori, who need no gods. Kilmorph pulled our people out from under the ice, so forgive us if we keep her.
-- Adventurers, the lot of you! Any Grigori can become anything, we hear. We would love to see one become a tinker.
+- The Grigorites, who need no gods. Kilmorph pulled our people out from under the ice, so forgive us if we keep her.
+- Adventurers, the lot of you! Any Grigorite can become anything, we hear. We would love to see one become a tinker.
 - Greetings. A people that leads itself; we respect that, so long as you respect our faith.
 
 #### Declares war
 - You turned your backs on the gods. We never turned ours on Kilmorph. Now we will see who stands.
 - Your adventurers can grow into anything, they say. Let us see one grow into a match for a golem.
-- No god watches over the Grigori, by your own choosing. Then nothing will save your walls.
+- No god watches over the Grigorites, by your own choosing. Then nothing will save your walls.
 
 #### Refuses to talk
 - No. Lead yourselves to a better offer.
@@ -17571,7 +17571,7 @@ names neither and calls neither he or she.
 - Greetings, friend. Your independence is admirable, even if we prefer a goddess at our backs.
 
 #### Greeting (hostile)
-- What now, Grigori? Another lecture on how little the gods care?
+- What now, Grigorite? Another lecture on how little the gods care?
 - Speak. And spare us your godless sermons.
 - You again. Your wanderers have been poking about in our old ruins.
 
@@ -17609,12 +17609,12 @@ names neither and calls neither he or she.
 
 #### First contact
 - The horse lords. In old Patria our ancestors' golems ploughed the fields your horses once did. No hard feelings, we hope.
-- The Hippus! We hear your companies fight for whoever pays. We pay well; remember that.
+- The Hippians! We hear your companies fight for whoever pays. We pay well; remember that.
 - Greetings, riders. Our legs are short, but our golems never tire. A fair race, someday.
 
 #### Declares war
 - Your riders once took dwarves in nets to sell to the clown court. That debt has come due.
-- Horses tire, Hippus. Golems do not. Ride as fast as you like.
+- Horses tire, Hippian. Golems do not. Ride as fast as you like.
 - No more raids on our roads. We are coming for your herds.
 
 #### Refuses to talk
@@ -17662,7 +17662,7 @@ names neither and calls neither he or she.
 - Tribute? Your companies fight for gold. Earn it.
 - No. Your raiders have taken enough from dwarves already.
 
-### Luchuirp → Illians
+### Luchuirp → Illiand
 
 #### First contact
 - The Illians. Mulcarn's ice ground the empire of the Open-Skiers to dust while your White Hand ruled the cold. We remember.
@@ -17682,7 +17682,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Hello, [CT_NAME]. Peace with the Illians. I keep the forge fires high regardless.
 - Welcome, I suppose. Our elders still shiver at your banners, but you have kept your word.
-- Greetings. Strange times, when a Luchuirp and an Illian can talk without a war between them.
+- Greetings. Strange times, when a Luchuirian and an Illian can talk without a war between them.
 
 #### Greeting (hostile)
 - What do you want? Your winds are blowing too close to our halls.
@@ -17719,7 +17719,7 @@ names neither and calls neither he or she.
 - No. Not one ingot for the winter.
 - Hah. Freeze, [CT_NAME]. Oh, but you already have.
 
-### Luchuirp → Infernal
+### Luchuirp → Hell
 
 #### First contact
 - Demons. We have heard Mammon's whispers before, from a crystal dug out of our own mines. We threw it down a deep shaft.
@@ -17774,9 +17774,9 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - No. Not one coin for hell.
 - Tribute to demons? Kilmorph would never let us hear the end of it.
-- The pit gets nothing from the Luchuirp. Not now, not ever.
+- The pit gets nothing from the Luchuirians. Not now, not ever.
 
-### Luchuirp → Khazad
+### Luchuirp → Khazadhold
 
 #### First contact
 - Cousins! The Khazad stayed below while we walked under open sky, and we paid for it in the Age of Ice. It is good to see you.
@@ -17814,7 +17814,7 @@ names neither and calls neither he or she.
 - Generous! I will carve your name on something handsome.
 
 #### Turns down a deal
-- No, cousin. I know Khazad accounting; I would lose a finger.
+- No, cousin. I know Khazadic accounting; I would lose a finger.
 - No. You weighed that offer with a thumb on the scale.
 - Hah! You have grown shrewd in your vaults. Not that shrewd.
 
@@ -17833,17 +17833,17 @@ names neither and calls neither he or she.
 - Hah. Dig for it, Khazad. You are good at that.
 - No. We earned every coin under the ice, while you slept through the winter.
 
-### Luchuirp → Kuriotates
+### Luchuirp → Kuriotate
 
 #### First contact
-- The Kuriotates! Centaurs, giants and men under one banner. Would any of your giants care to sit for a golem's likeness?
+- The Kuriotes! Centaurs, giants and men under one banner. Would any of your giants care to sit for a golem's likeness?
 - Greetings. We hear your realm takes in anyone with something to offer. We have a great deal to offer.
 - Well met. A few great cities, finely built, they say. I would dearly love to see them.
 
 #### Declares war
 - Your settlements sprawl into our hills like spilled oil. The golems will push them back.
 - Centaurs are quick and giants are strong. Golems are tireless and fearless, which counts for more.
-- You hide in a hard shell when war comes, Kuriotate. We have built a great many hammers.
+- You hide in a hard shell when war comes, Kuriote. We have built a great many hammers.
 
 #### Refuses to talk
 - No. Pull back into your shell; we will be knocking.
@@ -17858,12 +17858,12 @@ names neither and calls neither he or she.
 #### Greeting (hostile)
 - What now? Your settlements keep creeping closer to our hills.
 - Speak. And tell your centaurs to stop racing our golems; it upsets the drivers.
-- Your court's polite letters are wearing thin, Kuriotate.
+- Your court's polite letters are wearing thin, Kuriote.
 
 #### Accepts a deal
 - Done. Your great cities will put it to fine use.
 - Agreed. A clean trade between civilized folk, of whatever shape.
-- Fine. The royal treasury and the Luchuirp both come out ahead.
+- Fine. The royal treasury and the Luchuirians both come out ahead.
 
 #### Thanks for a gift
 - Thank you! Your people are as generous as they are varied.
@@ -17878,7 +17878,7 @@ names neither and calls neither he or she.
 #### Agrees to peace
 - Peace, then. Back into your great cities; we have golems to mend.
 - Agreed. Your centaurs fought bravely. So did our iron.
-- Peace. Your realm welcomes every kind of folk; perhaps someday a few Luchuirp too.
+- Peace. Your realm welcomes every kind of folk; perhaps someday a few Luchuirian too.
 
 #### Refuses peace
 - No. Your heartland is close now, and the golems want to see it.
@@ -17894,7 +17894,7 @@ names neither and calls neither he or she.
 
 #### First contact
 - Sea-folk! We have no love for water; golems sink. But we do love trade.
-- The Lanun, where every captain is a law unto himself. How do you ever get anything built?
+- The Lanunese, where every captain is a law unto himself. How do you ever get anything built?
 - Greetings, sailors. Keep your hands off our cargo and we will get along famously.
 
 #### Declares war
@@ -17903,7 +17903,7 @@ names neither and calls neither he or she.
 - Enough raiding. The golems are marching on your harbours.
 
 #### Refuses to talk
-- No. A Lanun's word drifts like seaweed.
+- No. A Lanunese's word drifts like seaweed.
 - Talk? Sail off, [CT_NAME].
 - Not now. You would sell our peace to the next ship that passed.
 
@@ -17923,7 +17923,7 @@ names neither and calls neither he or she.
 - Fine. Mind you deliver it, and not to somebody else.
 
 #### Thanks for a gift
-- A gift from the Lanun! I will find out whose ship it fell off later. Thank you.
+- A gift from the Lanunese! I will find out whose ship it fell off later. Thank you.
 - Thank you. Generous, for a pirate.
 - The sea has been good to us today. Our thanks.
 
@@ -17947,7 +17947,7 @@ names neither and calls neither he or she.
 - Tribute? Raid a merchant if you want gold.
 - Hah. Come ashore and take it.
 
-### Luchuirp → Ljosalfar
+### Luchuirp → Ljosalfheim
 
 #### First contact
 - The Ljosalfar. Your forests are lovely; we will try not to cut down too many of them.
@@ -18007,12 +18007,12 @@ names neither and calls neither he or she.
 ### Luchuirp → Malakim
 
 #### First contact
-- The Malakim, children of the sun! Our people waited generations under the ice to walk beneath it again. We understand the devotion.
-- Greetings from the Luchuirp. Desert folk, are you? Sand is murder on a golem's joints, but we would gladly visit.
+- The Malakimites, children of the sun! Our people waited generations under the ice to walk beneath it again. We understand the devotion.
+- Greetings from the Luchuirians. Desert folk, are you? Sand is murder on a golem's joints, but we would gladly visit.
 - Well met. They say Lugus values wisdom over law. A good god for a trading partner.
 
 #### Declares war
-- Your sun will not melt iron, Malakim. The golems are marching across your sands.
+- Your sun will not melt iron, Malakimite. The golems are marching across your sands.
 - We have been content to share the light. Now you will learn what crawls up out of the mountain when provoked.
 - Bring your Radiant Guard. Our golems do not squint.
 
@@ -18028,7 +18028,7 @@ names neither and calls neither he or she.
 
 #### Greeting (hostile)
 - What now? Have you come to tell us we spend too long underground?
-- Speak, Malakim. Your light is a little harsh today.
+- Speak, Malakimite. Your light is a little harsh today.
 - You again. Your vicars have been preaching in our mining towns, and the miners are getting ideas.
 
 #### Accepts a deal
@@ -18039,7 +18039,7 @@ names neither and calls neither he or she.
 #### Thanks for a gift
 - Thank you, friend. A warm gift from a warm land.
 - How kind! We will put it somewhere the sun can reach it.
-- Thank you. The Malakim are generous, and we will remember it.
+- Thank you. The Malakimites are generous, and we will remember it.
 
 #### Turns down a deal
 - No, friend. Wisdom would see that this is not fair to us.
@@ -18059,9 +18059,9 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - No. Lugus teaches that the small have as much voice as the great. Hear ours: no.
 - Tribute? Ask the sun for it.
-- No, Malakim. The Luchuirp do not pay to stand in the light.
+- No, Malakimite. The Luchuirians do not pay to stand in the light.
 
-### Luchuirp → Mercurians
+### Luchuirp → Heaven
 
 #### First contact
 - Angels, here in Erebus. You came to fight hell; we found a piece of it once, in a crystal from our own mines. We know what you are up against.
@@ -18081,7 +18081,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome, angel. Any demons near our borders, you say the word and the golems will come.
 - Hello, [CT_NAME]. Our foundries have made you new hammers. Heavy ones.
-- Greetings. Your war is a just one, and the Luchuirp are glad to help where we can.
+- Greetings. Your war is a just one, and the Luchuirians are glad to help where we can.
 
 #### Greeting (hostile)
 - What now? Have you come to accuse our miners of digging too close to hell?
@@ -18121,7 +18121,7 @@ names neither and calls neither he or she.
 ### Luchuirp → Sheaim
 
 #### First contact
-- The Sheaim. We build things to last forever, and you want everything to end. We will not get on.
+- The Sheaimites. We build things to last forever, and you want everything to end. We will not get on.
 - Gate-openers. We have spent long ages making Erebus a little better. Do not dare undo it.
 - Greetings, I suppose. You will forgive us for keeping our runes to ourselves.
 
@@ -18151,7 +18151,7 @@ names neither and calls neither he or she.
 - Fine. A fair trade, which is more than the apocalypse will offer.
 
 #### Thanks for a gift
-- A gift? From the Sheaim? Thank you. I will check it for runes.
+- A gift? From the Sheaimites? Thank you. I will check it for runes.
 - Thank you. Perhaps you are not quite so eager for the end after all.
 - Hm. Thank you. Our foundries will make something lasting of it.
 
@@ -18175,7 +18175,7 @@ names neither and calls neither he or she.
 - Tribute? Wait for the apocalypse; it will take everything anyway.
 - Hah! You want our gold to buy demons with? No.
 
-### Luchuirp → Sidar
+### Luchuirp → Sidara
 
 #### First contact
 - The Sidar. You traded part of your souls for long life. Our golems have no souls at all and last longer still.
@@ -18232,7 +18232,7 @@ names neither and calls neither he or she.
 - Tribute to ghosts? No.
 - No. Go and haunt someone else.
 
-### Luchuirp → Svartalfar
+### Luchuirp → Svartalfheim
 
 #### First contact
 - The Svartalfar, the winter court. We have had enough winter for one age, thank you.
@@ -18291,7 +18291,7 @@ names neither and calls neither he or she.
 
 ## Malakim
 
-### Malakim → Amurites
+### Malakim → Amuria
 
 #### First contact
 - Children of Kylorin, the sun shines on you. It was your archmage who walked into the ice, and after him came the Thaw. We of the desert have not forgotten.
@@ -18311,7 +18311,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Greetings, [CT_NAME]. Your scholars are welcome in our temples; the light hides nothing from those who seek it honestly.
 - Welcome, friend. Has any of your archmages yet measured the warmth of the sun? Ours have tried, and given up in wonder.
-- The sun rises on Kylorin's people today. What may the Malakim do for you?
+- The sun rises on Kylorin's people today. What may the Malakimites do for you?
 
 #### Greeting (hostile)
 - You come again, wrapped in your spells. Take them off, and speak plainly.
@@ -18326,7 +18326,7 @@ names neither and calls neither he or she.
 #### Thanks for a gift
 - Thank you. A gift freely given is a small sunrise.
 - We are grateful, [CT_NAME]. Your scholars are kinder than their reputation.
-- How generous. The Malakim will remember the Amurites in our dawn prayers.
+- How generous. The Malakimites will remember the Amurites in our dawn prayers.
 
 #### Turns down a deal
 - Forgive us; when we hold your offer up to the light, too much of it is shadow.
@@ -18348,7 +18348,7 @@ names neither and calls neither he or she.
 - No. Not every problem can be solved with a demand, scholar.
 - Your scholars have studied many things, but they have not studied us. No.
 
-### Malakim → Balseraphs
+### Malakim → Balseraphia
 
 #### First contact
 - A court of masks. Under our sun, faces are worn openly. We will see what yours look like in time.
@@ -18408,13 +18408,13 @@ names neither and calls neither he or she.
 ### Malakim → Bannor
 
 #### First contact
-- The Bannor. Your Order values law; the Empyrean values wisdom. Let us hope the two can share a sunrise.
+- The Bannorians. Your Order values law; the Empyrean values wisdom. Let us hope the two can share a sunrise.
 - Greetings, soldiers of Junil. You fought out of the darkness of hell itself. You will find our sun warm.
 - Welcome. Your codex is long and our scriptures are short, but we both walk toward the light.
 
 #### Declares war
 - Your priesthood judges by its codex. We judge by the case, and in this case, you are wrong.
-- Law without wisdom is a cage, Bannor. The light of Lugus will open it.
+- Law without wisdom is a cage, Bannorian. The light of Lugus will open it.
 - You have damned too many who did not deserve it. The sun now judges you.
 
 #### Refuses to talk
@@ -18424,11 +18424,11 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Greetings, [CT_NAME]. Your garrisons stand against the darkness and we are grateful.
-- Welcome, Bannor. The light shines on both our banners today.
+- Welcome, Bannorian. The light shines on both our banners today.
 - Our vicars and your priests have argued all morning, and politely. What can we do for you?
 
 #### Greeting (hostile)
-- What is it, Bannor? Has your codex found a new law we have broken?
+- What is it, Bannorian? Has your codex found a new law we have broken?
 - Your Confessors preach in our cities without asking. Speak, and be brief.
 - The sun is hot today, and so is our temper. What do you want?
 
@@ -18438,7 +18438,7 @@ names neither and calls neither he or she.
 - Gladly. Law and wisdom can trade as equals.
 
 #### Thanks for a gift
-- Thank you. The Bannor are as generous as they are stern.
+- Thank you. The Bannorians are as generous as they are stern.
 - You honour us, [CT_NAME]. May Junil and Lugus both smile on it.
 - How kind. A gift given without command; that is rare among your people.
 
@@ -18465,7 +18465,7 @@ names neither and calls neither he or she.
 ### Malakim → Calabim
 
 #### First contact
-- The Calabim. The first of your kind made its second kill on an acolyte of Lugus named Lanthis. We remember his name.
+- The Calabimites. The first of your kind made its second kill on an acolyte of Lugus named Lanthis. We remember his name.
 - You hide from the sun and feed on men. We know what you are.
 - Greetings, children of the night. Our lands are very bright. You will not be comfortable here.
 
@@ -18576,7 +18576,7 @@ names neither and calls neither he or she.
 - No. Take it from the ashes of your own lands.
 - Our gold buys bread for the poor. It will not buy your favour.
 
-### Malakim → Doviello
+### Malakim → Doviella
 
 #### First contact
 - The Doviello. Our hunters once crossed the frozen wastes too. We found mercy there; you found only the wolf.
@@ -18636,7 +18636,7 @@ names neither and calls neither he or she.
 ### Malakim → Elohim
 
 #### First contact
-- The Elohim. You tended the broken while the gods made war; our hunters once carried a dying stranger in from the snow. We are kindred, I think.
+- The Elohimites. You tended the broken while the gods made war; our hunters once carried a dying stranger in from the snow. We are kindred, I think.
 - Greetings, keepers of the holy places. Wherever your seven firs stand witness, our sun will gladly shine.
 - Welcome. Sirona taught wisdom and Lugus teaches truth. Your order and our temples should have much to say to each other.
 
@@ -18653,20 +18653,20 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Greetings, [CT_NAME]. How fare your shrines? Our vicars would gladly help you reclaim those lost to the ice.
 - Welcome, friend. Your pilgrims are always welcome at our wells and in our temples.
-- The sun rises gladly on the Elohim. What may we do for those who sheltered mankind through the Age of Dragons?
+- The sun rises gladly on the Elohimites. What may we do for those who sheltered mankind through the Age of Dragons?
 
 #### Greeting (hostile)
-- What is it, Elohim? Have you come to tell us our temple stands on one of your holy sites?
+- What is it, Elohimite? Have you come to tell us our temple stands on one of your holy sites?
 - Speak. Even the witnesses of the Compact can try a host's patience.
 - You come with gentle words and stern eyes. Out with it.
 
 #### Accepts a deal
 - Agreed. Between your order and our temples, a fair trade is the least we owe each other.
 - We accept gladly. May it carry your pilgrims a little further down the road.
-- Gladly done. Few nations bargain as honestly as the Elohim.
+- Gladly done. Few nations bargain as honestly as the Elohimites.
 
 #### Thanks for a gift
-- Thank you, friend. The Elohim give as the sun gives, asking nothing back.
+- Thank you, friend. The Elohimites give as the sun gives, asking nothing back.
 - We are grateful. We will share it with the poor, as your monks would.
 - Thank you, [CT_NAME]. Your order comforted the dying in every age; today it comforts us.
 
@@ -18686,14 +18686,14 @@ names neither and calls neither he or she.
 - We cannot. Peace now would leave this war half understood, and the truth half seen.
 
 #### Rejects a demand
-- We give freely to those in need, but not to those who demand. You taught the world that, Elohim.
+- We give freely to those in need, but not to those who demand. You taught the world that, Elohimite.
 - No, friend. This is not the way your order was founded, and you know it.
 - Charity cannot be commanded, not even by the heirs of Immanuel Logos.
 
 ### Malakim → Grigori
 
 #### First contact
-- The Grigori, who turned from the gods. We will not hold that against you; truth is truth, whoever speaks it.
+- The Grigorites, who turned from the gods. We will not hold that against you; truth is truth, whoever speaks it.
 - Greetings. Your cities shelter any who wish to live their own lives. Ours once sheltered a stranger from the snow. We understand.
 - Welcome. You say no god acting on Erebus deserves worship. Stand in our sun a while, and then decide.
 
@@ -18714,7 +18714,7 @@ names neither and calls neither he or she.
 
 #### Greeting (hostile)
 - What now? Have you come to tell us our prayers rise to empty skies?
-- Speak, Grigori, and spare us your sermon against the heavens.
+- Speak, Grigorite, and spare us your sermon against the heavens.
 - Your wanderers have been prying about in our temples. Explain them.
 
 #### Accepts a deal
@@ -18750,14 +18750,14 @@ names neither and calls neither he or she.
 ### Malakim → Hippus
 
 #### First contact
-- The Hippus. Your riders charged down the warrior mages of Patria in Kylorin's day. The desert would welcome such horsemen.
+- The Hippians. Your riders charged down the warrior mages of Patria in Kylorin's day. The desert would welcome such horsemen.
 - Greetings, horse lords. We hear your companies fight for whoever pays. The sun cannot be bought; we hope your word cannot either.
 - Welcome. Your plains and our sands are both wide and open. There is room for us both under the sky.
 
 #### Declares war
 - Your companies have sold their swords to the shadow. Now they will face the sun.
 - You measure honour in foreign gold. We measure it in truth, and you are found wanting.
-- Ride hard, Hippus. Our deserts are long and our wells are guarded.
+- Ride hard, Hippian. Our deserts are long and our wells are guarded.
 
 #### Refuses to talk
 - No. Whoever is paying you for this war may hear our answer on the battlefield.
@@ -18772,7 +18772,7 @@ names neither and calls neither he or she.
 #### Greeting (hostile)
 - What now? Is someone paying you to stand here?
 - Speak, rider. Your raiders have been watering their horses at our wells without asking.
-- The Hippus again. Have you come to sell us a war, or to sell one against us?
+- The Hippians again. Have you come to sell us a war, or to sell one against us?
 
 #### Accepts a deal
 - Agreed. An honest contract, plainly written.
@@ -18804,10 +18804,10 @@ names neither and calls neither he or she.
 - Tribute? We are not a caravan to be raided.
 - No. Gold is a poor measure of prowess, and a worse reason for a demand.
 
-### Malakim → Illians
+### Malakim → Illiand
 
 #### First contact
-- The Illians. In the Shadowed Vale you once pulled the sun itself through the mist, and that light became the faith of the Malakim. Why do you now serve the winter?
+- The Illians. In the Shadowed Vale you once pulled the sun itself through the mist, and that light became the faith of the Malakimites. Why do you now serve the winter?
 - Greetings, men of Letum Frigus. Our people froze under Mulcarn's sky, and we have not forgotten whose god held the frost.
 - So the White Hand rises again. The sun has returned, Illian, and it does not intend to leave.
 
@@ -18861,11 +18861,11 @@ names neither and calls neither he or she.
 - You demand like a god, Illian. You are not one yet.
 - Nothing. Not a single coin for Mulcarn's cause.
 
-### Malakim → Infernal
+### Malakim → Hell
 
 #### First contact
 - Demons, carving cities out of the dirt with your own claws. In all its ages, the sun has never shone on anything so foul.
-- The Infernal. Light never reached Agares' pit. It reaches every corner of this world, and it will reach you.
+- The Infernals. Light never reached Agares' pit. It reaches every corner of this world, and it will reach you.
 - We know what you are: souls ground down in hell until cruelty became pleasure. We pity what you were. We will destroy what you are.
 
 #### Declares war
@@ -18918,7 +18918,7 @@ names neither and calls neither he or she.
 - No. The light does not kneel to the dark.
 - Ask Agares. You will have nothing from us.
 
-### Malakim → Khazad
+### Malakim → Khazadhold
 
 #### First contact
 - The Khazad. You lived so deep beneath the mountains that you hardly noticed the winter. Come up; the sun is worth seeing.
@@ -18975,17 +18975,17 @@ names neither and calls neither he or she.
 - Your vaults are full enough. Nothing from us.
 - Outsiders once cheated your people. Do not become what you hated.
 
-### Malakim → Kuriotates
+### Malakim → Kuriotate
 
 #### First contact
-- The Kuriotates! Centaurs, giants and men judged by merit alone. The Empyrean teaches the same.
+- The Kuriotes! Centaurs, giants and men judged by merit alone. The Empyrean teaches the same.
 - Greetings. Your realm grants asylum to the persecuted. Ours once took in a freezing stranger. We understand one another already.
 - Welcome. A few great cities and a wide country of settlements, we hear. The sun shines on all of it.
 
 #### Declares war
 - Your realm is wide and loosely held. The sun will find every gap in it.
 - You welcome every people, and yet you turned your armies on ours. The light will judge that.
-- Retreat into your shell, Kuriotate. The sun is patient.
+- Retreat into your shell, Kuriote. The sun is patient.
 
 #### Refuses to talk
 - No. Your court's decrees do not move the sun.
@@ -18999,7 +18999,7 @@ names neither and calls neither he or she.
 
 #### Greeting (hostile)
 - What now? Your settlements are spreading into our deserts.
-- Speak, Kuriotate. Your court's courtesy is wearing thin.
+- Speak, Kuriote. Your court's courtesy is wearing thin.
 - You again. Your centaurs drink at our oases without asking.
 
 #### Accepts a deal
@@ -19019,7 +19019,7 @@ names neither and calls neither he or she.
 
 #### Agrees to peace
 - Peace. Your centaurs fought bravely; let them rest.
-- We accept. The Empyrean and the Kuriotates were never meant to fight.
+- We accept. The Empyrean and the Kuriotes were never meant to fight.
 - Let the war end. Back to your great cities, with our blessing.
 
 #### Refuses peace
@@ -19035,8 +19035,8 @@ names neither and calls neither he or she.
 ### Malakim → Lanun
 
 #### First contact
-- The Lanun. You sail by the stars; we cross the sands by the sun. Both of us know what it is to travel where others fear to go.
-- Greetings, captains. We hear a Lanun's word drifts with the tide. Ours stands as firm as the noon.
+- The Lanunese. You sail by the stars; we cross the sands by the sun. Both of us know what it is to travel where others fear to go.
+- Greetings, captains. We hear a Lanunese's word drifts with the tide. Ours stands as firm as the noon.
 - Welcome. We hear Danalin no longer answers you, and that stranger things rise from the depths instead. Our sun still answers us.
 
 #### Declares war
@@ -19081,7 +19081,7 @@ names neither and calls neither he or she.
 
 #### Refuses peace
 - No. Your ships still burn our harbours.
-- Not yet. A Lanun peace lasts until the next sail is sighted.
+- Not yet. A Lanunese peace lasts until the next sail is sighted.
 - Peace? Your captains would not even agree among themselves to keep it.
 
 #### Rejects a demand
@@ -19089,7 +19089,7 @@ names neither and calls neither he or she.
 - Tribute? We are not one of your island ports to be plundered.
 - Nothing, pirate. Not even a drop of fresh water.
 
-### Malakim → Ljosalfar
+### Malakim → Ljosalfheim
 
 #### First contact
 - The Ljosalfar! Before the light of Lugus came to us, the only elves our people had seen were the dark ones. It gladdens us to meet the fair.
@@ -19149,13 +19149,13 @@ names neither and calls neither he or she.
 ### Malakim → Luchuirp
 
 #### First contact
-- The Luchuirp! Your people waited under the ice for generations to walk beneath the sun again. Be welcome to it; it is warm here.
+- The Luchuirians! Your people waited under the ice for generations to walk beneath the sun again. Be welcome to it; it is warm here.
 - Greetings, Open-Skiers. The sun has shone on many wonders, but never on anything quite like your golems.
 - Welcome, children of Kilmorph. Our people too were saved in the Age of Ice by a hand from beyond, and we too keep faith with it.
 
 #### Declares war
 - Your golems neither feel the sun nor fear it. Your people do, and they will.
-- You built wonders, Luchuirp, and then sent them against our people. The light will judge your craft.
+- You built wonders, Luchuirian, and then sent them against our people. The light will judge your craft.
 - Even stone cracks in the desert heat, and iron grows too hot to touch. Our armies march at noon.
 
 #### Refuses to talk
@@ -19166,7 +19166,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Greetings, [CT_NAME]. Your craftsmen built a fountain in our capital, and the children adore it.
 - Welcome, friend. How fare your golems? Has the sand got into their joints again?
-- The sun shines gladly on the Open-Skiers. What can the Malakim do for you?
+- The sun shines gladly on the Open-Skiers. What can the Malakimites do for you?
 
 #### Greeting (hostile)
 - What now? Your golems have been tramping across our fields.
@@ -19174,7 +19174,7 @@ names neither and calls neither he or she.
 - You again. Your miners dig too close to our sacred springs.
 
 #### Accepts a deal
-- Agreed. Luchuirp craft is worth its price.
+- Agreed. Luchuirian craft is worth its price.
 - We accept. Fine work deserves fair pay.
 - Sealed. Golems for our fields, and prayers for their makers.
 
@@ -19203,7 +19203,7 @@ names neither and calls neither he or she.
 - Tribute? Build it yourselves; you are very good at that.
 - You waited generations under the ice without our help. You will manage without our gold.
 
-### Malakim → Mercurians
+### Malakim → Heaven
 
 #### First contact
 - The Mercurians. Our faith came to us out of Arawn's domain, with the elves who fled it, and you defied Arawn's command. We are not so different.
@@ -19211,7 +19211,7 @@ names neither and calls neither he or she.
 - Welcome to Erebus. The Compact was meant to keep heaven's soldiers from this world, and yet here you stand. The sun shines on you all the same.
 
 #### Declares war
-- You broke the Compact to fight demons. You will not break the Malakim.
+- You broke the Compact to fight demons. You will not break the Malakimites.
 - You care nothing for mortals, angel. Then mortals will teach you to.
 - Your host has trampled our people in its hunt for hell. The sun forbids it.
 
@@ -19263,7 +19263,7 @@ names neither and calls neither he or she.
 ### Malakim → Sheaim
 
 #### First contact
-- The Sheaim. You long for the end of the world; we greet each new dawn with a song. We will not understand each other.
+- The Sheaimites. You long for the end of the world; we greet each new dawn with a song. We will not understand each other.
 - Greetings, gate-openers. The sun has risen on every day since creation began, and it will rise tomorrow too.
 - Welcome. Your people came from every nation, gathered for one purpose. We pray you find a better one.
 
@@ -19284,7 +19284,7 @@ names neither and calls neither he or she.
 
 #### Greeting (hostile)
 - What now? Another prophecy of doom?
-- Speak, Sheaim, and open nothing while you are here.
+- Speak, Sheaimite, and open nothing while you are here.
 - Your summoners have been seen near our temples, drawing strange runes. Explain them.
 
 #### Accepts a deal
@@ -19317,7 +19317,7 @@ names neither and calls neither he or she.
 - Ask the void you worship. It has nothing either.
 - Your prophecies say we will lose everything anyway. Then why give it to you now?
 
-### Malakim → Sidar
+### Malakim → Sidara
 
 #### First contact
 - The Sidar. You traded portions of your souls for long life. We hope the trade still pleases you.
@@ -19374,7 +19374,7 @@ names neither and calls neither he or she.
 - Immortality was your bargain. Do not come to us to pay for it.
 - Nothing. The sun lends no warmth to those who traded it away.
 
-### Malakim → Svartalfar
+### Malakim → Svartalfheim
 
 #### First contact
 - The Svartalfar. Before Lugus came to our villages, yours were the only elves our people had ever seen. We have learned better since.
@@ -19431,14 +19431,14 @@ names neither and calls neither he or she.
 - Pay Esus for it. That is how your miracles work, is it not?
 - Nothing. The cold half of the year is over.
 
-## Mercurians
+## Heaven
 
-### Mercurians → Amurites
+### Heaven → Amuria
 
 #### First contact
 - Mages. Kylorin once closed the portals and drove demons and elementals out of this world. See that his children do not open them again.
 - Amurites. You study every branch of magic and forbid none of them. We will be watching which ones you study.
-- We are here for the Infernal. Keep your circles clean of summonings and we will have no cause to visit them.
+- We are here for the Infernals. Keep your circles clean of summonings and we will have no cause to visit them.
 
 #### Declares war
 - Two young mages once called a Balor into my camp to show me their cleverness. I gave them my answer. Here is yours.
@@ -19477,7 +19477,7 @@ names neither and calls neither he or she.
 
 #### Agrees to peace
 - Your schools are spared. Teach your students which doors stay shut.
-- Peace. Turn your fire on the Infernal, where it should have been.
+- Peace. Turn your fire on the Infernals, where it should have been.
 - Enough. Hell gains every day we waste on each other.
 
 #### Refuses peace
@@ -19490,7 +19490,7 @@ names neither and calls neither he or she.
 - No. My soldiers need their steel more than your scholars need their stipends.
 - I do not waste breath on mages who make demands. That one is your last.
 
-### Mercurians → Balseraphs
+### Heaven → Balseraphia
 
 #### First contact
 - Balseraphs. Your court is crawling with summoned things: imps, djinn and worse. I have killed better for less.
@@ -19547,12 +19547,12 @@ names neither and calls neither he or she.
 - No. Look for a fool elsewhere; this tent has none to spare.
 - You demand gold from the host of heaven? Your madness is worse than I was told.
 
-### Mercurians → Bannor
+### Heaven → Bannor
 
 #### First contact
-- Bannor. Your fathers were dragged into hell when Bhall fell, and an angel led them out. You know what we fight.
+- Bannorian. Your fathers were dragged into hell when Bhall fell, and an angel led them out. You know what we fight.
 - Junil's servants keep the Compact behind palace walls. We broke it, and we fight in the open. Remember the difference.
-- Soldiers of the Order. Your discipline is good. Turn it on the Infernal and we will get along.
+- Soldiers of the Order. Your discipline is good. Turn it on the Infernals and we will get along.
 
 #### Declares war
 - You fight chaos with codexes and Confessors. Hell does not read codexes. Stand aside or be crushed.
@@ -19566,7 +19566,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - [CT_NAME]. Your Orders held the line against the demons. That is the only thing I respect. Speak.
-- Bannor. You fight well and you fight the right enemy. What do you need?
+- Bannorian. You fight well and you fight the right enemy. What do you need?
 - Speak. Your crusaders have earned my ear, if not my patience.
 
 #### Greeting (hostile)
@@ -19604,12 +19604,12 @@ names neither and calls neither he or she.
 - No. I take no orders from priests, and no demands from their armies.
 - You must not understand the severity of the times. My steel goes to the pit, not to you.
 
-### Mercurians → Calabim
+### Heaven → Calabim
 
 #### First contact
 - Vampires. You are not demons, but you are close enough. Stay out of my way.
-- Calabim. You keep men as cattle and call it nobility. I have seen hell's pens. Yours are not much different.
-- I am here for the Infernal. Do not give me a reason to be here for you.
+- Calabimite. You keep men as cattle and call it nobility. I have seen hell's pens. Yours are not much different.
+- I am here for the Infernals. Do not give me a reason to be here for you.
 
 #### Declares war
 - Your Broods feed on the living. My host feeds on nothing. We do not tire, and we do not stop.
@@ -19654,14 +19654,14 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. Your herds are still in their pens.
 - Your Broods have fed for centuries. Their reckoning will not take so long.
-- Join your victims, Calabim.
+- Join your victims, Calabimite.
 
 #### Rejects a demand
 - Tribute to vampires? Bleed someone else.
 - Demand it of your herds. I owe your Broods nothing but a grave.
 - No. Not a coin, not a drop.
 
-### Mercurians → Clan of Embers
+### Heaven → Clan of Embers
 
 #### First contact
 - Orcs. Your goddess fell to Agares' whispers, and you fell with her. I know whose work you are.
@@ -19718,7 +19718,7 @@ names neither and calls neither he or she.
 - No. Bhall took enough from your people. You take nothing from me.
 - Come and take it, orc. You will not like where it takes you.
 
-### Mercurians → Doviello
+### Heaven → Doviella
 
 #### First contact
 - Doviello. You swear by Camulos. I have seen his hell, a proving ground where souls learn to love cruelty. Mind what you pray to.
@@ -19775,15 +19775,15 @@ names neither and calls neither he or she.
 - No. Not to wolves.
 - Your pack can starve before it eats from my table.
 
-### Mercurians → Elohim
+### Heaven → Elohim
 
 #### First contact
-- Elohim. You stood witness when the Compact was signed and the Godslayer was handed to Finner. I stood against it. We will not agree on much.
-- Keepers of the holy places. Keep them well. The Infernal will want them.
+- Elohimite. You stood witness when the Compact was signed and the Godslayer was handed to Finner. I stood against it. We will not agree on much.
+- Keepers of the holy places. Keep them well. The Infernals will want them.
 - You tend the wounded. I make more of them. Each of us has a task.
 
 #### Declares war
-- You have made treaties with demons before, Elohim. There is no peace with demons, and none for those who make it.
+- You have made treaties with demons before, Elohimite. There is no peace with demons, and none for those who make it.
 - Your shrines are sacred to you. My war is sacred to me. You stand in its way.
 - I would spare your monks if they stood aside. They will not, will they?
 
@@ -19794,23 +19794,23 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - [CT_NAME]. Your monks tended my wounded without being asked. I have not forgotten. Speak.
-- Elohim. You keep the holy sites out of the hands of the pit's servants. That is useful work. What is it?
+- Elohimite. You keep the holy sites out of the hands of the pit's servants. That is useful work. What is it?
 - Speak. The keepers of the old shrines may have my ear for a moment.
 
 #### Greeting (hostile)
 - What now? Another sermon about the Compact?
 - Your monks are lecturing my soldiers on mercy. Stop them, or I will.
-- Your patience is famous, Elohim. Mine is not. Speak.
+- Your patience is famous, Elohimite. Mine is not. Speak.
 
 #### Accepts a deal
 - Done. Your word is good; that is rare enough.
-- Agreed. Put the rest toward guarding your shrines from the Infernal.
+- Agreed. Put the rest toward guarding your shrines from the Infernals.
 - Acceptable. Go back to your pilgrims.
 
 #### Thanks for a gift
 - It will go to the war. You would not approve, yet you gave it anyway.
 - Accepted. Your order has always been generous, even to those it disagrees with.
-- The Elohim give without asking. I do not pretend to understand it, but I accept.
+- The Elohimites give without asking. I do not pretend to understand it, but I accept.
 
 #### Turns down a deal
 - No. Charity does not win wars, and neither does this offer.
@@ -19832,12 +19832,12 @@ names neither and calls neither he or she.
 - No. Your charity is your business. My steel is mine.
 - Ask Sirona for it. I run no god's errands any longer.
 
-### Mercurians → Grigori
+### Heaven → Grigori
 
 #### First contact
-- Grigori. Your founder counselled Dagda to sign the Compact and wished the gods gone from this world entirely. I would not sign it at all. Two rebels, opposite roads.
+- Grigorite. Your founder counselled Dagda to sign the Compact and wished the gods gone from this world entirely. I would not sign it at all. Two rebels, opposite roads.
 - A people who want no gods and no angels. You have an angel at your border now. Get used to it.
-- Your heroes lead themselves, they tell me. Lead them against the Infernal and we will have no quarrel.
+- Your heroes lead themselves, they tell me. Lead them against the Infernals and we will have no quarrel.
 
 #### Declares war
 - You think mortals can stand alone against hell. I have come to show you how wrong you are.
@@ -19851,7 +19851,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - [CT_NAME]. Your adventurers fight demons well, whatever they believe. Speak.
-- Grigori. You keep free cities and you keep them strong. That is enough for me. What is it?
+- Grigorite. You keep free cities and you keep them strong. That is enough for me. What is it?
 - Speak. You are godless, but you are not useless.
 
 #### Greeting (hostile)
@@ -19889,10 +19889,10 @@ names neither and calls neither he or she.
 - You want no help from above. You will get none.
 - No. Go and ask the greater god your Luonnotar pray to.
 
-### Mercurians → Hippus
+### Heaven → Hippus
 
 #### First contact
-- Hippus. Your riders hunted mages and helped drive the demons out when Patria fell. I could use horsemen like that again.
+- Hippian. Your riders hunted mages and helped drive the demons out when Patria fell. I could use horsemen like that again.
 - Horse lords. You sell your swords, I hear. I am buying, if the target is hell.
 - Your clans raid each other for sport. Find a better enemy. I can show you one.
 
@@ -19946,7 +19946,7 @@ names neither and calls neither he or she.
 - No. Gold is a poor measure of anything that matters.
 - I pay soldiers. I do not pay threats.
 
-### Mercurians → Illians
+### Heaven → Illiand
 
 #### First contact
 - Illians. Your god broke the Compact and froze the world. I broke it too, to fight the pit. Do not imagine that makes us alike.
@@ -20003,7 +20003,7 @@ names neither and calls neither he or she.
 - You are not divine yet. Offerings can wait.
 - No. Freeze if you must, but not on my coin.
 
-### Mercurians → Infernal
+### Heaven → Hell
 
 #### First contact
 - So. The pit has crawled out into the daylight. Good. I no longer have to go down to find you.
@@ -20060,7 +20060,7 @@ names neither and calls neither he or she.
 - Not one coin. Not one soul.
 - You make demands of me? I have strangled Balors for less.
 
-### Mercurians → Khazad
+### Heaven → Khazadhold
 
 #### First contact
 - Khazad. You dig deep. Mammon's hell lies somewhere below; if you break into it, send word, and I will come.
@@ -20117,17 +20117,17 @@ names neither and calls neither he or she.
 - No. Dig for it.
 - Not a coin. Your vaults are full enough.
 
-### Mercurians → Kuriotates
+### Heaven → Kuriotate
 
 #### First contact
-- Kuriotates. You take in anyone with something to offer. So do I. Offer me soldiers.
+- Kuriotes. You take in anyone with something to offer. So do I. Offer me soldiers.
 - Centaurs, giants, lamia. Your realm is crowded with strange folk. See that none of them trades with demons.
 - Your borders are wide and loosely held. Hell probes for exactly such borders. Watch them.
 
 #### Declares war
 - Your borders are porous and your settlements thin. Hell found the gaps, and so have I.
 - Your lamia wield powers I have not yet judged. The host has come to judge them.
-- Retreat into your shell, Kuriotate. I have cracked harder shells than yours.
+- Retreat into your shell, Kuriote. I have cracked harder shells than yours.
 
 #### Refuses to talk
 - No. Your court can send its letters to someone else.
@@ -20136,7 +20136,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - [CT_NAME]. Your centaurs rode down a demon warband. Well done. Speak.
-- Kuriotate. Your realm shelters those who fled the Infernal. That has value. What is it?
+- Kuriote. Your realm shelters those who fled the Infernals. That has value. What is it?
 - Speak. Your court is polite. Be brief as well.
 
 #### Greeting (hostile)
@@ -20174,10 +20174,10 @@ names neither and calls neither he or she.
 - No. Your royal treasury is deep enough.
 - I owe your realm nothing but a warning: hell is coming.
 
-### Mercurians → Lanun
+### Heaven → Lanun
 
 #### First contact
-- Lanun. Something answers your prayers from the deep now, and it is not Danalin. Mind what you let up onto the land.
+- Lanunese. Something answers your prayers from the deep now, and it is not Danalin. Mind what you let up onto the land.
 - Sea captains. Your word is said to be fleeting. Mine is not. Remember that when we bargain.
 - I fight demons, not pirates. Keep your ships out of my way and we will rarely meet.
 
@@ -20203,7 +20203,7 @@ names neither and calls neither he or she.
 
 #### Accepts a deal
 - Done. Deliver it to the front, not to the highest bidder.
-- Agreed. Hold to it longer than a Lanun usually does.
+- Agreed. Hold to it longer than a Lanunese usually does.
 - Acceptable. Now sail.
 
 #### Thanks for a gift
@@ -20224,14 +20224,14 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. Your Overlords' thralls still walk the shore.
 - Not yet. Your harbours still shelter cultists.
-- A Lanun peace lasts until the next tide. I will wait for a better one.
+- A Lanunese peace lasts until the next tide. I will wait for a better one.
 
 #### Rejects a demand
 - Tribute? Plunder someone else.
 - No. Pirates get nothing from me but steel.
 - Come ashore and take it, captain.
 
-### Mercurians → Ljosalfar
+### Heaven → Ljosalfheim
 
 #### First contact
 - Ljosalfar. Demons have set your forests burning before. They will again. When they do, I will be there.
@@ -20288,10 +20288,10 @@ names neither and calls neither he or she.
 - No. The summer court can feed itself.
 - I give nothing to those who hide from the war.
 
-### Mercurians → Luchuirp
+### Heaven → Luchuirp
 
 #### First contact
-- Luchuirp. Your golems have no souls for hell to whisper to. I envy you that.
+- Luchuirian. Your golems have no souls for hell to whisper to. I envy you that.
 - Your mines once brought up a crystal full of Mammon's whispers. Dig carefully, dwarf. Hell is closer below than you think.
 - Golem-makers. Build me soldiers that neither fear nor tire, and we will get along.
 
@@ -20345,10 +20345,10 @@ names neither and calls neither he or she.
 - No. Your forges can make whatever you need.
 - I owe dwarves nothing but steel, and they make their own.
 
-### Mercurians → Malakim
+### Heaven → Malakim
 
 #### First contact
-- Malakim. Your faith in Lugus came out of Arawn's domain, with the elves who fled it. I served Arawn once, and I left him too. We are both deserters, of a kind.
+- Malakimite. Your faith in Lugus came out of Arawn's domain, with the elves who fled it. I served Arawn once, and I left him too. We are both deserters, of a kind.
 - People of the sun. Your light is welcome against the pit. Keep it burning.
 - Desert folk. You took in a stranger from the snow, and gained a god by it. I hope you choose your guests as wisely now.
 
@@ -20364,7 +20364,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - [CT_NAME]. Your Radiant Guard stood beside my host and did not break. Speak.
-- Malakim. Your light burns demons nearly as well as my hammer. What is it?
+- Malakimite. Your light burns demons nearly as well as my hammer. What is it?
 - Speak. The children of the sun have earned my ear.
 
 #### Greeting (hostile)
@@ -20402,10 +20402,10 @@ names neither and calls neither he or she.
 - No. Your temples have gold enough.
 - I give nothing to those who demand it, however bright their banners.
 
-### Mercurians → Sheaim
+### Heaven → Sheaim
 
 #### First contact
-- Sheaim. You open gates into hell and call it scholarship. I know what comes through those gates. I kill it.
+- Sheaimite. You open gates into hell and call it scholarship. I know what comes through those gates. I kill it.
 - You want the world to end. I want hell to end. Only one of us will get what we want.
 - Gate-openers. Every portal you tear in creation brings me a little closer to your door.
 
@@ -20457,9 +20457,9 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute? To hasten the end of the world? No.
 - Not a coin for your Armageddon.
-- Your gates have made you bold, Sheaim. They will not make you safe.
+- Your gates have made you bold, Sheaimite. They will not make you safe.
 
-### Mercurians → Sidar
+### Heaven → Sidara
 
 #### First contact
 - Sidar. You traded pieces of your souls to live forever. I have seen where traded souls end up. Be careful.
@@ -20516,7 +20516,7 @@ names neither and calls neither he or she.
 - No. Shades have no need of gold.
 - I owe nothing to those who sold their souls for time.
 
-### Mercurians → Svartalfar
+### Heaven → Svartalfheim
 
 #### First contact
 - Svartalfar. You threw down your own god and took Esus in his place. I turned from the gods too, but I did not hunt those who kept faith.
@@ -20575,11 +20575,11 @@ names neither and calls neither he or she.
 
 ## Sheaim
 
-### Sheaim → Amurites
+### Sheaim → Amuria
 
 #### First contact
 - Children of Kylorin, at last. Your father ended one winter; we intend to end everything else. Shall we compare our studies?
-- The Amurites, who license their necromancers like fishmongers. The Sheaim keep no such ledgers, and our magic is the richer for it.
+- The Amurites, who license their necromancers like fishmongers. The Sheaimites keep no such ledgers, and our magic is the richer for it.
 - Your schools draw gifted minds from every corner of Erebus. So do our gates, though our students seldom ask to leave.
 
 #### Declares war
@@ -20628,11 +20628,11 @@ names neither and calls neither he or she.
 - You would table a motion for peace? Denied, by the vote of every gate we hold open.
 
 #### Rejects a demand
-- Tribute from the Sheaim? Petition your council of archmages; perhaps it will rule on the matter in a century or two.
+- Tribute from the Sheaimites? Petition your council of archmages; perhaps it will rule on the matter in a century or two.
 - You mistake us for students who owe you tuition. We owe the Amurites nothing.
 - No. Keep your demands for the lesser colleges that still fear you.
 
-### Sheaim → Balseraphs
+### Sheaim → Balseraphia
 
 #### First contact
 - The court of Jubilee. We have looked into it before, through a certain enchanted mirror. Your masque has not changed.
@@ -20646,7 +20646,7 @@ names neither and calls neither he or she.
 
 #### Refuses to talk
 - No more riddles and rhymes. We will not be talked into your next trap.
-- Keep your puppets on their strings and your envoys at home. The Sheaim are not your audience.
+- Keep your puppets on their strings and your envoys at home. The Sheaimites are not your audience.
 - We remember what became of the last agent we sent to your court. There will be no next one.
 
 #### Greeting (friendly)
@@ -20692,24 +20692,24 @@ names neither and calls neither he or she.
 ### Sheaim → Bannor
 
 #### First contact
-- The Bannor, who once walked out of hell. How sad, to cling so hard to a world that is already dying.
+- The Bannorians, who once walked out of hell. How sad, to cling so hard to a world that is already dying.
 - So you are Junil's crusaders. You march against the apocalypse, and we are the apocalypse. We will have much to discuss.
-- The Bannor, led out of hell by an angel. You escaped Agares's pit; some of us escaped other pits. Only one of us learned anything there.
+- The Bannorians, led out of hell by an angel. You escaped Agares's pit; some of us escaped other pits. Only one of us learned anything there.
 
 #### Declares war
-- Your priests keep a list of the damned. We keep one too, and the Bannor have always been at the top of it.
+- Your priests keep a list of the damned. We keep one too, and the Bannorians have always been at the top of it.
 - Let us end the pretense, crusader. You were raised to fight the end of the world, and the end has come for you.
-- March out your Orders and your Families, Bannor. Your Law will burn the same as any other parchment.
+- March out your Orders and your Families, Bannorian. Your Law will burn the same as any other parchment.
 
 #### Refuses to talk
 - No envoy from the Halls of Sabathiel will be received here. Pray to Junil instead; he may even listen.
-- We know what a Bannor truce is worth: a pause to sharpen swords. We will not talk.
+- We know what a Bannorian truce is worth: a pause to sharpen swords. We will not talk.
 - Speak to us of Law once more and we will open a gate in the middle of your chapel.
 
 #### Greeting (friendly)
-- A Bannor at our door who is not carrying a torch? Remarkable. What do you want?
+- A Bannorian at our door who is not carrying a torch? Remarkable. What do you want?
 - We are as civil as two enemies of fate can be, [CT_NAME]. Say your piece.
-- Even the Order and the Sheaim may share a table, so long as nobody says grace.
+- Even the Order and the Sheaimites may share a table, so long as nobody says grace.
 
 #### Greeting (hostile)
 - Your Confessors have been burning our acolytes again. Speak, before we answer in kind.
@@ -20719,10 +20719,10 @@ names neither and calls neither he or she.
 #### Accepts a deal
 - Agreed. Even crusaders must eat until the end comes.
 - Done. Do not tell your priesthood where it came from.
-- We accept. Let it be written in your Halls that the Sheaim kept their word.
+- We accept. Let it be written in your Halls that the Sheaimites kept their word.
 
 #### Thanks for a gift
-- Bannor charity? Your priests must be sleeping. We accept it before they wake.
+- Bannorian charity? Your priests must be sleeping. We accept it before they wake.
 - Charity from the Order. We will remember it, and perhaps burn your garrison towns a little more gently.
 - How pious. Your Confessors would be horrified, which makes it all the sweeter.
 
@@ -20733,11 +20733,11 @@ names neither and calls neither he or she.
 
 #### Agrees to peace
 - Peace, for now. Go home to your fortress farms; you will need them when the sky falls.
-- We will stand down. Tell your priests the Sheaim showed mercy, and watch them refuse to believe it.
+- We will stand down. Tell your priests the Sheaimites showed mercy, and watch them refuse to believe it.
 - Enough. Your Orders bleed bravely, but the end needs no hurrying from you.
 
 #### Refuses peace
-- Peace with the Bannor? You would only call it an intermission in your Crusade.
+- Peace with the Bannorians? You would only call it an intermission in your Crusade.
 - No. You climbed out of hell once, crusader. We are sending you back.
 - Your priests would never forgive themselves a truce with us, and we will not offer them the temptation.
 
@@ -20750,11 +20750,11 @@ names neither and calls neither he or she.
 
 #### First contact
 - Os-Gabella's brood. She grew weary of creation long ago, as did we. Has she told you?
-- The Calabim, who keep people as cattle. A tidy arrangement, until the end comes and the herds are gone.
+- The Calabimites, who keep people as cattle. A tidy arrangement, until the end comes and the herds are gone.
 - Your Grand Broods feast while the world dwindles. Tell us, vampire, what will you drink when there is nothing left?
 
 #### Declares war
-- Your herds are wasted on you, Calabim. We have better uses for them, and for you.
+- Your herds are wasted on you, Calabimite. We have better uses for them, and for you.
 - You have cheated death for centuries. We have come to collect it, with interest.
 - We are coming for your estate farms. The cattle will scarcely notice the change of masters.
 
@@ -20764,7 +20764,7 @@ names neither and calls neither he or she.
 - No. Save your guile for your bloodpets; it has no purchase here.
 
 #### Greeting (friendly)
-- Welcome, Calabim. You at least understand that people are a resource to be spent.
+- Welcome, Calabimite. You at least understand that people are a resource to be spent.
 - Ah, the nobility of the night. Our rites and your feasts are not so different, in the end.
 - Sit, [CT_NAME]. You will be truly disappointed when the end arrives, and we find that rather endearing.
 
@@ -20799,7 +20799,7 @@ names neither and calls neither he or she.
 - You have lived long enough to recognise a lost war. We will wait for you to admit it.
 
 #### Rejects a demand
-- Feed elsewhere, Calabim. The Sheaim do not bleed on request.
+- Feed elsewhere, Calabimite. The Sheaimites do not bleed on request.
 - A tithe? We are not one of your herds.
 - No. Os-Gabella herself was never given what she demanded of the world, and her brood will fare no better.
 
@@ -20818,11 +20818,11 @@ names neither and calls neither he or she.
 #### Refuses to talk
 - We do not parley with raiders. Bring your axe or go home.
 - No talk. Your warlords understand only the blade, and that is what you will get.
-- Save your bellowing for the sacred pit, orc. The Sheaim will hear you when you come to us in chains.
+- Save your bellowing for the sacred pit, orc. The Sheaimites will hear you when you come to us in chains.
 
 #### Greeting (friendly)
 - Welcome, Clan. Few understand the beauty of a burning city as well as you do.
-- Ah, our fiery friends. What do the orcs of Braduk want from the Sheaim?
+- Ah, our fiery friends. What do the orcs of Braduk want from the Sheaimites?
 - Axes sheathed, for once? Come, warm yourselves at our fires; they burn hotter than your sacred pit.
 
 #### Greeting (hostile)
@@ -20832,7 +20832,7 @@ names neither and calls neither he or she.
 
 #### Accepts a deal
 - Agreed. Burn something worthwhile with it.
-- Done. Orcs bargain more honestly than the Bannor ever did, we will grant you that.
+- Done. Orcs bargain more honestly than the Bannorians ever did, we will grant you that.
 - Struck. Both our peoples know where this world is going.
 
 #### Thanks for a gift
@@ -20847,7 +20847,7 @@ names neither and calls neither he or she.
 
 #### Agrees to peace
 - Enough. Go back to your raiding, Clan, but raid someone else.
-- Peace. Burn the Bannor instead; they have earned it far more than we have.
+- Peace. Burn the Bannorians instead; they have earned it far more than we have.
 - We will stop. Your fire and ours should not be wasted on each other.
 
 #### Refuses peace
@@ -20857,10 +20857,10 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - Tribute for orcs? Take it, if your axes can reach.
-- No. The Sheaim do not pay raiders to go away; we make them go away.
+- No. The Sheaimites do not pay raiders to go away; we make them go away.
 - You want our gold? Bhall gave your people fire, orc, not wit.
 
-### Sheaim → Doviello
+### Sheaim → Doviella
 
 #### First contact
 - The Doviello, wolves of the wastes. You survived the Age of Ice by eating your weak. Admirable, in its way.
@@ -20879,7 +20879,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, Doviello. Your people know the world is cruel; we only plan to finish what it started.
-- Come in out of the wind. The Sheaim respect any people who survived Mulcarn's winter on their own terms.
+- Come in out of the wind. The Sheaimites respect any people who survived Mulcarn's winter on their own terms.
 - What does the pack want, [CT_NAME]? Speak plainly; we know your kind dislikes clever words.
 
 #### Greeting (hostile)
@@ -20913,21 +20913,21 @@ names neither and calls neither he or she.
 - Not while your packs still circle our cities.
 
 #### Rejects a demand
-- The Sheaim do not throw meat to wolves.
+- The Sheaimites do not throw meat to wolves.
 - No. Take it by strength, as your custom demands, if you can.
 - You demand from us? The pack has grown far too bold, and its leader far too careless.
 
 ### Sheaim → Elohim
 
 #### First contact
-- The Elohim, keepers of holy places. Tell us, how many shrines will you keep when there is no world left to hold them?
+- The Elohimites, keepers of holy places. Tell us, how many shrines will you keep when there is no world left to hold them?
 - You witnessed the Compact being made. We intend to witness everything it protected come undone.
 - So you are the monks who tend the sacred sites. We tend sites of our own, for very different purposes.
 
 #### Declares war
 - Your shrines are sacred to the gods. We are going to break them, one by one, and you will watch.
 - You comforted the dying in the Age of Dragons. You are about to be very busy again.
-- The Elohim guard the world's holy places. The Sheaim have come to desecrate them.
+- The Elohimites guard the world's holy places. The Sheaimites have come to desecrate them.
 
 #### Refuses to talk
 - No, monk. Your gentle words will not close our gates.
@@ -20935,9 +20935,9 @@ names neither and calls neither he or she.
 - Your order's patience is famous. Practise it now.
 
 #### Greeting (friendly)
-- Welcome, Elohim. Your kindness is pointless, but strangely pleasant.
+- Welcome, Elohimite. Your kindness is pointless, but strangely pleasant.
 - Peace be with you, as your monks say. We will make an exception to our plans for you, for a while.
-- The Elohim are always welcome here, to look upon what they cannot save.
+- The Elohimites are always welcome here, to look upon what they cannot save.
 
 #### Greeting (hostile)
 - Spare us the sermon on suffering. We know more of it than any of your monks.
@@ -20950,7 +20950,7 @@ names neither and calls neither he or she.
 - It costs us nothing we will need at the end, keeper. Agreed.
 
 #### Thanks for a gift
-- A gift from the Elohim, to the very ones who will end you. Your teachings are remarkable.
+- A gift from the Elohimites, to the very ones who will end you. Your teachings are remarkable.
 - Our thanks. You truly do tend to everyone, even the damned.
 - How kind. For this, the seven firs of the Compact will be among the last things to burn.
 
@@ -20970,21 +20970,21 @@ names neither and calls neither he or she.
 - You signed a peace with demons once and they smiled. We are smiling now.
 
 #### Rejects a demand
-- The Sheaim give nothing to the caretakers of the gods' leftovers.
+- The Sheaimites give nothing to the caretakers of the gods' leftovers.
 - No. Pray to Sirona for it; she may even answer.
 - A demand? How unlike a monk. The answer is still no.
 
 ### Sheaim → Grigori
 
 #### First contact
-- The Grigori, who turned from the gods. We too reject the gods' plans for this world, only more thoroughly.
-- The Grigori, who serve no god. You would free men from the gods. We would free them from creation itself.
-- So you are the haven for those who doubt. Doubt is the first step, Grigori. The Sheaim are the last.
+- The Grigorites, who turned from the gods. We too reject the gods' plans for this world, only more thoroughly.
+- The Grigorites, who serve no god. You would free men from the gods. We would free them from creation itself.
+- So you are the haven for those who doubt. Doubt is the first step, Grigorite. The Sheaimites are the last.
 
 #### Declares war
 - Your adventurers are brave. They will be brave all the way into the abyss.
 - You hoped to let men build a world of their own. We have come to end it before they finish.
-- No god will come to save you, Grigori. You made very sure of that yourselves.
+- No god will come to save you, Grigorite. You made very sure of that yourselves.
 
 #### Refuses to talk
 - No. Lead yourselves out of this war, as your creed instructs.
@@ -20992,14 +20992,14 @@ names neither and calls neither he or she.
 - Your creed refuses help from on high. Refuse our mercy as well; it was never on offer.
 
 #### Greeting (friendly)
-- Welcome, Grigori. We share a contempt for the gods, if little else.
-- Ah, the free thinkers. What do you want from the Sheaim, [CT_NAME]?
+- Welcome, Grigorite. We share a contempt for the gods, if little else.
+- Ah, the free thinkers. What do you want from the Sheaimites, [CT_NAME]?
 - Your people know this world was a poor gift. We merely intend to return it.
 
 #### Greeting (hostile)
 - You preach that men should lead themselves. Then lead yourself out of our sight.
 - What now, unbeliever? Has another of your adventurers fallen through one of our gates?
-- The Grigori trust no gods and no masters. Trust this, then: our patience is gone.
+- The Grigorites trust no gods and no masters. Trust this, then: our patience is gone.
 
 #### Accepts a deal
 - Agreed. Heaven gave neither of us anything; let us at least give each other this.
@@ -21008,13 +21008,13 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - No god's blessing on it, and no priest's hook in it. Refreshing. Our thanks.
-- Generous, Grigori. When the end comes, at least your gods will not disappoint you.
+- Generous, Grigorite. When the end comes, at least your gods will not disappoint you.
 - Our thanks. We will not pray for you; you would not want us to.
 
 #### Turns down a deal
 - No. You refuse divine boons; we refuse this bargain. Fair is fair.
 - That is a bargain only a true believer would take, and we believe in nothing. No.
-- Not enough, Grigori. Your heroes have taught you to ask for too much.
+- Not enough, Grigorite. Your heroes have taught you to ask for too much.
 
 #### Agrees to peace
 - Peace, then. Go and improve what you have been given, while you still have it.
@@ -21022,25 +21022,25 @@ names neither and calls neither he or she.
 - Enough. We have no quarrel with those who would leave the gods to rot.
 
 #### Refuses peace
-- No. You wait for the doors of the true heaven to open, Grigori. We intend to break them down.
+- No. You wait for the doors of the true heaven to open, Grigorite. We intend to break them down.
 - Peace? Your heroes are only beginning to understand what they face.
-- The Grigori need no gods, and they will find no mercy either. The war goes on.
+- The Grigorites need no gods, and they will find no mercy either. The war goes on.
 
 #### Rejects a demand
 - No. Lead yourselves, as your creed demands, and earn your own wealth.
 - Tribute? Your creed teaches men to ask nothing of higher powers. Heed it.
-- You refused the gods' gifts, Grigori. Refusing ours should come easily to you.
+- You refused the gods' gifts, Grigorite. Refusing ours should come easily to you.
 
 ### Sheaim → Hippus
 
 #### First contact
-- The Hippus, whose riders hunted mages for Kylorin. We are mages too, and much harder to ride down.
-- Horse lords and sellswords. Tell us, what does it cost to hire a Hippus company for the end of the world?
+- The Hippians, whose riders hunted mages for Kylorin. We are mages too, and much harder to ride down.
+- Horse lords and sellswords. Tell us, what does it cost to hire a Hippian company for the end of the world?
 - You charged down Patria's warrior mages while the portals were being closed. We open portals. Think on that.
 
 #### Declares war
 - Your forefathers rode down Patria's mages. Their heirs will meet ours, and our fire.
-- Saddle up, Hippus. There is no corner of the plains where the end will not find you.
+- Saddle up, Hippian. There is no corner of the plains where the end will not find you.
 - Your contracts are cancelled, horse lord. All of them, forever.
 
 #### Refuses to talk
@@ -21049,14 +21049,14 @@ names neither and calls neither he or she.
 - Not now. Your riders still smell of our burning fields.
 
 #### Greeting (friendly)
-- Welcome, Hippus. Our gold is as good as anyone's, should your companies be for hire.
+- Welcome, Hippian. Our gold is as good as anyone's, should your companies be for hire.
 - Come, [CT_NAME]. We have use for riders who never ask where the road ends.
 - Ah, the horse lords. Your lances would ride well beside our summonings.
 
 #### Greeting (hostile)
 - Your horses trample our borders and then you come to talk? Be quick.
 - What does the sellsword want? Name your price and go.
-- Speak, Hippus, before your herds foul our sacred grounds any further.
+- Speak, Hippian, before your herds foul our sacred grounds any further.
 
 #### Accepts a deal
 - Agreed. A fair price, as mercenaries reckon such things.
@@ -21064,14 +21064,14 @@ names neither and calls neither he or she.
 - Ride home with it, horse lord, before it loses its meaning.
 
 #### Thanks for a gift
-- No price attached? From the Hippus? You surprise us, and we thank you.
+- No price attached? From the Hippians? You surprise us, and we thank you.
 - Our thanks. Perhaps one day we will hire your riders for the last charge of all.
-- Generous, horse lord. The Sheaim will remember which clan brought it.
+- Generous, horse lord. The Sheaimites will remember which clan brought it.
 
 #### Turns down a deal
 - No. That is a mercenary's price, and we are not desperate.
 - Even your raiders would refuse a contract this poor. No.
-- Too dear, Hippus. Haggle with the Kuriotates; they are used to paying you.
+- Too dear, Hippian. Haggle with the Kuriotes; they are used to paying you.
 
 #### Agrees to peace
 - Peace. Your riders have earned their rest, and their pay.
@@ -21084,11 +21084,11 @@ names neither and calls neither he or she.
 - When the plains are burning, ask again.
 
 #### Rejects a demand
-- Tribute? You are mercenaries, Hippus. Work for it.
-- No. The Sheaim do not pay riders to stay home.
+- Tribute? You are mercenaries, Hippian. Work for it.
+- No. The Sheaimites do not pay riders to stay home.
 - Your price for leaving us in peace is too high. We will take the war instead.
 
-### Sheaim → Illians
+### Sheaim → Illiand
 
 #### First contact
 - The lost men of Letum Frigus. You dream of a world asleep beneath the ice; we dream of it gone entirely.
@@ -21145,7 +21145,7 @@ names neither and calls neither he or she.
 - No. You mean to become a god; conjure it from the snow yourself.
 - You demand from us? The cold has addled your wits, Illian.
 
-### Sheaim → Infernal
+### Sheaim → Hell
 
 #### First contact
 - Hell's legions walk in Erebus at last. Rites much like ours thinned the walls you came through; do not forget it.
@@ -21155,7 +21155,7 @@ names neither and calls neither he or she.
 #### Declares war
 - We opened the way to end the world, not to hand it to Agares. Back into the pit, demon.
 - Your master wants souls to torment forever. We want no souls left at all. Our goals were never the same.
-- You think the end of the world belongs to hell? It belongs to the Sheaim.
+- You think the end of the world belongs to hell? It belongs to the Sheaimites.
 
 #### Refuses to talk
 - No. We have bargained with hell before, and we remember the price.
@@ -21164,7 +21164,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, Infernal. Our gates and your legions make good neighbours, for now.
-- Ah, our friends from below. What does hell want from the Sheaim today?
+- Ah, our friends from below. What does hell want from the Sheaimites today?
 - Come, [CT_NAME]. We have more in common than either of us will admit before the priests.
 
 #### Greeting (hostile)
@@ -21193,16 +21193,16 @@ names neither and calls neither he or she.
 - Enough. There will be souls enough for everyone when the end comes.
 
 #### Refuses peace
-- No. The Sheaim will never kneel to hell again.
+- No. The Sheaimites will never kneel to hell again.
 - Peace with the pit? We would rather burn.
 - Your legions are still on our side of the walls. Peace can wait until they are not.
 
 #### Rejects a demand
 - Tribute to hell? Some of us already paid, in centuries of screaming.
 - No. Take it up with Agares; he owes us more than we owe you.
-- Hell gets nothing from the Sheaim. Not this time, not ever again.
+- Hell gets nothing from the Sheaimites. Not this time, not ever again.
 
-### Sheaim → Khazad
+### Sheaim → Khazadhold
 
 #### First contact
 - The Khazad. You slept through Mulcarn's winter in your holes under the hill. You will not sleep through the end.
@@ -21259,16 +21259,16 @@ names neither and calls neither he or she.
 - No. Dwarves demanding gold from others? This is truly a strange age.
 - Nothing, dwarf. Not a single coin, and certainly not an illusion of one.
 
-### Sheaim → Kuriotates
+### Sheaim → Kuriotate
 
 #### First contact
-- The Kuriotates. Centaurs, giants and men gathered into a few great cities. A fine collection to be ended all at once.
-- You never age, they say, Kuriotate. How fortunate; you will live to see the very end of things.
+- The Kuriotes. Centaurs, giants and men gathered into a few great cities. A fine collection to be ended all at once.
+- You never age, they say, Kuriote. How fortunate; you will live to see the very end of things.
 - Every outcast race of Erebus shelters under your banner. Convenient. They will all be in one place.
 
 #### Declares war
 - Your settlements are scattered and your borders porous. We will walk straight in.
-- Draw back into your shell, Kuriotate. Shells crack.
+- Draw back into your shell, Kuriote. Shells crack.
 - You have gathered every exile and stray of this world under your banner. We will end them all together.
 
 #### Refuses to talk
@@ -21277,13 +21277,13 @@ names neither and calls neither he or she.
 - Not now. Your outlying lands still have too much left to burn.
 
 #### Greeting (friendly)
-- Welcome, Kuriotate. Your centaurs are a wonder; we would hate to see them end before their time.
-- Ah, the great cities. What brings the confederation to the Sheaim?
+- Welcome, Kuriote. Your centaurs are a wonder; we would hate to see them end before their time.
+- Ah, the great cities. What brings the confederation to the Sheaimites?
 - Be welcome, [CT_NAME]. You gather the strange and the outcast. So do we.
 
 #### Greeting (hostile)
 - Your lamia have been prying at our wards. Speak quickly.
-- What do you want, Kuriotate? Your courtesy is wasted on us.
+- What do you want, Kuriote? Your courtesy is wasted on us.
 - Speak, and keep your centaurs on their own side of the border.
 
 #### Accepts a deal
@@ -21293,7 +21293,7 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - From the confederation, a gift? Our thanks, to you and to your centaurs.
-- Generous, Kuriotate. Your wisdom is no mere legend.
+- Generous, Kuriote. Your wisdom is no mere legend.
 - Gratefully received. The centaurs may be spared the first fires.
 
 #### Turns down a deal
@@ -21312,19 +21312,19 @@ names neither and calls neither he or she.
 - We have only taken the edges of your sprawl. Ask again when we reach the core.
 
 #### Rejects a demand
-- No. You already rule more than any child should, Kuriotate.
-- Tribute? The Kuriotates must think us one of their protectorates.
-- The Sheaim are no client state of yours, Kuriotate.
+- No. You already rule more than any child should, Kuriote.
+- Tribute? The Kuriotes must think us one of their protectorates.
+- The Sheaimites are no client state of yours, Kuriote.
 
 ### Sheaim → Lanun
 
 #### First contact
-- The Lanun. Danalin has gone silent, and the things that answer your prayers now are much more our sort.
+- The Lanunese. Danalin has gone silent, and the things that answer your prayers now are much more our sort.
 - Sea-traders. You sold ships to both sides when Patria fell. Will you sell to both sides at the end, too?
 - Captains and corsairs. When the world ends, the sea ends with it. Chart your course accordingly.
 
 #### Declares war
-- Your ships cannot outsail the end, Lanun.
+- Your ships cannot outsail the end, Lanunese.
 - We will burn your harbours and let the deep take whatever floats.
 - A captain's word is fleeting, they say. So is a captain's fleet.
 
@@ -21335,13 +21335,13 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, captain. Your crews and our cults have more in common than you would think.
-- Ah, the Lanun. Have you come to trade, or to steal politely?
+- Ah, the Lanunese. Have you come to trade, or to steal politely?
 - Sit, [CT_NAME]. The creatures rising from your depths interest us greatly.
 
 #### Greeting (hostile)
 - Your raiders have been at our coasts again. Speak.
 - What do you want, pirate? Keep your hand away from your sword.
-- The sea has grown dark for you, Lanun. So has our temper.
+- The sea has grown dark for you, Lanunese. So has our temper.
 
 #### Accepts a deal
 - Agreed. On your word, captain, for whatever it is worth.
@@ -21349,13 +21349,13 @@ names neither and calls neither he or she.
 - Agreed. Fair winds, until there are no more winds.
 
 #### Thanks for a gift
-- Lanun generosity? Did you steal it first?
+- Lanunese generosity? Did you steal it first?
 - Our thanks, captain. The deep will remember you kindly, whatever lives down there now.
-- Generous, Lanun. We will spare a harbour or two at the end.
+- Generous, Lanunese. We will spare a harbour or two at the end.
 
 #### Turns down a deal
 - No. That is a pirate's bargain, and we are not a fat merchant galley.
-- Try that on someone who has never met a Lanun. We decline.
+- Try that on someone who has never met a Lanunese. We decline.
 - Not good enough, captain. Raise your offer or raise your sails.
 
 #### Agrees to peace
@@ -21365,15 +21365,15 @@ names neither and calls neither he or she.
 
 #### Refuses peace
 - No. Your harbours still stand, and your Overlords' cultists still chant in them.
-- Peace? A Lanun's word turns with the tide.
+- Peace? A Lanunese's word turns with the tide.
 - Not while a single one of your sails is still on the horizon.
 
 #### Rejects a demand
 - Tribute to pirates? Come ashore and take it.
 - No. Board us if you dare, captain.
-- The Sheaim pay no toll to any captain, and no captain outranks us.
+- The Sheaimites pay no toll to any captain, and no captain outranks us.
 
-### Sheaim → Ljosalfar
+### Sheaim → Ljosalfheim
 
 #### First contact
 - The Ljosalfar, crawling back from your hidden groves. Your god died once already. You know how endings go.
@@ -21427,13 +21427,13 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - Tribute to elves? Ask your treants to dig it up for you.
-- No. The Sheaim do not water other people's forests.
+- No. The Sheaimites do not water other people's forests.
 - Nothing, elf. Your Fellowship teaches that the forest provides. Let it.
 
 ### Sheaim → Luchuirp
 
 #### First contact
-- The Luchuirp, last heirs of the Open-Skiers. The ice crushed your golems once. Something worse is coming for them now.
+- The Luchuirians, last heirs of the Open-Skiers. The ice crushed your golems once. Something worse is coming for them now.
 - Golem-makers. Your clay servants obey without question. We find that charming, and very easy to turn.
 - Your ancestors built an empire of great cities and lost it to one long winter. Imagine what the end of everything will take.
 
@@ -21448,13 +21448,13 @@ names neither and calls neither he or she.
 - Not a word. Let your golems negotiate; they are better at keeping quiet.
 
 #### Greeting (friendly)
-- Welcome, Luchuirp. Your enchanted clockwork fascinates our mages. Do not worry; we only want to look.
+- Welcome, Luchuirian. Your enchanted clockwork fascinates our mages. Do not worry; we only want to look.
 - Ah, the artificers. What has the forge of the Open-Skiers brought us today?
 - You are welcome here, [CT_NAME]. Your people know what it is to watch a world end. We admire experience.
 
 #### Greeting (hostile)
 - Your golems have been tramping across our wards. Speak quickly, tinker.
-- What do you want, Luchuirp? You have the look of someone who found a crystal they should not have touched.
+- What do you want, Luchuirian? You have the look of someone who found a crystal they should not have touched.
 - Speak, little artificer, before our mages decide to see how your golems come apart.
 
 #### Accepts a deal
@@ -21463,14 +21463,14 @@ names neither and calls neither he or she.
 - Graoin's heirs bargain as carefully as they build. Agreed.
 
 #### Thanks for a gift
-- Craftsmanship from the Luchuirp, freely given. Our thanks; your work lasts longer than most things will.
+- Craftsmanship from the Luchuirians, freely given. Our thanks; your work lasts longer than most things will.
 - Generous, artificer. When the end comes, your golems will be the last thing standing. Fitting.
 - How kind. We will treasure it, briefly.
 
 #### Turns down a deal
 - No. Even a clay golem would know that offer is lopsided.
 - Your terms are wound tighter than your clockwork. No.
-- Not good enough, Luchuirp. Go back to your workshop and improve it.
+- Not good enough, Luchuirian. Go back to your workshop and improve it.
 
 #### Agrees to peace
 - Peace. Go and mend your golems.
@@ -21485,17 +21485,17 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute? Build it yourself, artificer. That is what you are for.
 - No. Dig for it, as Kilmorph taught your clan beneath the ice.
-- The Sheaim give nothing to golem-wrights who cannot even keep their own empire.
+- The Sheaimites give nothing to golem-wrights who cannot even keep their own empire.
 
 ### Sheaim → Malakim
 
 #### First contact
-- The Malakim, children of the desert sun. Your light is bright, but every sun burns out.
+- The Malakimites, children of the desert sun. Your light is bright, but every sun burns out.
 - So you are Lugus's faithful. Your god of light will make a fine torch for the end of the world.
 - Desert folk, who walked through the ice to find a sun. We wonder how you will like the sky when it falls.
 
 #### Declares war
-- Your sun cannot burn the Sheaim. We have walked through fires far hotter.
+- Your sun cannot burn the Sheaimites. We have walked through fires far hotter.
 - Let us see how the Empyrean judges this, desert folk. We have already judged you.
 - The desert will make a fine grave. It is already empty.
 
@@ -21505,13 +21505,13 @@ names neither and calls neither he or she.
 - Not a word, desert folk. Your sermons are as dry as your land.
 
 #### Greeting (friendly)
-- Welcome, Malakim. The sun shines on you even here. How irritating.
-- Ah, the desert people. What does the light of Lugus want with the Sheaim?
+- Welcome, Malakimite. The sun shines on you even here. How irritating.
+- Ah, the desert people. What does the light of Lugus want with the Sheaimites?
 - Enter, [CT_NAME], and take shade, if you can find any among us.
 
 #### Greeting (hostile)
 - Your radiant guards have been burning our acolytes. Speak.
-- What do you want, Malakim? Your god's glare gives us headaches.
+- What do you want, Malakimite? Your god's glare gives us headaches.
 - Speak, desert folk, and keep your Vicars out of our temples.
 
 #### Accepts a deal
@@ -21520,7 +21520,7 @@ names neither and calls neither he or she.
 - Taken. Spend it quickly; the sun sets on everything eventually.
 
 #### Thanks for a gift
-- A gift from the Malakim. They say you once took a dying stranger in from the wastes. Charity seems to be a habit with you.
+- A gift from the Malakimites. They say you once took a dying stranger in from the wastes. Charity seems to be a habit with you.
 - Generous, desert folk. Your oases will be the last to boil away.
 - How kind. Your Empyrean gives an equal voice to every nation, it seems, even to ours.
 
@@ -21542,9 +21542,9 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute? Ask Lugus to rain it down upon your dunes.
 - No. Your Empyrean teaches that every nation has an equal voice. Ours says no.
-- Nothing, Malakim. Not one grain of your own sand.
+- Nothing, Malakimite. Not one grain of your own sand.
 
-### Sheaim → Mercurians
+### Sheaim → Heaven
 
 #### First contact
 - Angels who broke the Compact. We are delighted. You have done more to unravel creation than most of our rituals.
@@ -21601,7 +21601,7 @@ names neither and calls neither he or she.
 - No. Go and take it from a demon; that is what you are for.
 - Nothing, angel. Prayers carved in blood buy nothing here.
 
-### Sheaim → Sidar
+### Sheaim → Sidara
 
 #### First contact
 - The Sidar. You sold pieces of your souls for a life without end. We are sorry to tell you that nothing is without end.
@@ -21658,7 +21658,7 @@ names neither and calls neither he or she.
 - No. You gave up greed with your soul, or so you claim. Prove it.
 - Nothing, shade. Go and haunt someone with more to give.
 
-### Sheaim → Svartalfar
+### Sheaim → Svartalfheim
 
 #### First contact
 - The Svartalfar. When your god's prayers went unanswered, you declared him gone and took another. We admire such decisiveness.
@@ -21715,9 +21715,9 @@ names neither and calls neither he or she.
 - No. Steal it, as is your custom. We will be watching.
 - Nothing for the Unseelie. Winter always takes; this time it will go hungry.
 
-## Sidar
+## Sidara
 
-### Sidar → Amurites
+### Sidara → Amuria
 
 #### First contact
 - The Amurites. Your schools are young, but their libraries already deserve a long visit. We have made several; you did not notice.
@@ -21774,7 +21774,7 @@ names neither and calls neither he or she.
 - We have walked through your academies unseen for longer than you know. Do not threaten us.
 - No. Bureaucracy is a mortal sickness, and we did not catch it.
 
-### Sidar → Balseraphs
+### Sidara → Balseraphia
 
 #### First contact
 - The Balseraphs. Your court collects minds. Ours are mostly quiet rooms now; you will find little worth taking.
@@ -21831,10 +21831,10 @@ names neither and calls neither he or she.
 - You would extort the Grey? Your court has finally met someone its tricks cannot touch.
 - No. You cannot frighten those who have already sold the part of themselves that feared.
 
-### Sidar → Bannor
+### Sidara → Bannor
 
 #### First contact
-- The Bannor. We have watched your Crusade from its edges for a long time. It never seems to end.
+- The Bannorians. We have watched your Crusade from its edges for a long time. It never seems to end.
 - An angel led you out of hell into the daylight, they say. We paid for our own daylight with pieces of our souls.
 - A people at war with chaos. You will find us very orderly, crusader; we simply do not care for your Order.
 
@@ -21845,12 +21845,12 @@ names neither and calls neither he or she.
 
 #### Refuses to talk
 - No. Your priests would only use our words to draw up another list of the damned.
-- We have heard Bannor envoys for generations. They always say the same thing.
+- We have heard Bannorian envoys for generations. They always say the same thing.
 - A truce with zealots lasts until the next sermon. We will not talk.
 
 #### Greeting (friendly)
 - You have outlived several of our acquaintances, [CT_NAME]. That counts for much with us.
-- Welcome, Bannor. Your discipline is admirable, for creatures who live so briefly.
+- Welcome, Bannorian. Your discipline is admirable, for creatures who live so briefly.
 - Your Order has its uses. You keep the restless dead in their graves, and we approve of that.
 
 #### Greeting (hostile)
@@ -21865,13 +21865,13 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - A gift from the Order. Unexpected; your priests usually call us abominations.
-- Your charity is sincere, Bannor, which makes it rare. We thank you.
-- We will remember this, Bannor, long after your grandchildren have forgotten it.
+- Your charity is sincere, Bannorian, which makes it rare. We thank you.
+- We will remember this, Bannorian, long after your grandchildren have forgotten it.
 
 #### Turns down a deal
 - No. You demand obedience from your own people; do not demand it of us.
 - These terms are as rigid as your drill, and they serve your Crusade, not us. We decline.
-- We have watched the Bannor bargain for centuries. You always ask a little more than you give.
+- We have watched the Bannorian bargain for centuries. You always ask a little more than you give.
 
 #### Agrees to peace
 - Peace. Return to your war on chaos; we were never truly part of it.
@@ -21888,16 +21888,16 @@ names neither and calls neither he or she.
 - No. The Halls of Sabathiel are rich enough without our offerings.
 - You would have us repent and pay for the privilege? We decline both.
 
-### Sidar → Calabim
+### Sidara → Calabim
 
 #### First contact
-- The Calabim. You cheat death by drinking it. We paid for our years with our own souls. Do not mistake us for kin.
+- The Calabimites. You cheat death by drinking it. We paid for our years with our own souls. Do not mistake us for kin.
 - So these are the Grand Broods. You are an aberration, vampire, and the Sidar do not tolerate aberrations for long.
 - Vampires ruling herds of the living. We have seen your kind before. We did not approve then either.
 
 #### Declares war
 - You are a corruption of life and death alike. The Sidar have come to correct it.
-- Night is falling on your estates, Calabim, and for once the dark will not be on your side.
+- Night is falling on your estates, Calabimite, and for once the dark will not be on your side.
 - You have stolen too many lives to lengthen your own. We will return them to the grave, and you with them.
 
 #### Refuses to talk
@@ -21906,7 +21906,7 @@ names neither and calls neither he or she.
 - Speak again, vampire, and we will answer with sunlight.
 
 #### Greeting (friendly)
-- Calabim. We tolerate you, for now. Do not mistake that for friendship.
+- Calabimite. We tolerate you, for now. Do not mistake that for friendship.
 - We are at peace, vampire, and we keep our word. That is all you will have from us.
 - Welcome, vampire. Keep your hunger at home; our people have very little blood to offer.
 
@@ -21921,7 +21921,7 @@ names neither and calls neither he or she.
 - We will count it, as we count everything your Broods do. Acceptable.
 
 #### Thanks for a gift
-- A gift from the Calabim. We will examine it carefully for anything that still breathes.
+- A gift from the Calabimites. We will examine it carefully for anything that still breathes.
 - We accept it. It does not change what you are.
 - Thank you. We do not feel gratitude, but we will remember this, for a while.
 
@@ -21937,7 +21937,7 @@ names neither and calls neither he or she.
 
 #### Refuses peace
 - No. Every vampire we destroy is one fewer error in the world.
-- Peace with the Calabim? We would sooner make peace with a plague.
+- Peace with the Calabimites? We would sooner make peace with a plague.
 - Not while one of your Grand Broods still feeds.
 
 #### Rejects a demand
@@ -21945,7 +21945,7 @@ names neither and calls neither he or she.
 - No. There is nothing in our veins worth drinking, and nothing in our coffers for you.
 - The Grey pay no tribute to the dead.
 
-### Sidar → Clan of Embers
+### Sidara → Clan of Embers
 
 #### First contact
 - Orcs of the Ember Banner. Your lives are short and loud. We will try to remember you.
@@ -22002,7 +22002,7 @@ names neither and calls neither he or she.
 - No. Take it, if you can find us.
 - We are already standing behind you, orc. You did not notice. Think on that before you demand anything.
 
-### Sidar → Doviello
+### Sidara → Doviella
 
 #### First contact
 - The Doviello. You live like wolves and die like them. We have watched many packs come and go.
@@ -22059,10 +22059,10 @@ names neither and calls neither he or she.
 - No. You cannot take what you cannot find.
 - We have outlived many pack leaders, Doviello. We will outlive this one.
 
-### Sidar → Elohim
+### Sidara → Elohim
 
 #### First contact
-- The Elohim, keepers of holy places. You preserve old things, as we do. Perhaps we will get along.
+- The Elohimites, keepers of holy places. You preserve old things, as we do. Perhaps we will get along.
 - Your monks keep the memory of the world in chants and stories. We keep it in ourselves.
 - You tend the dying in every age. We stopped dying. Do not think less of us for it.
 
@@ -22073,18 +22073,18 @@ names neither and calls neither he or she.
 
 #### Refuses to talk
 - No. Your gentle words are wasted on us; we can no longer be moved by them.
-- We have heard the Elohim speak of peace for ages. You always do. We are not ready.
+- We have heard the Elohimites speak of peace for ages. You always do. We are not ready.
 - Not yet. Your order is patient. So are we.
 
 #### Greeting (friendly)
-- Welcome, Elohim. Your monks are the only mortals who visit us without wanting something.
+- Welcome, Elohimite. Your monks are the only mortals who visit us without wanting something.
 - You have kept your promises to us, keeper. We value that more than you know.
 - Ah, the keepers. How fare the sacred sites? We have walked past several of them, quietly.
 
 #### Greeting (hostile)
 - Your monks look at us with pity. We do not need it. Speak.
 - What does the keeper of shrines want? Be brief.
-- Speak, Elohim. Your sermons on the soul are wasted on those who have sold theirs.
+- Speak, Elohimite. Your sermons on the soul are wasted on those who have sold theirs.
 
 #### Accepts a deal
 - Agreed. Your order bargains honestly, which in this age is nearly a miracle.
@@ -22092,9 +22092,9 @@ names neither and calls neither he or she.
 - We will keep it as carefully as you keep the Compact's memory.
 
 #### Thanks for a gift
-- A gift from the Elohim. Your kindness reaches even the Grey. We are grateful, in our way.
+- A gift from the Elohimites. Your kindness reaches even the Grey. We are grateful, in our way.
 - You give warmth to those who can no longer feel it. That is either wisdom or folly, and we thank you for it.
-- Long after your abbeys are dust, we will remember the Elohim for this.
+- Long after your abbeys are dust, we will remember the Elohimites for this.
 
 #### Turns down a deal
 - No. You guard Finner's secrets jealously; allow us to guard our interests with the same care.
@@ -22116,17 +22116,17 @@ names neither and calls neither he or she.
 - Tribute from the Grey? Ask Sirona; your founder's goddess may still be listening.
 - You came into the world to give, keeper, not to take. Do not forget yourself now.
 
-### Sidar → Grigori
+### Sidara → Grigori
 
 #### First contact
-- The Grigori. You turned away from the gods; we turned away from death. Neither of us asked permission.
+- The Grigorites. You turned away from the gods; we turned away from death. Neither of us asked permission.
 - Your adventurers wander everywhere. Several have wandered into our fog. Most of them even wandered out again.
 - Your people refuse the gods and accept their mortality. We chose the opposite road, and we are curious where yours ends.
 
 #### Declares war
 - Your adventurers have pried at our hidden cities once too often. The shadow of death follows them home.
 - You teach men to lead themselves. Then lead them to their graves.
-- No god protects the Grigori, by your own choice. We have come to see how well that choice holds.
+- No god protects the Grigorites, by your own choice. We have come to see how well that choice holds.
 
 #### Refuses to talk
 - No. Your heroes have not yet learned enough from this war.
@@ -22134,22 +22134,22 @@ names neither and calls neither he or she.
 - Your creed offers ideas and little more. We offer even less.
 
 #### Greeting (friendly)
-- Welcome, Grigori. You and we have both made our peace with the gods' indifference.
+- Welcome, Grigorite. You and we have both made our peace with the gods' indifference.
 - Your people ask questions where others pray, [CT_NAME]. We approve.
 - Your Luonnotar guests speak of one god above the gods. We have been listening at their doors; tell them it was interesting.
 
 #### Greeting (hostile)
 - Your adventurers keep stumbling into our fog uninvited. Speak.
 - The godless come calling, without even a god to blame for their manners. What is it?
-- Speak, Grigori. Your doubt is admirable; your border patrols are not.
+- Speak, Grigorite. Your doubt is admirable; your border patrols are not.
 
 #### Accepts a deal
 - Agreed. A fair bargain between peoples who expect nothing from heaven.
-- Your people make their own fortune, Grigori; so do we. Done.
+- Your people make their own fortune, Grigorites; so do we. Done.
 - Spend it on your adventurers; they do so love to spend. Agreed.
 
 #### Thanks for a gift
-- No god will reward you for this gift, Grigori, which makes it worth a great deal more.
+- No god will reward you for this gift, Grigorite, which makes it worth a great deal more.
 - Your creed teaches men to improve what they have been given. You have improved our season. Our thanks.
 - A generous thing, from a people who owe the world nothing. We will remember it.
 
@@ -22171,27 +22171,27 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - No. Your people make their own fortunes; make this one too.
 - You refuse the gifts of the gods and then demand ours? Your philosophy has a gap in it.
-- The Grigori ask nothing of higher powers. Do not start with us.
+- The Grigorites ask nothing of higher powers. Do not start with us.
 
-### Sidar → Hippus
+### Sidara → Hippus
 
 #### First contact
-- The Hippus. No one outruns the Hippus, they say. We have never felt the need to run.
+- The Hippians. No one outruns the Hippians, they say. We have never felt the need to run.
 - Horse lords. Your lives are spent at the gallop. Ours are spent at a walk, and they last far longer.
 - Your clans raided one another for generations before your mercenary companies were formed. We watched. It was very loud.
 
 #### Declares war
 - Your riders cannot charge what they cannot see.
-- Death rides faster than any horse, Hippus. Even your best mounts will not outpace it.
+- Death rides faster than any horse, Hippian. Even your best mounts will not outpace it.
 - Your contracts have brought your lances to our borders once too often. We are answering them.
 
 #### Refuses to talk
 - No. A mercenary's word belongs to whoever pays next.
-- We will not haggle over a war, Hippus. We are not your employers.
+- We will not haggle over a war, Hippian. We are not your employers.
 - Gallop home. We will speak when the dust has settled, perhaps in a generation.
 
 #### Greeting (friendly)
-- Welcome, Hippus. You still ride, we see. Good.
+- Welcome, Hippian. You still ride, we see. Good.
 - Your companies have honoured their contracts near our lands, [CT_NAME]. We noticed, and we approve.
 - Ah, the horse lords. Your herds are beautiful. We remember when such things moved us.
 
@@ -22206,7 +22206,7 @@ names neither and calls neither he or she.
 - A clean exchange, quickly made, as your people prefer. Acceptable.
 
 #### Thanks for a gift
-- A gift from the Hippus, with no contract attached? We are almost surprised.
+- A gift from the Hippians, with no contract attached? We are almost surprised.
 - It is a rare mercenary who gives anything away. We thank you.
 - Long after your horses' great-grandchildren are dust, we will remember your clans for this.
 
@@ -22230,7 +22230,7 @@ names neither and calls neither he or she.
 - No. Gold is wasted on riders who cannot find what they would raid.
 - You may raid us, if you can find us. You will not.
 
-### Sidar → Illians
+### Sidara → Illiand
 
 #### First contact
 - The Illians. They call your people living ghosts of Letum Frigus. We know what a ghost is, Illian, and you are not one.
@@ -22287,7 +22287,7 @@ names neither and calls neither he or she.
 - No. You came out of that chamber with your people's obedience. Find gold there too.
 - We paid no tribute when your priests ruled the ice. We will not begin now.
 
-### Sidar → Infernal
+### Sidara → Hell
 
 #### First contact
 - Demons, walking in Erebus. Hell attacks every part of a soul, we are told. There is very little of ours left to attack.
@@ -22344,7 +22344,7 @@ names neither and calls neither he or she.
 - No. Take it from your master's coffers.
 - The Grey give nothing to the pit, demon, now or ever.
 
-### Sidar → Khazad
+### Sidara → Khazadhold
 
 #### First contact
 - The Khazad. You carve your ancestors' deeds into the Rune Halls so they are not forgotten. We simply do not forget.
@@ -22401,17 +22401,17 @@ names neither and calls neither he or she.
 - No. A dwarf demanding gold for nothing? You learned the wrong lesson from those who once cheated you.
 - We have no coffers for you to plunder, dwarf, and no doors for you to knock on.
 
-### Sidar → Kuriotates
+### Sidara → Kuriotate
 
 #### First contact
-- The Kuriotates. You do not age, we hear. We know the look of one who has stopped growing older, and we wonder what you paid.
+- The Kuriotes. You do not age, we hear. We know the look of one who has stopped growing older, and we wonder what you paid.
 - A confederation of men, centaurs and stranger folk. You give asylum to the rare peoples of Erebus. We are rarer than most.
 - Your borders are wide and loose, and we have walked them often. You did not notice. Your settlements are pleasant.
 
 #### Declares war
-- Your borders are porous, Kuriotate. Fog passes through them easily.
-- You collect rare peoples, Kuriotate. We do not care to be collected.
-- Great cities fall too, Kuriotate, and yours are so few that each one will be missed.
+- Your borders are porous, Kuriote. Fog passes through them easily.
+- You collect rare peoples, Kuriote. We do not care to be collected.
+- Great cities fall too, Kuriote, and yours are so few that each one will be missed.
 
 #### Refuses to talk
 - No. Your envoys may wait as long as we wish, and we can wish for a very long time.
@@ -22419,13 +22419,13 @@ names neither and calls neither he or she.
 - Not yet. Your centaurs still ride in our valleys.
 
 #### Greeting (friendly)
-- Welcome, Kuriotate. Your court is one of the few that holds our interest.
+- Welcome, Kuriote. Your court is one of the few that holds our interest.
 - Your confederation shelters the outcast and the strange, [CT_NAME]. We are both.
 - Ah, the great cities. How do you fare? Still young, we see.
 
 #### Greeting (hostile)
 - Your lamia have been trying to see through our fog. Speak.
-- Speak, Kuriotate. Your courtesy is admirable; your border settlements are not.
+- Speak, Kuriote. Your courtesy is admirable; your border settlements are not.
 - What does the confederation want? There is a hiss in your voice today.
 
 #### Accepts a deal
@@ -22436,7 +22436,7 @@ names neither and calls neither he or she.
 #### Thanks for a gift
 - The great cities send gifts to the hidden ones. Our thanks, and our compliments to the centaurs who carried it.
 - Your openness to strange peoples extends even to us. We thank you.
-- You understand patience, Kuriotate; that is why we will remember this.
+- You understand patience, Kuriote; that is why we will remember this.
 
 #### Turns down a deal
 - Your royal administrators ask too much, and they know it. No.
@@ -22454,19 +22454,19 @@ names neither and calls neither he or she.
 - Peace? You would only use it to draw your borders over our hidden valleys again.
 
 #### Rejects a demand
-- Tribute? We are not one of your protectorates, Kuriotate.
+- Tribute? We are not one of your protectorates, Kuriote.
 - Tribute from the Grey to an ageless child? We know too well what agelessness costs. No.
 - The Grey do not pay for asylum, least of all to those who cannot find us.
 
-### Sidar → Lanun
+### Sidara → Lanun
 
 #### First contact
-- The Lanun. Your seas have grown dark, and your god no longer answers. We have watched it happen.
+- The Lanunese. Your seas have grown dark, and your god no longer answers. We have watched it happen.
 - Pirates and captains. Your word is fleeting, they say. Ours is very slow, and very long.
 - Your priests' disciples make the Drown, we hear: warriors raised dead from the sea. We do not care for the dead who will not rest.
 
 #### Declares war
-- Your Drown are an abomination, Lanun. We have come to end them, and those who made them.
+- Your Drown are an abomination, Lanunese. We have come to end them, and those who made them.
 - Your harbours lie in our shadow now, captain. Even the sea cannot hide you.
 - Your ships cannot sail where we walk.
 
@@ -22478,7 +22478,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome, captain. Your ships have kept away from our coasts; we noticed.
 - You are still afloat, [CT_NAME]. We are glad; our friends tend to sink before we notice them.
-- Ah, the Lanun. Your sea-tales are among the few that still interest us.
+- Ah, the Lanunese. Your sea-tales are among the few that still interest us.
 
 #### Greeting (hostile)
 - Your longships have been circling our coasts again. Speak.
@@ -22491,7 +22491,7 @@ names neither and calls neither he or she.
 - It is a fair trade, even by the sea's flexible sense of honour. Acceptable.
 
 #### Thanks for a gift
-- A gift from the Lanun? We will not ask which ship it came from.
+- A gift from the Lanunese? We will not ask which ship it came from.
 - We thank you, captain. So many crews were lost in the ice; it is good to see one come back generous.
 - The sea forgets everything it swallows. We do not. This will be remembered.
 
@@ -22515,7 +22515,7 @@ names neither and calls neither he or she.
 - No. You cannot board a ship you cannot see.
 - Your captains may conscript anyone they please, but not the Grey, and not our gold.
 
-### Sidar → Ljosalfar
+### Sidara → Ljosalfheim
 
 #### First contact
 - The Ljosalfar. Your god died and your people nearly followed. We understand clinging to a life that ought to have ended.
@@ -22572,10 +22572,10 @@ names neither and calls neither he or she.
 - No. You ask as though your Summer Court's season had returned. It has not.
 - We will give the Ljosalfar nothing but our silence, which we have in abundance.
 
-### Sidar → Luchuirp
+### Sidara → Luchuirp
 
 #### First contact
-- The Luchuirp. Your golems serve without souls and seem content. We have some sympathy for them.
+- The Luchuirians. Your golems serve without souls and seem content. We have some sympathy for them.
 - Heirs of the Open-Skiers. Your empire fell beneath the ice and one clan rebuilt it. We admire persistence.
 - Golem-makers. You give clay a kind of life; we gave away a kind of life. Perhaps we should compare notes.
 
@@ -22590,14 +22590,14 @@ names neither and calls neither he or she.
 - Not yet. Your forges still burn for this war.
 
 #### Greeting (friendly)
-- Welcome, Luchuirp. Your golems fascinate us. They have no souls, and they do not seem to miss them either.
+- Welcome, Luchuirian. Your golems fascinate us. They have no souls, and they do not seem to miss them either.
 - You came back to the surface after an age in the dark, [CT_NAME]. We do the same, now and then.
 - Ah, the artificers. Clockwork and enchantment together; few mortals manage either.
 
 #### Greeting (hostile)
 - Your golems keep tramping through our fog. They frighten nothing. Speak.
 - What does the tinker want? Be brief; your workshop will miss you.
-- Speak, Luchuirp. You look at us as though we were a cursed crystal from the deep mines. Perhaps we are.
+- Speak, Luchuirian. You look at us as though we were a cursed crystal from the deep mines. Perhaps we are.
 
 #### Accepts a deal
 - Agreed. Your craftsmanship deserves a fair price.
@@ -22605,7 +22605,7 @@ names neither and calls neither he or she.
 - It will last longer than most things mortals make, and yours last longer than most. Acceptable.
 
 #### Thanks for a gift
-- A gift from the Luchuirp. Fine work, as always; we will study how it was made.
+- A gift from the Luchuirians. Fine work, as always; we will study how it was made.
 - Your golems will last a long time; so will our memory of this. We thank you.
 - Your people lost an empire to the ice and still learned to give. We have seen many fail that lesson.
 
@@ -22629,16 +22629,16 @@ names neither and calls neither he or she.
 - No. Your golems never tire; set them to digging.
 - The Grey do not fund workshops, however clever their golems.
 
-### Sidar → Malakim
+### Sidara → Malakim
 
 #### First contact
-- The Malakim. Your sun is very bright. We are not always visible in it, which makes these meetings awkward.
+- The Malakimites. Your sun is very bright. We are not always visible in it, which makes these meetings awkward.
 - Desert people of Lugus. Your Empyrean judges each case on its merits. We wonder how it will judge us.
 - Your people took a dying stranger in from the ice and found a faith. Mortals still surprise us, now and then.
 
 #### Declares war
 - Your sun cannot burn what is barely there.
-- Death walks at noon too, Malakim, and casts no shadow on your sand.
+- Death walks at noon too, Malakimite, and casts no shadow on your sand.
 - Your Radiant Guard hunts shadows. Today the shadows hunt back.
 
 #### Refuses to talk
@@ -22647,14 +22647,14 @@ names neither and calls neither he or she.
 - Not yet. Your Vicars still preach against us in our own valleys.
 
 #### Greeting (friendly)
-- Welcome, Malakim. We will stand in the shade, if you do not mind.
+- Welcome, Malakimite. We will stand in the shade, if you do not mind.
 - Your Empyrean gives an equal voice to small nations, [CT_NAME]. We are very small, and we thank you.
 - Ah, the desert folk. Your light is harsh, but your judges are fair.
 
 #### Greeting (hostile)
 - Your Vicars call us unnatural. Speak.
 - What does the sun want with the shadows? Be brief.
-- Speak, Malakim. Your god's glare does not make your words any clearer.
+- Speak, Malakimite. Your god's glare does not make your words any clearer.
 
 #### Accepts a deal
 - Agreed. Your Empyrean would call it fair, and so do we.
@@ -22662,9 +22662,9 @@ names neither and calls neither he or she.
 - Desert traders bargain honestly; water teaches them to. Acceptable.
 
 #### Thanks for a gift
-- A gift from the Malakim. Your charity reaches even those who avoid your sun.
+- A gift from the Malakimites. Your charity reaches even those who avoid your sun.
 - Lugus's light is not for us, but your kindness is. We thank you.
-- After the dunes have shifted a thousand times, we will still remember the Malakim for this.
+- After the dunes have shifted a thousand times, we will still remember the Malakimites for this.
 
 #### Turns down a deal
 - Desert traders weigh water by the drop. Weigh this offer the same way, and you will see why we refuse.
@@ -22684,9 +22684,9 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute? Ask Lugus to shine some gold down on you.
 - No. Your Empyrean teaches equality between nations, and equals do not pay tribute.
-- The desert has taught you thirst, Malakim. It has not taught us generosity.
+- The desert has taught you thirst, Malakimite. It has not taught us generosity.
 
-### Sidar → Mercurians
+### Sidara → Heaven
 
 #### First contact
 - The Mercurians. You once served Arawn, lord of the dead. We arranged never to enter his vault. Perhaps that troubles you.
@@ -22743,10 +22743,10 @@ names neither and calls neither he or she.
 - No. Take it from a demon; you seem to enjoy that.
 - The Grey owe nothing to death, or to death's angels.
 
-### Sidar → Sheaim
+### Sidara → Sheaim
 
 #### First contact
-- The Sheaim. You wish to end creation; we spent our souls to stay in it. We will not be good neighbours.
+- The Sheaimites. You wish to end creation; we spent our souls to stay in it. We will not be good neighbours.
 - So you are the gate-openers. You bind the spirits of the dead into unholy shapes, we hear. We have seen worse, but not often.
 - Your people come from every nation, united only by a longing for the end. We prefer to watch the world go on.
 
@@ -22761,7 +22761,7 @@ names neither and calls neither he or she.
 - Not yet. Your gates still stand open.
 
 #### Greeting (friendly)
-- Sheaim. We are at peace, though we do not understand you, and we understand most things.
+- Sheaimite. We are at peace, though we do not understand you, and we understand most things.
 - Your rituals fascinate us, [CT_NAME], the way a flame fascinates a moth that has learned better.
 - Welcome. Tell us what you have learned of the other planes; we will tell you nothing in return, as usual.
 
@@ -22776,7 +22776,7 @@ names neither and calls neither he or she.
 - Knowledge of the planes is worth much to us, whatever you mean to do with yours. Acceptable.
 
 #### Thanks for a gift
-- A gift from the Sheaim. We will examine it for broken bindings.
+- A gift from the Sheaimites. We will examine it for broken bindings.
 - It is strange, to receive gifts from those who want everything gone. We thank you all the same.
 - We will remember this after your Armageddon has failed.
 
@@ -22800,7 +22800,7 @@ names neither and calls neither he or she.
 - No. You would only burn it with everything else.
 - The Grey give nothing to the apocalypse.
 
-### Sidar → Svartalfar
+### Sidara → Svartalfheim
 
 #### First contact
 - The Svartalfar. Your assassins are skilled, and we are very hard to kill. That may save us both some trouble.
@@ -22848,7 +22848,7 @@ names neither and calls neither he or she.
 - We will be watching your shadows as closely as you watch ours. It is done.
 
 #### Refuses peace
-- No. A Svartalfar treaty would be broken before the first frost; we have watched it happen.
+- No. A Svartalven treaty would be broken before the first frost; we have watched it happen.
 - Not yet. Your shadows still move in our cities.
 - Peace? Your court renounced its own god when he stopped answering. We expect no better for a treaty.
 
@@ -22857,9 +22857,9 @@ names neither and calls neither he or she.
 - No. Twelve assassins in our halls would find only fog.
 - Demand from the Grey? Your court has mistaken patience for weakness before, elf, and buried those who made the mistake.
 
-## Svartalfar
+## Svartalfheim
 
-### Svartalfar → Amurites
+### Svartalfheim → Amuria
 
 #### First contact
 - The Amurites. Ours was the arcane half of the elven realm when your ancestors were still shivering in furs. Kylorin taught you well, for a human.
@@ -22916,7 +22916,7 @@ names neither and calls neither he or she.
 - No. Your council of archmages may vote on it for a decade; our answer will not change.
 - We keep academies of our own, mage. None of them teach us to yield to threats.
 
-### Svartalfar → Balseraphs
+### Svartalfheim → Balseraphia
 
 #### First contact
 - The court of Jubilee. Masks, songs and slaves. You would have done well in the Unseelie halls, Balseraph.
@@ -22973,26 +22973,26 @@ names neither and calls neither he or she.
 - No. Juggle for it.
 - Your threat was almost funny. Almost. You are no longer amusing.
 
-### Svartalfar → Bannor
+### Svartalfheim → Bannor
 
 #### First contact
-- The Bannor. Crusaders of Junil, who see sin in every shadow. You will find a great many shadows in our forests.
+- The Bannorians. Crusaders of Junil, who see sin in every shadow. You will find a great many shadows in our forests.
 - Soldiers of Junil. Your priests decide who is damned; we assume we were damned long before you found us.
 - So you are the Order's sword. We have broken finer swords than yours, and kept the pieces.
 
 #### Declares war
-- Your priests wanted a crusade, Bannor. We have decided to oblige them.
+- Your priests wanted a crusade, Bannorian. We have decided to oblige them.
 - The Order demands unquestioning obedience. We demand only that you die quietly.
 - Every farm a castle, every city a garrison. How diligent. We will simply poison the wells.
 
 #### Refuses to talk
 - No. Your Confessors cannot absolve you of this war.
 - We do not speak with crusaders. They hear only their own priests.
-- Keep your sermons for your troops, Bannor. They will need them.
+- Keep your sermons for your troops, Bannorian. They will need them.
 
 #### Greeting (friendly)
 - Ah, crusader. We are at peace, and you have not yet tried to burn us. How refreshing.
-- Welcome, Bannor. Your discipline is admirable, though we prefer our soldiers quieter.
+- Welcome, Bannorian. Your discipline is admirable, though we prefer our soldiers quieter.
 - [CT_NAME]. Your Order and our court rarely agree, but we both value an enemy's silence.
 
 #### Greeting (hostile)
@@ -23008,7 +23008,7 @@ names neither and calls neither he or she.
 #### Thanks for a gift
 - A gift from the Order? Your priests must be appalled. Our thanks.
 - How generous. Your Confessors must have been looking the other way.
-- We accept, Bannor. Pity is the virtue we most enjoy in our enemies.
+- We accept, Bannorian. Pity is the virtue we most enjoy in our enemies.
 
 #### Turns down a deal
 - No. Your terms are as rigid as your Law and half as clever.
@@ -23030,17 +23030,17 @@ names neither and calls neither he or she.
 - No. Your priests have a whole palace full of tribute; they need none of ours.
 - We are not your penitents, crusader, and we never will be.
 
-### Svartalfar → Calabim
+### Svartalfheim → Calabim
 
 #### First contact
-- The Calabim. A noble house ruling over cattle. We understand each other perfectly.
+- The Calabimites. A noble house ruling over cattle. We understand each other perfectly.
 - Vampires. You keep your herds fat and docile; we keep ours frightened. We should compare our yields.
 - The Grand Broods. Such old blood, and such indifferent manners.
 
 #### Declares war
 - Your herds are wasted on your Broods. We will take them, and then we will take you.
 - We have tired of your fangs, vampire. Ours are sharper, and they are made of steel.
-- Even the undying can be poisoned, Calabim. Shall we find out how?
+- Even the undying can be poisoned, Calabimite. Shall we find out how?
 
 #### Refuses to talk
 - No. Your charm does not work on elves.
@@ -23048,7 +23048,7 @@ names neither and calls neither he or she.
 - Your courtiers will find our doors locked and our knives drawn.
 
 #### Greeting (friendly)
-- Welcome, Calabim. Your court is nearly as refined as ours.
+- Welcome, Calabimite. Your court is nearly as refined as ours.
 - [CT_NAME]. Our nobles admire yours. They admire the bite less.
 - Ah, the lords of the night. Have you brought something rare, or someone?
 
@@ -23080,14 +23080,14 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. Your herds will look so much better under our banner.
 - No. Your Broods would sign with one hand and feed with the other.
-- Not yet, Calabim. Your estate farms are only half burned.
+- Not yet, Calabimite. Your estate farms are only half burned.
 
 #### Rejects a demand
 - Feed elsewhere, vampire. The Svartalfar do not bleed on request.
 - No. We are not one of your herds.
 - You would extort the Winter Court? Even Os-Gabella would laugh at the presumption.
 
-### Svartalfar → Clan of Embers
+### Svartalfheim → Clan of Embers
 
 #### First contact
 - Orcs. Once you were devout men of Braduk, they say, before your goddess fell on you. How far you have come down.
@@ -23106,7 +23106,7 @@ names neither and calls neither he or she.
 
 #### Greeting (friendly)
 - Welcome, orc. You have kept your axes sheathed near our forests. We are almost impressed.
-- [CT_NAME]. Your Clan has been useful to us against the Bannor. Do keep it up.
+- [CT_NAME]. Your Clan has been useful to us against the Bannorians. Do keep it up.
 - Ah, the Ember Banner. What do the children of Braduk want from their betters today?
 
 #### Greeting (hostile)
@@ -23131,7 +23131,7 @@ names neither and calls neither he or she.
 
 #### Agrees to peace
 - Very well. Go back to your fires and your sacrifices.
-- Peace. Burn the Bannor instead; we will watch from a pleasant distance.
+- Peace. Burn the Bannorians instead; we will watch from a pleasant distance.
 - Enough. Your tribes have bled enough for one season, and we have run short of arrows.
 
 #### Refuses peace
@@ -23144,7 +23144,7 @@ names neither and calls neither he or she.
 - No. Your axes cannot reach what they cannot see.
 - You demand from us? The fire has finally cooked your brains, orc.
 
-### Svartalfar → Doviello
+### Svartalfheim → Doviella
 
 #### First contact
 - The Doviello. You ran free in the heart of Mulcarn's winter while our court ruled through it. We are both a little sorry it ended, are we not?
@@ -23201,10 +23201,10 @@ names neither and calls neither he or she.
 - No. Wolves eat what they kill, not what they beg for.
 - We do not throw scraps to dogs, however loudly they howl.
 
-### Svartalfar → Elohim
+### Svartalfheim → Elohim
 
 #### First contact
-- The Elohim. Sucellus set your order to tend his holy places, and then he died. We declared him gone; you are still sweeping his floors.
+- The Elohimites. Sucellus set your order to tend his holy places, and then he died. We declared him gone; you are still sweeping his floors.
 - Keepers of shrines and secrets. You know where Finner lies, do you not? We would pay handsomely to know.
 - Monks who carry no weapons. How brave, and how very short-lived.
 
@@ -23219,7 +23219,7 @@ names neither and calls neither he or she.
 - You once signed a peace with demons, and paid for it. We will not make your mistake by signing one with you.
 
 #### Greeting (friendly)
-- Welcome, Elohim. Your kindness is so sincere it is almost exotic.
+- Welcome, Elohimite. Your kindness is so sincere it is almost exotic.
 - [CT_NAME]. Your monks visit our cities without trying to convert anyone. We find that oddly restful.
 - Ah, the keepers. How fare the seven firs of the Compact? We hear they are lovely in winter.
 
@@ -23235,7 +23235,7 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - How kind. Your charity reaches even us. We will try not to take advantage. Much.
-- A gift from the Elohim. We are touched, monk, and only slightly suspicious.
+- A gift from the Elohimites. We are touched, monk, and only slightly suspicious.
 - Our thanks. Sucellus chose his servants well, for all the good it did him.
 
 #### Turns down a deal
@@ -23258,16 +23258,16 @@ names neither and calls neither he or she.
 - No. Your order needs no gold; you have told the world so for ages.
 - The Winter Court gives nothing to beggars, holy or otherwise.
 
-### Svartalfar → Grigori
+### Svartalfheim → Grigori
 
 #### First contact
-- The Grigori. You turned your backs on the gods; we simply changed ours when the old one failed. We are more practical.
+- The Grigorites. You turned your backs on the gods; we simply changed ours when the old one failed. We are more practical.
 - A people with no gods and no masters. We will have to find something else to threaten you with.
-- Your adventurers are famous, Grigori. Our assassins have been eager to meet them.
+- Your adventurers are famous, Grigorite. Our assassins have been eager to meet them.
 
 #### Declares war
 - Your adventurers will make handsome trophies for our halls.
-- You refused the protection of the gods, Grigori. Now refuse our knives, if you can.
+- You refused the protection of the gods, Grigorite. Now refuse our knives, if you can.
 - You shelter every runaway and doubter in Erebus. We have come to collect a few of ours.
 
 #### Refuses to talk
@@ -23276,14 +23276,14 @@ names neither and calls neither he or she.
 - Your heroes have not yet earned a parley. Send us a few more and we will see.
 
 #### Greeting (friendly)
-- Welcome, Grigori. Your doubters make such interesting conversation.
+- Welcome, Grigorite. Your doubters make such interesting conversation.
 - [CT_NAME]. You trust no gods. Wise. Trust no elves either, and we will get along famously.
 - Ah, the free cities. Are your Luonnotar guests still preaching about the god above the gods? How quaint.
 
 #### Greeting (hostile)
 - Your adventurers keep wandering into our forests. Some wander out again. Speak.
 - The godless at our door, demanding an audience. Your independence is admirable; your manners are not.
-- Speak, Grigori, and spare us the lecture about servitude. We are the ones who keep slaves.
+- Speak, Grigorite, and spare us the lecture about servitude. We are the ones who keep slaves.
 
 #### Accepts a deal
 - A practical bargain between practical peoples. Agreed.
@@ -23292,7 +23292,7 @@ names neither and calls neither he or she.
 
 #### Thanks for a gift
 - A gift from those who answer to no god. At least we know whom to thank: you.
-- Esus would have charged you dearly for such a miracle. You gave it freely. How very Grigori.
+- Esus would have charged you dearly for such a miracle. You gave it freely. How very Grigorites.
 - Our thanks. You owe the gods nothing and us even less, yet here it is.
 
 #### Turns down a deal
@@ -23312,19 +23312,19 @@ names neither and calls neither he or she.
 
 #### Rejects a demand
 - No. Your creed teaches men to rely on themselves. Do so.
-- You turned away the gifts of the gods, Grigori. Ours are no easier to come by.
-- Tribute from the Winter Court? You turned down heaven itself, Grigori. Turn this down too; you have the practice.
+- You turned away the gifts of the gods, Grigorite. Ours are no easier to come by.
+- Tribute from the Winter Court? You turned down heaven itself, Grigorite. Turn this down too; you have the practice.
 
-### Svartalfar → Hippus
+### Svartalfheim → Hippus
 
 #### First contact
-- The Hippus. Sellswords on horseback. Name your price; the Winter Court pays well and asks no questions.
+- The Hippians. Sellswords on horseback. Name your price; the Winter Court pays well and asks no questions.
 - Horse lords. Your clans raided one another for generations. We admire a people that knows how to betray its own.
 - Your riders hunted Patria's mages for Kylorin. We have mages of our own, so do try to stay on good terms.
 
 #### Declares war
 - Your companies took our enemies' gold. We will make them regret the contract.
-- Ride, Hippus. Our arrows fly faster than your horses.
+- Ride, Hippian. Our arrows fly faster than your horses.
 - A mercenary's loyalty lasts until the better bid. We have made one: your death.
 
 #### Refuses to talk
@@ -23333,7 +23333,7 @@ names neither and calls neither he or she.
 - Your offer to talk is like your loyalty: for sale. We are not buying today.
 
 #### Greeting (friendly)
-- Welcome, Hippus. Is your company free this season? We have work, and it pays.
+- Welcome, Hippian. Is your company free this season? We have work, and it pays.
 - [CT_NAME]. Your riders are the finest in Erebus. We would hate to see them on the wrong side.
 - Ah, the horse lords. The gold is waiting, if your lances are.
 
@@ -23348,14 +23348,14 @@ names neither and calls neither he or she.
 - We accept. Ride home with it before someone outbids us.
 
 #### Thanks for a gift
-- A gift from the Hippus. We kept looking for the terms of payment.
+- A gift from the Hippians. We kept looking for the terms of payment.
 - Our thanks. Perhaps we will hire your company for something special. Something quiet.
 - How generous, horse lord. Your rivals in the other clans will be so jealous.
 
 #### Turns down a deal
 - No. Hired lances charge hired prices, and we are not that eager.
 - No. A contract that poor would start a feud between your own clans.
-- Haggle with the Kuriotates, horse lord; they are used to paying dearly for riders.
+- Haggle with the Kuriotes, horse lord; they are used to paying dearly for riders.
 
 #### Agrees to peace
 - Very well. Go back to your herds and your hills.
@@ -23365,14 +23365,14 @@ names neither and calls neither he or she.
 #### Refuses peace
 - No. You sold your lances to our enemies, and that bill is not yet paid.
 - Peace? You would sell it to the highest bidder before the ink dried.
-- Not yet. No one outruns the Hippus, they say. We intend to test it.
+- Not yet. No one outruns the Hippians, they say. We intend to test it.
 
 #### Rejects a demand
-- Tribute? We hire Hippus, horse lord. We do not keep them as pets.
+- Tribute? We hire Hippians, horse lord. We do not keep them as pets.
 - No. The Winter Court hires riders; it does not pay them to stay home.
 - Your price for staying in your saddles is too high, horse lord. Ride at us, then.
 
-### Svartalfar → Illians
+### Svartalfheim → Illiand
 
 #### First contact
 - The Illians. When the winter came and spring never followed, the crown of the elves stayed with our court. We have always been grateful to your god.
@@ -23429,7 +23429,7 @@ names neither and calls neither he or she.
 - No. Conjure it from the ice, if you are as divine as you claim.
 - The Winter Court pays no tribute to winter's would-be heirs.
 
-### Svartalfar → Infernal
+### Svartalfheim → Hell
 
 #### First contact
 - Demons in Erebus. How exciting. Do try not to scorch the tapestries.
@@ -23474,7 +23474,7 @@ names neither and calls neither he or she.
 #### Agrees to peace
 - Very well. Go back to your ashen fields.
 - Peace. There are fatter souls than elves for you to harvest, demon.
-- Enough. We would rather watch you devour the Bannor than spend our arrows on you.
+- Enough. We would rather watch you devour the Bannorians than spend our arrows on you.
 
 #### Refuses peace
 - No. You are not yet back in the pit where you belong.
@@ -23486,7 +23486,7 @@ names neither and calls neither he or she.
 - No. The Winter Court pays no one, least of all the damned.
 - We will give you nothing but cold, demon. Let us see how you like it.
 
-### Svartalfar → Khazad
+### Svartalfheim → Khazadhold
 
 #### First contact
 - The Khazad. Your people were cheated once by smooth strangers bearing illusions. Do not worry. Ours are far better.
@@ -23543,17 +23543,17 @@ names neither and calls neither he or she.
 - No. Dig for it.
 - We do not pay, dwarf. We take. You of all people should remember how that feels.
 
-### Svartalfar → Kuriotates
+### Svartalfheim → Kuriotate
 
 #### First contact
-- The Kuriotates. You rule centaurs and lamia and never age a day. Your court is almost as strange as ours.
+- The Kuriotes. You rule centaurs and lamia and never age a day. Your court is almost as strange as ours.
 - Your borders are wide and porous. Our agents thank you for the convenience.
 - Every outcast race of Erebus under one banner. How generous of you, and how very vulnerable.
 
 #### Declares war
 - Your settlements are scattered and lightly held. We will pluck them one by one.
-- Retreat into your shell, Kuriotate. Our knives are thin enough to slip between the plates.
-- You play a cruel game of patience, Kuriotate. Ours is crueller.
+- Retreat into your shell, Kuriote. Our knives are thin enough to slip between the plates.
+- You play a cruel game of patience, Kuriote. Ours is crueller.
 
 #### Refuses to talk
 - No. Send your envoys home; we have petitioners enough.
@@ -23561,14 +23561,14 @@ names neither and calls neither he or she.
 - Not now. That hiss has crept into your voice again, and we prefer to wait until it passes.
 
 #### Greeting (friendly)
-- Welcome, Kuriotate. Centaurs, lamia, giants: your court is as varied as a menagerie, and as dangerous.
+- Welcome, Kuriote. Centaurs, lamia, giants: your court is as varied as a menagerie, and as dangerous.
 - [CT_NAME]. Your centaurs are magnificent. Do they ever tire of serving the throne?
-- Ah, the great cities. Still young, Kuriotate? You never change.
+- Ah, the great cities. Still young, Kuriote? You never change.
 
 #### Greeting (hostile)
 - Two of your lamia were caught studying our wards. They are studying our dungeons now. Speak.
 - Your asylum laws shelter our deserters. We would like them back, preferably in pieces. Speak.
-- Speak, Kuriotate. Your charm is wasted on the Winter Court; charm is our native tongue.
+- Speak, Kuriote. Your charm is wasted on the Winter Court; charm is our native tongue.
 
 #### Accepts a deal
 - Agreed. Your clerks are so efficient that we may steal a few.
@@ -23581,7 +23581,7 @@ names neither and calls neither he or she.
 - A gift from the great cities. Our thanks; even the lamia smiled as they delivered it.
 
 #### Turns down a deal
-- No. Your clerks have overreached, Kuriotate; tell them so.
+- No. Your clerks have overreached, Kuriote; tell them so.
 - Not even your client states would accept those terms. We are not one of them.
 - You win every game of strategy, we hear. Not this one. We decline.
 
@@ -23598,12 +23598,12 @@ names neither and calls neither he or she.
 #### Rejects a demand
 - Tribute? Your settlements may pay you tithes; our forests do not.
 - No. Spoiled children should not be rewarded for tantrums, however old they are.
-- The Winter Court does not pay for the privilege of your company, Kuriotate.
+- The Winter Court does not pay for the privilege of your company, Kuriote.
 
-### Svartalfar → Lanun
+### Svartalfheim → Lanun
 
 #### First contact
-- The Lanun. Pirates with a flexible sense of honour. We will get along splendidly.
+- The Lanunese. Pirates with a flexible sense of honour. We will get along splendidly.
 - Your god Danalin has gone quiet, we hear. Ours did too, once. We replaced him. You might consider it.
 - A captain's word, they say, is somewhat fleeting. So is ours. Let us agree to distrust one another, and profit.
 
@@ -23620,7 +23620,7 @@ names neither and calls neither he or she.
 #### Greeting (friendly)
 - Welcome, captain. Your crews and our agents have so much in common.
 - [CT_NAME]. Have you come to trade, or to steal politely? Either is acceptable here.
-- Ah, the Lanun. The things rising from your depths these days; we would love to hear about them.
+- Ah, the Lanunese. The things rising from your depths these days; we would love to hear about them.
 
 #### Greeting (hostile)
 - Your corsairs burned three of our fishing villages. We are counting. Speak.
@@ -23633,7 +23633,7 @@ names neither and calls neither he or she.
 - We accept. Fair winds, captain, and may they blow you far from our shores.
 
 #### Thanks for a gift
-- A gift from the Lanun? Did you steal it first? Of course you did. Our thanks.
+- A gift from the Lanunese? Did you steal it first? Of course you did. Our thanks.
 - Our thanks, captain. The Winter Court will remember your ship's name.
 - How generous. Your Overlords' dreamers will have something pleasant to babble about.
 
@@ -23649,7 +23649,7 @@ names neither and calls neither he or she.
 
 #### Refuses peace
 - No. Your harbours still stand.
-- Peace? A Lanun treaty lasts as long as the tide is in.
+- Peace? A Lanunese treaty lasts as long as the tide is in.
 - Not while your sails still crowd our horizon.
 
 #### Rejects a demand
@@ -23657,7 +23657,7 @@ names neither and calls neither he or she.
 - No. Your captains outrank your governors, we hear. They do not outrank us.
 - We pay no toll to any captain, however loud.
 
-### Svartalfar → Ljosalfar
+### Svartalfheim → Ljosalfheim
 
 #### First contact
 - Cousins. The Summer Court crawls out of its hidden groves at last. Did you think we had forgotten the war the ice interrupted?
@@ -23714,10 +23714,10 @@ names neither and calls neither he or she.
 - No. We do not pay those we should have finished during the winter.
 - You would presume to deny the Winter Court everything else and then demand its gold? No, cousin.
 
-### Svartalfar → Luchuirp
+### Svartalfheim → Luchuirp
 
 #### First contact
-- The Luchuirp. Little artificers and their obedient clay. We do envy a servant who cannot betray you.
+- The Luchuirians. Little artificers and their obedient clay. We do envy a servant who cannot betray you.
 - Heirs of the Open-Skiers. Your empire trusted its golems, and the ice took it anyway. You might trust a little less.
 - Golem-makers. How wonderful. Our court has always wanted a servant who cannot be bribed.
 
@@ -23732,7 +23732,7 @@ names neither and calls neither he or she.
 - Not now, little one. Go and wind something.
 
 #### Greeting (friendly)
-- Welcome, Luchuirp. Your golems are exquisite. We would pay well for one that pours wine.
+- Welcome, Luchuirian. Your golems are exquisite. We would pay well for one that pours wine.
 - [CT_NAME]. You came back into the sun after an age beneath the ice. We know how sweet it is to outlast a winter.
 - Ah, the artificers. What marvels have you brought us from your forges?
 
@@ -23747,7 +23747,7 @@ names neither and calls neither he or she.
 - We accept. Graoin's heirs bargain carefully, we will give you that.
 
 #### Thanks for a gift
-- A gift from the Luchuirp. Fine work; our smiths will weep with envy.
+- A gift from the Luchuirians. Fine work; our smiths will weep with envy.
 - Our thanks, little one. You are kinder than your golems are clever.
 - How generous. Kilmorph taught you more than digging, it seems.
 
@@ -23771,15 +23771,15 @@ names neither and calls neither he or she.
 - No. Dig for it, as your goddess taught you.
 - The Winter Court does not pay tinkers to stop tinkering.
 
-### Svartalfar → Malakim
+### Svartalfheim → Malakim
 
 #### First contact
-- The Malakim. Your hunters once knew no elves but us. Then they found a stranger dying in the snow and spared the stranger's life. A charming mistake.
+- The Malakimites. Your hunters once knew no elves but us. Then they found a stranger dying in the snow and spared the stranger's life. A charming mistake.
 - Desert folk of Lugus. Your sun is very bright. We prefer the long night.
 - Your Empyrean gives every nation an equal voice. How generous. We will be sure to speak loudly.
 
 #### Declares war
-- Your sun cannot reach into our forests, Malakim.
+- Your sun cannot reach into our forests, Malakimite.
 - Your forefathers learned what the Svartalfar are. Their descendants are about to remember.
 - The light of Lugus casts long shadows. We live in them.
 
@@ -23789,14 +23789,14 @@ names neither and calls neither he or she.
 - Not now. Your Radiant Guard is still burning our forests.
 
 #### Greeting (friendly)
-- Welcome, Malakim. Do stand in the shade; you look parched.
+- Welcome, Malakimite. Do stand in the shade; you look parched.
 - [CT_NAME]. Your Empyrean's fairness is so earnest. We find it adorable.
 - Ah, the desert folk. Have you come to trade, or to preach?
 
 #### Greeting (hostile)
 - Your Vicars have been preaching in our cities. We sent them home sunburned from the inside. Speak.
 - Speak quickly, desert envoy. Our patience evaporates faster than your water.
-- Speak, Malakim, and step out of the light; you glitter unpleasantly.
+- Speak, Malakimite, and step out of the light; you glitter unpleasantly.
 
 #### Accepts a deal
 - Agreed. Your judges would weigh it as even; we weighed it as profitable.
@@ -23806,11 +23806,11 @@ names neither and calls neither he or she.
 #### Thanks for a gift
 - A gift from the desert. Our thanks; we did not know sand could be generous.
 - How kind. Your people were always merciful to strangers. It is your great weakness.
-- Our thanks, Malakim. The Winter Court remembers its debts, if not always fondly.
+- Our thanks, Malakimite. The Winter Court remembers its debts, if not always fondly.
 
 #### Turns down a deal
 - No. That offer is as dry as your desert.
-- Bring it before your Empyrean judges, Malakim; even they would rule against you.
+- Bring it before your Empyrean judges, Malakimites; even they would rule against you.
 - Your terms are as harsh as your sun, and far less warm. We decline.
 
 #### Agrees to peace
@@ -23828,7 +23828,7 @@ names neither and calls neither he or she.
 - No. The Empyrean gives small nations a voice. Here is ours: no.
 - The Winter Court gives nothing to the sun but shade.
 
-### Svartalfar → Mercurians
+### Svartalfheim → Heaven
 
 #### First contact
 - Angels who broke the Compact. How delightfully rebellious. We may have misjudged your kind.
@@ -23885,15 +23885,15 @@ names neither and calls neither he or she.
 - No. Angels should not need gold; ask your hammer for some.
 - The Winter Court bows to no angel, fallen or otherwise.
 
-### Svartalfar → Sheaim
+### Svartalfheim → Sheaim
 
 #### First contact
-- The Sheaim. A cult gathered from every nation's discontented, working to end the world. Do wait until after our next festival.
+- The Sheaimites. A cult gathered from every nation's discontented, working to end the world. Do wait until after our next festival.
 - Gate-openers. Your Armageddon is ambitious. Our ambitions are smaller: we merely want to rule what you would destroy.
 - So you are the ones who want everything to end. How dreary. The Winter Court prefers eternity.
 
 #### Declares war
-- We rather like the world, Sheaim. It has so much in it to own.
+- We rather like the world, Sheaimite. It has so much in it to own.
 - Your gates let horrors in. Our knives let lives out. Let us see which works faster.
 - The end of the world is not yours to schedule.
 
@@ -23903,7 +23903,7 @@ names neither and calls neither he or she.
 - Go and pray to the void, cultist. It is the only one listening to you.
 
 #### Greeting (friendly)
-- Welcome, Sheaim. Your rituals are so dramatic; we do love a show.
+- Welcome, Sheaimite. Your rituals are so dramatic; we do love a show.
 - [CT_NAME]. Our court has always admired a good apocalypse, from a safe distance.
 - Ah, the end of the world, visiting in person. How are your preparations coming along?
 
@@ -23918,7 +23918,7 @@ names neither and calls neither he or she.
 - We accept. Spend it on something that will burn prettily.
 
 #### Thanks for a gift
-- A gift from the Sheaim. We will have it searched for curses.
+- A gift from the Sheaimites. We will have it searched for curses.
 - Our thanks. You give generously, for a people who expect nothing to last.
 - How kind. We will keep it, for as long as there is something to keep it in.
 
@@ -23942,7 +23942,7 @@ names neither and calls neither he or she.
 - No. You will only burn it anyway.
 - The Winter Court will outlast your Armageddon, and so will its treasury.
 
-### Svartalfar → Sidar
+### Svartalfheim → Sidara
 
 #### First contact
 - The Sidar. Shades who traded their souls for eternity. We merely traded our god. A smaller price.

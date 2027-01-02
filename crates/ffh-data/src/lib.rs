@@ -1035,6 +1035,22 @@ impl GameData {
         self.reg.lookup::<T>(name).unwrap_or_else(|| panic!("unknown {} type {name}", T::CLASS))
     }
 
+    /// Civilization `civ`'s nation as a sentence names it, with the article it takes: `Hell`,
+    /// `the Kuriotate`. (A label uses the bare name, `short_description_key`.)
+    pub fn civ_nation(&self, civ: CivilizationType) -> String {
+        format!("{}{}", self.civ_article(civ), self.text.name(&self.civilizations[civ].short_description_key))
+    }
+
+    /// The article civilization `civ`'s nation takes in a sentence: `the ` or nothing.
+    pub fn civ_article(&self, civ: CivilizationType) -> &'static str {
+        if self.civilizations[civ].article { "the " } else { "" }
+    }
+
+    /// Civilization `civ`'s people, plural, without an article: `Infernals`, `Kuriotes`.
+    pub fn civ_people(&self, civ: CivilizationType) -> &str {
+        self.text.name(&self.civilizations[civ].people_key)
+    }
+
     /// Is `unit` one of civilization `civ`'s fighters (`fighter_promotion`,
     /// `fighter_cost_percent`): a land unit with an attack or a defence. A world unit (a hero)
     /// only when it is the civilization's own: its hero, or one it starts with (Lucian).

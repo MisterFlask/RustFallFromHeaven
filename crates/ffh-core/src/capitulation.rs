@@ -131,7 +131,7 @@ impl Game {
             self.teams[t].war_capitals.0[i].told = told;
             if !told && self.team_capitulation_due(t, w.enemy) {
                 self.teams[t].war_capitals.0[i].told = true;
-                let (turn, at, name) = (self.game_turn(), self.map.xy(w.plot), self.raid_war_team_name(t));
+                let (turn, at, name) = (self.game_turn(), self.map.xy(w.plot), self.team_people(t));
                 for p in self.player_ids() {
                     if self.players[p].team == w.enemy && self.players[p].alive {
                         self.log.msg_marked(turn, Some(p), at, LogMark::City, LogTag::None, || format!("You can now demand the capitulation of the {name}."));

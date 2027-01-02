@@ -157,7 +157,7 @@ fn spell_name_the_tithe(g: &mut Game, caster: UnitId, _call: &PyCall) {
         return;
     }
     g.players[p].tithe_target = Some(rival);
-    let name = g.player_get_civilization_short_description(rival);
+    let name = g.player_nation(rival);
     let turn = g.game_turn();
     g.log.msg(turn, Some(p), || format!("Name the Tithe: {name}."));
 }
@@ -208,7 +208,7 @@ fn tithe_completed(g: &mut Game, c: CityId) {
             g.unit_change_experience(u, gain, -1, false, false, false);
         }
     }
-    let name = g.player_get_civilization_short_description(rival);
+    let name = g.player_nation(rival);
     let turn = g.game_turn();
     for who in [p, rival] {
         g.log.msg(turn, Some(who), || format!("The Tithe: {name} loses {lost} population."));

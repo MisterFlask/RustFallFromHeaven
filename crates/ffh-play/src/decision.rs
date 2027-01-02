@@ -264,7 +264,7 @@ pub fn keep_city(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, ad
         }
     }
     for &v in &q.give_to {
-        let vciv = g.player_get_civilization_type(v).map(|x| d.text.name(&d.civilizations[x].short_description_key).to_string()).unwrap_or_default();
+        let vciv = g.player_get_civilization_type(v).map(|x| d.civ_people(x).to_string()).unwrap_or_default();
         let mut o = DecisionOption::new(format!("give:{}", v.0), format!("Give to {} of the {vciv}", g.player_get_name(v)));
         o.help = format!("{} Passes to this Dominion now.", intact_text(g, &q.keep_losses));
         options.push(o);

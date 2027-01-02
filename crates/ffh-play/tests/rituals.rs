@@ -300,13 +300,13 @@ fn the_tithe_says_who_is_named_and_asks_before_the_war() {
     let target = |p: PlayerId| targets.iter().find(|t| s_of(t, "label").is_some_and(|l| l.contains(&civ(&s, p)))).cloned().unwrap_or_else(|| panic!("no target for {}", p.0));
     let war = target(st.war);
     assert!(s_of(&war, "label").unwrap().ends_with(&format!(": {}, at war", civ(&s, st.war))), "{war:?}");
-    assert_eq!(s_of(war.get("confirm").unwrap(), "text"), Some(format!("Name {}?", civ(&s, st.war)).as_str()));
+    assert_eq!(s_of(war.get("confirm").unwrap(), "text"), Some(format!("Name {}?", s.g.player_nation(st.war)).as_str()));
     let peace = target(st.peace[0]);
     let name = civ(&s, st.peace[0]);
     assert!(s_of(&peace, "label").unwrap().ends_with(&format!(": {name}, at peace")), "{peace:?}");
     let confirm = peace.get("confirm").unwrap();
     assert_eq!(s_of(confirm, "title"), Some("Name the Tithe"));
-    assert_eq!(s_of(confirm, "text"), Some(format!("Name {name}? This declares war on {name}.").as_str()));
+    assert_eq!(s_of(confirm, "text"), Some(format!("Name {0}? This declares war on {0}.", s.g.player_nation(st.peace[0])).as_str()));
     assert_eq!(s_of(confirm, "ok"), Some("Name"));
 
     // Named: the entry is enabled and says who; so does the human's row.

@@ -267,7 +267,7 @@ fn form_passes_the_city_at_once_to_a_new_vassal() {
     assert_eq!(w.g.player_num_city_guards(P0), w.g.city_guard_cap(w.g.players[P0].cities[0]), "the conqueror's own city's only");
     let name = d.text.name(&w.g.cities[c].name).to_string();
     let leader_name = d.text.name(&d.leader_heads[w.g.player_get_leader_type(v).unwrap()].base.description).to_string();
-    let short = d.text.name(&d.civilizations[civ1].short_description_key).to_string();
+    let short = d.civ_people(civ1).to_string();
     assert_eq!(last_message(&w.g, P0), format!("{name} passes to {leader_name} of the {short}, your new Dominion."));
 }
 
@@ -306,7 +306,7 @@ fn form_hidden_and_refused() {
     let civ1 = w.g.player_get_civilization_type(P1).unwrap();
     exhaust_leaders(&mut w.g, civ1);
     assert_eq!(w.g.player_capture_vassal_refusal(P0, w.target), Some(CaptureVassalRefusal::NoLeader(civ1)));
-    let short = d.text.name(&d.civilizations[civ1].short_description_key).to_string();
+    let short = d.civ_people(civ1).to_string();
     assert_eq!(CaptureVassalRefusal::NoLeader(civ1).text(d), format!("No leader of the {short} is free to rule it."));
     let c = conquer(&mut w.g, P0, w.target);
     assert_eq!(w.g.cities[c].owner, P0);
@@ -343,7 +343,7 @@ fn with_a_dominion_of_that_civilization_give_is_the_option() {
     assert_eq!(w.g.cities[c].culture[P1], 0);
     assert_guards(&w.g, c, w.g.d.defines.guard_conquest_hp_percent);
     let name = w.g.d.text.name(&w.g.cities[c].name).to_string();
-    let (leader, short) = (w.g.player_get_name(v), w.g.player_get_civilization_short_description(v));
+    let (leader, short) = (w.g.player_get_name(v), w.g.player_people(v));
     assert_eq!(last_message(&w.g, P0), format!("{name} passes to {leader} of the {short}, your Dominion."));
 }
 

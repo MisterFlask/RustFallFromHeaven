@@ -52,7 +52,7 @@ pub fn city(v: &Viewer, c: CityId) -> Json {
         .into_iter()
         .map(|a| {
             let owner = g.armies[a].owner;
-            crate::jobj! { "army" => a, "name" => g.armies[a].name.as_str(), "owner" => owner, "owner_name" => g.player_get_civilization_short_description(owner) }
+            crate::jobj! { "army" => a, "name" => g.armies[a].name.as_str(), "owner" => owner, "owner_name" => g.player_get_civilization_adjective(owner) }
         })
         .collect();
     let calc_now = (state != "stripped").then(|| g.city_raid_calc(c));

@@ -287,7 +287,31 @@ pub fn fill(g: &Game, ai: PlayerId, other: PlayerId, text: &str) -> String {
     let name = |p: PlayerId| crate::view::player_name(g, p);
     let civ_short = |p: PlayerId| crate::names::resolve_keys(d, &g.player_get_civilization_short_description(p)).into_owned();
     let civ_adj = |p: PlayerId| crate::names::resolve_keys(d, &g.player_get_civilization_adjective(p)).into_owned();
-    let empire = |p: PlayerId| crate::names::resolve_keys(d, &g.player_get_civilization_description(p)).into_owned();
+    // A nation with its article, its first letter a capital at a sentence's start ("The Kuriotate
+    // thanks you", "peace with the Kuriotate"); bare after an adjective or a "the" ("Mighty Kuriotate").
+    let nation = |p: PlayerId, before: &str| {
+        let t = before.trim_end();
+        let word = t.rsplit(|c: char| !c.is_alphanumeric()).next().unwrap_or("").to_lowercase();
+        if t.is_empty() || t.ends_with(['.', '!', '?']) {
+            ffh_core::log::capital(&g.player_nation(p))
+        } else if t.ends_with(char::is_alphanumeric) && matches!(word.as_str(), "the" | "mighty" | "glorious" | "friendly" | "puny" | "warlike" | "superior") {
+            civ_short(p)
+        } else {
+            g.player_nation(p)
+        }
+    };
+    // "the glorious [OUR_EMPIRE]" is `the glorious Hippian empire`; without a "the" it is the nation.
+    let empire = |p: PlayerId, before: &str| {
+        let own = &g.setup.players[p.idx()].civ_description;
+        let the = before.rsplit(['.', '!', '?']).next().unwrap_or("").split_whitespace().rev().take(2).any(|w| w.eq_ignore_ascii_case("the"));
+        if !own.is_empty() {
+            crate::names::resolve_keys(d, own).into_owned()
+        } else if the {
+            format!("{} empire", civ_adj(p))
+        } else {
+            nation(p, before)
+        }
+    };
     let mut out = String::with_capacity(text.len() + 32);
     let mut rest = text;
     while let Some(at) = rest.find(['[', '%']) {
@@ -306,16 +330,16 @@ pub fn fill(g: &Game, ai: PlayerId, other: PlayerId, text: &str) -> String {
         let value = match tag {
             "CT_NAME" => name(other),
             "OUR_NAME" => name(ai),
-            "CT_CIV_SHORT" => civ_short(other),
-            "OUR_CIV_SHORT" => civ_short(ai),
+            "CT_CIV_SHORT" => nation(other, &out),
+            "OUR_CIV_SHORT" => nation(ai, &out),
             "CT_CIV_ADJ" => civ_adj(other),
             "OUR_CIV_ADJ" => civ_adj(ai),
-            "CT_EMPIRE" => empire(other),
-            "OUR_EMPIRE" => empire(ai),
+            "CT_EMPIRE" => empire(other, &out),
+            "OUR_EMPIRE" => empire(ai, &out),
             "NEWLINE" => "\n".into(),
             "OUR_STATE_RELIGION" => g.player_get_state_religion(ai).map_or_else(String::new, |r| d.text.name(&d.religions[r].adjective_key).to_string()),
             "OUR_BEST_UNIT" => best_unit(g, ai).map_or_else(|| "army".into(), |u| d.text.name(&d.units[u].base.description).to_string()),
-            "OUR_WORST_ENEMY" => g.teams[g.players[ai].team].ai_worst_enemy.and_then(|t| g.team_get_leader_id(t)).map_or_else(String::new, civ_short),
+            "OUR_WORST_ENEMY" => g.teams[g.players[ai].team].ai_worst_enemy.and_then(|t| g.team_get_leader_id(t)).map_or_else(String::new, |p| nation(p, &out)),
             _ if tag.starts_with("NUM1:") => tag.split(':').nth(1).unwrap_or("").to_string(),
             // Not a placeholder: kept as written.
             _ => tail[..=end].to_string(),
@@ -352,6 +376,37 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A nation with an article (the Kuriotate), one without (Hell) and one named as its people
+    /// were: each line that names a nation reads as a sentence.
+    #[test]
+    fn lines_name_a_nation_with_its_article() {
+        let d = ffh_data::global();
+        let mut setup = ffh_core::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7);
+        setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_KURIOTATES"));
+        setup.players[1].civ = Some(d.t::<CivilizationType>("CIVILIZATION_INFERNAL"));
+        setup.players[0].leader = Some(d.t::<LeaderHeadType>("LEADER_CARDITH"));
+        setup.players[1].leader = Some(d.t::<LeaderHeadType>("LEADER_HYBOREM"));
+        let mut g = Game::new(d, setup);
+        g.game_init();
+        let (k, h) = (PlayerId(0), PlayerId(1));
+        assert_eq!(fill(&g, k, h, "[OUR_CIV_SHORT] thanks you. Peace with [CT_CIV_SHORT]? Mighty [OUR_CIV_SHORT] agrees."), "The Kuriotate thanks you. Peace with Hell? Mighty Kuriotate agrees.");
+        assert_eq!(fill(&g, h, k, "The [OUR_EMPIRE] greets [CT_CIV_SHORT]. [OUR_EMPIRE] waits."), "The Infernal empire greets the Kuriotate. Hell waits.");
+        let mut seen = 0;
+        for (key, text) in d.text.entries() {
+            if !["CIV_SHORT]", "_EMPIRE]"].iter().any(|t| text.contains(t)) || key.contains("_WB_") {
+                continue;
+            }
+            seen += 1;
+            for (a, b) in [(k, h), (h, k)] {
+                let line = fill(&g, a, b, text);
+                for bad in ["the Hell", "The Hell", "the the ", "of Kuriotate", "with Kuriotate", "on Kuriotate", "between Kuriotate"] {
+                    assert!(!line.contains(bad), "{key}: {line}");
+                }
+            }
+        }
+        assert!(seen > 50, "{seen} lines name a nation");
     }
 
     #[test]

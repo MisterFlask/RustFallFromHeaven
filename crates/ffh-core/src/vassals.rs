@@ -617,7 +617,7 @@ impl Game {
         self.vassals_clean_waypoints();
         let turn = self.game_turn();
         let vname = self.player_get_name(vassal);
-        let vciv = self.player_get_civilization_short_description(vassal);
+        let vciv = self.player_people(vassal);
         self.log.msg_at(turn, Some(master), at, || format!("{name} passes to {vname} of the {vciv}, your vassal."));
         Ok(())
     }

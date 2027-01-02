@@ -311,7 +311,7 @@ impl Game {
                 continue; // escalated meanwhile by the cascade of another
             }
             let cap = self.team_raid_war_squads(t);
-            let (us, them) = (self.raid_war_team_name(t), self.raid_war_team_name(o));
+            let (us, them) = (self.team_people(t), self.team_people(o));
             let turn = self.game_turn();
             let to = self.raid_war_audience(t, o);
             self.log.msg_to(turn, to, || format!("The {us} have {n} squads on the land of the {them} (a raid allows {cap}). The raid war is now a war."));
@@ -369,7 +369,7 @@ impl Game {
                 }
             }
             if quiet >= self.d.defines.raid_war_quiet_turns {
-                let (us, them) = (self.raid_war_team_name(t), self.raid_war_team_name(o));
+                let (us, them) = (self.team_people(t), self.team_people(o));
                 let truce = self.d.defines.raid_war_truce_turns;
                 let turn = self.game_turn();
                 let to = self.audience_met_both(t, o);
@@ -404,11 +404,11 @@ impl Game {
         self.team_ids().filter(|&o| o == t || (self.team_is_alive(o) && self.teams[o].vassal[t])).collect()
     }
 
-    /// The name of team `t` in the raid war's messages: its leader's civilization (plural, as
-    /// `the Bannor`).
-    pub fn raid_war_team_name(&self, t: TeamId) -> String {
+    /// The people of team `t`, for a message that says "the {people} have": its leader's
+    /// ([`Game::player_people`], as `Bannorians`).
+    pub fn team_people(&self, t: TeamId) -> String {
         match self.team_get_leader_id(t) {
-            Some(p) => self.player_get_civilization_short_description(p),
+            Some(p) => self.player_people(p),
             None => format!("team {}", t.0),
         }
     }

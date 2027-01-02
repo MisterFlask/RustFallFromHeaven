@@ -338,12 +338,12 @@ impl Game {
                 continue;
             }
             let turn = self.game_turn();
-            let (them, lenders) = (self.raid_war_team_name(t), self.raid_war_team_name(us));
+            let (them, lenders) = (self.team_people(t), self.team_people(us));
             for p in self.civ_player_ids().collect::<Vec<_>>() {
                 if self.players[p].team == t {
-                    self.log.msg(turn, Some(p), || format!("Casus belli against {lenders}: lent units (until turn {until})"));
+                    self.log.msg(turn, Some(p), || format!("Casus belli against the {lenders}: lent units (until turn {until})"));
                 } else if self.players[p].team == us {
-                    self.log.msg(turn, Some(p), || format!("{them}: casus belli against you: lent units (until turn {until})"));
+                    self.log.msg(turn, Some(p), || format!("The {them}: casus belli against you: lent units (until turn {until})"));
                 }
             }
         }

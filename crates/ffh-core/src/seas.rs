@@ -612,7 +612,7 @@ impl Game {
             }
             let text = if is {
                 let holder = match state.control {
-                    SeaControl::HeldBy(e) => self.team_label(e),
+                    SeaControl::HeldBy(e) => crate::log::capital(&self.team_label(e)),
                     _ => "An enemy".to_string(),
                 };
                 let mut text = format!("{holder} holds {name} ({} to {}).", state.theirs, state.ours);
@@ -633,9 +633,9 @@ impl Game {
         }
     }
 
-    /// A team's name for messages: its leader's civilization's short description.
+    /// A team's name for messages: its leader's nation ([`Game::player_nation`]).
     pub fn team_label(&self, t: TeamId) -> String {
-        self.team_get_leader_id(t).map_or_else(|| format!("Team {}", t.0), |p| self.player_get_civilization_short_description(p))
+        self.team_get_leader_id(t).map_or_else(|| format!("Team {}", t.0), |p| self.player_nation(p))
     }
 
     // ---------------------------------------------------------------------------------------
@@ -791,7 +791,7 @@ impl Game {
             } else {
                 "repelled"
             };
-            let them = self.player_get_civilization_short_description(owner);
+            let them = self.player_nation(owner);
             let sea = sea_name.clone();
             self.log.msg_at(turn, Some(def_owner), at, || format!("Intercepted in {sea} by {them}'s {sn}: {dn} {result}."));
             let sea = sea_name.clone();

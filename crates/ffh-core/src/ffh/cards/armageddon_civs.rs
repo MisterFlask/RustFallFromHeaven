@@ -269,7 +269,7 @@ impl Game {
             self.team_change_research_progress(team, tech, gain, p);
             let turn = self.game_turn();
             self.log.msg(turn, Some(p), || {
-                format!("Captured Republican firearms give {gain} research toward Blasting Powder.")
+                format!("Captured Ashborn firearms give {gain} research toward Blasting Powder.")
             });
         }
     }

@@ -112,6 +112,15 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **Civilization names** (the owner's decision, 2027-01-02): each civilization has a nation, an
+  adjective and a people (Hell, Infernal, Infernals; Hippus, Hippian, Hippians; Illiand, Illian,
+  Illians), where FFH2 used the people's name for all three. `short_description`, `adjective` and
+  `people` in the civilization's entry, and `article` for a nation that takes "the" (the Kuriotate).
+  A message uses `Game::player_nation` ("at war with Hell") or "the" + `Game::player_people` ("the
+  Infernals have"). Names of types (`CIVILIZATION_INFERNAL`) and the scenarios' texts are as they
+  were, and so are the two rituals "Elegy of the Sheaim" and "Hallowing of the Elohim". The cards'
+  civilizations (Maenalus for the Aifon, Ashborn for the Republic of Ash, ...) and which nations
+  take "the" are defaults the owner has not ruled on. No rule changes.
 - **A hit deals ATK - DEF** (2027-01-02, the owner's decision; save format 134; docs/SUBTRACTIVE_COMBAT.md).
   A hit in a land battle dealt `40 x ATK / (ATK + DEF)`; it deals ATK less DEF now, at least 5, and a spell MAG
   less MDEF. Every land unit has a battle sheet of its own (`battle_stats`), bonuses add points in place of

@@ -852,9 +852,9 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         }
         let mut only: Vec<String> = Vec::new();
         if let Some(c) = spell.civilization_prereq {
-            let civ = d.text.name(&d.civilizations[c].adjective_key);
+            let (civ, nation) = (d.text.name(&d.civilizations[c].adjective_key), d.text.name(&d.civilizations[c].short_description_key));
             let arcane = spell.unit_combat_prereq == Some(d.t::<UnitCombatType>("UNITCOMBAT_ADEPT"));
-            only.push(if arcane { format!("{civ} arcane units only") } else { format!("{civ} only") });
+            only.push(if arcane { format!("{civ} arcane units only") } else { format!("{nation} only") });
         }
         if let Some(r) = spell.religion_prereq {
             only.push(format!("{} only", display(d, r)));
@@ -1015,10 +1015,10 @@ mod tests {
         let channeling = of("PROMOTION_CHANNELING3");
         let line = channeling.split(NEWLINE).find(|l| l.contains("Hellfire")).expect("a line for Hellfire");
         let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
-        let civ = d.text.name(&d.civilizations[infernal].adjective_key);
+        let civ = d.text.name(&d.civilizations[infernal].short_description_key);
         assert!(line.contains(&format!("{civ} only")), "{line}");
         let spell = super::super::spell::effects(d, d.t::<SpellType>("SPELL_HELLFIRE"));
-        assert_eq!(spell.matches("Can only be used by the").count(), 1, "{spell}");
+        assert_eq!(spell.matches("Can only be used by ").count(), 1, "{spell}");
     }
 
     /// Auric Ascended, the Avatar's one holder, casts no spell that can be resisted: the promotion
@@ -1186,8 +1186,8 @@ mod tests {
             ("PROMOTION_CONTINGENCY_STRIKE", &["it casts its damage spell (else the magic bolt) before the first pass"]),
             ("PROMOTION_SPELLBREAKER", &["+100% damage to temporary summoned units (bound summons included) and illusions"]),
             ("PROMOTION_GRAVITY_WELL", &["as a pre-battle hex, while it is in the line at the start, enemy charges are strikes"]),
-            ("PROMOTION_CHANNELING1", &["Allows: Create Puppet (Balseraph arcane units only)", "+20% chance of 1 XP per turn (adds up with other promotions), reduced by 1% for each XP the unit has"]),
-            ("PROMOTION_CHANNELING2", &["Allows: Summon Sand Lion (Malakim arcane units only)", "Allows: Bless (with Divine, Order only)"]),
+            ("PROMOTION_CHANNELING1", &["Allows: Create Puppet (Balseraphic arcane units only)", "+20% chance of 1 XP per turn (adds up with other promotions), reduced by 1% for each XP the unit has"]),
+            ("PROMOTION_CHANNELING2", &["Allows: Summon Sand Lion (Malakimite arcane units only)", "Allows: Bless (with Divine, Order only)"]),
             ("PROMOTION_VAMPIRE", &["Allows: Feast (Calabim only)"]),
             ("PROMOTION_FALSE_COLOURS", &["Ends for the whole stack at that battle, or at the end of the turn"]),
             ("PROMOTION_IMMORTAL", &["[ICON_BULLET]When killed: returns to your capital at 25% HP and loses this promotion"]),
