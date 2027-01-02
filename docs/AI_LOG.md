@@ -21,6 +21,22 @@ Many later entries keep that form:
 Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
 seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
+## Social Order's courts (2027-01-02, kept)
+
+With the rules (docs/PORTING.md, "Five Cultural Values with a use each"). A Courthouse or Basilica the city has counts
+at what it gives; one it may build, at half, as Magocracy's Mage Guilds. The +50% defense counts as a building's: six
+times as much in a city with a threat near.
+
+In 11 saved empires of the Order the AI now picks it in two of the three where it was legal and the choice open (the
+third runs Crusade). Forced there against the best other civic (30 turns, six seeds each, the last 20 turns): 5 cities
+against Scholarship, production 34 to 22, commerce 83 to 77, research 156 to 163, culture 28 to 36; 13 cities against
+Nationhood, production 154 to 159, commerce 383 to 352, research 403 to 313 (294 to 527 by seed), power 1537 to 1600.
+The 13-city empire chose 12 Courthouses in 30 turns.
+
+In eight whole games (56 empires) it was run for the first time: by one empire, from turn 200 to the end. Only three
+followed the Order, all late. That one built a single Courthouse: a weak empire of 8 cities with 17 choices of
+production in 35 turns, most of them Markets and Walls.
+
 ## Five Cultural Values (2027-01-02, kept)
 
 With the rules (docs/PORTING.md, "Five Cultural Values with a use each"). New in the AI: Liberty's free Bard counts
