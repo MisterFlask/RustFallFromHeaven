@@ -987,9 +987,11 @@ pub(crate) fn refuses_religion(g: &Game, p: PlayerId, r: ReligionType) -> bool {
 }
 
 /// Religion `r`'s hold on `p`, in civic points: 10 a city it has spread to (about the commerce
-/// and the happiness a state religion gives a city), 20 for its holy city, the leader's liking.
+/// and the happiness a state religion gives a city), 20 for its holy city, the leader's liking, and 20 a
+/// city for each happiness its traits give with it (as a civic's: [`civic_value`]'s weight).
 fn religion_hold(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
-    g.players[p].has_religion_count[r] * 10 + if g.player_has_holy_city(p, r) { 20 } else { 0 } + religion_liking(g, p, r)
+    let happier = g.player_faith_happiness_of(p, r) * 20 * g.players[p].cities.len() as i32;
+    g.players[p].has_religion_count[r] * 10 + if g.player_has_holy_city(p, r) { 20 } else { 0 } + religion_liking(g, p, r) + happier
 }
 
 /// What religion `r` is worth to `p` as its state religion, in civic points (AI heuristic): its

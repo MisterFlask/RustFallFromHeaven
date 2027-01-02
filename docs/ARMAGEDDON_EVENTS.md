@@ -275,7 +275,8 @@ Two extra Lizardman Rangers guard the Tomb for the first half of the event.
 - *Defiler:* research. A human may play the Court from then on.
 
 (The Second Sun, the Court and the Republic gain the Corrupted trait too when their seal is corrupted: all their
-new units are Mutated.)
+new units are Mutated, the Octopus Overlords are in its cities, and each has +2 happiness while they are its state
+religion.)
 
 **Volcanic Spring.** *Start:* a hill by each of the six largest cities is marked on the map, as now.
 - *Failed:* they erupt, as now.

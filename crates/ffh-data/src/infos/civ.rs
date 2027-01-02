@@ -41,6 +41,9 @@ pub struct TraitInfo {
     /// This game's (Prophesied Heroes): the happiness of each city for each seal its player restored as a
     /// follower of the Order.
     pub seal_happiness: i32,
+    /// This game's (Corrupted): happiness in each of its player's cities while this is its state religion
+    /// (`Game::player_faith_happiness`).
+    pub faith_happiness: IdxVec<ReligionType, i32>,
     pub selectable: bool,
     pub sprawling: bool,
     /// C++ `getFreeXPFromCombat()`.
@@ -154,6 +157,7 @@ pub fn read_trait(rd: &Rd) -> TraitInfo {
         insane: rd.bool("insane"),
         mutates_units: rd.bool("mutates_units"),
         seal_happiness: rd.int("seal_happiness"),
+        faith_happiness: rd.pairs_int("faith_happiness", 0),
         selectable: rd.bool("selectable"),
         sprawling: rd.bool("sprawling"),
         free_xp_from_combat: rd.int("free_xp_from_combat"),

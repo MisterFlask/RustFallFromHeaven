@@ -559,13 +559,18 @@ const SCALED_BOOST_TRAIT: &str = "TRAIT_DEFENDER";
 const SCALED_BOOST: [(&str, usize); 2] = [("UNIT_MEDJAY", 2), ("UNIT_SOLAR_PRIEST", 1)];
 
 /// The trait a civilization gains when the seal that brought it is corrupted: the units made for it from
-/// then on are mutated.
+/// then on are mutated, and it is happier while it follows the corruptor's religion.
 pub const CORRUPTED_TRAIT: &str = "TRAIT_CORRUPTED";
 
-/// Slot `i`'s seal, if it was corrupted, leaves its mark on player `p`, whom it brought.
+/// Slot `i`'s seal, if it was corrupted, leaves its mark on player `p`, whom it brought: the trait, and
+/// the corruptor's religion in the cities it has.
 fn corrupt_civ(g: &mut Game, i: usize, p: PlayerId) {
     if g.doom.slots[i].corrupted {
         g.player_set_has_trait(p, g.d.t::<TraitType>(CORRUPTED_TRAIT), true);
+        let religion = g.d.t::<ReligionType>(crate::deck::doom::CORRUPTION_RELIGION);
+        for c in g.players[p].cities.clone() {
+            g.city_set_has_religion(c, religion, true, false, false);
+        }
     }
 }
 
@@ -1724,7 +1729,21 @@ mod tests {
                 assert_eq!(g.players[np].traits[d.t::<TraitType>(CORRUPTED_TRAIT)], corrupts, "{key}");
                 let boost = [SCALED_BOOST_TRAIT, BROOD_BOOST_TRAIT, WINGS_BOOST_TRAIT].iter().filter(|t| g.players[np].traits[d.t::<TraitType>(t)]).count();
                 assert!(boost >= 1, "{key}: the strength of a broken seal's too");
-                let at = g.city_plot(g.player_get_capital_city(np).unwrap());
+                let capital = g.player_get_capital_city(np).unwrap();
+                let overlords = d.t::<ReligionType>(crate::deck::doom::CORRUPTION_RELIGION);
+                assert!(g.players[np].cities.iter().all(|&c| g.cities[c].has_religion[overlords] == corrupts), "{key}: the religion in its cities");
+                // Happier only while it follows them, whatever else the state religion gives.
+                for faith in [None, Some(d.t::<ReligionType>("RELIGION_THE_ORDER")), Some(overlords)] {
+                    g.players[np].last_state_religion = faith;
+                    let want = if corrupts && faith == Some(overlords) && !g.players[np].agnostic { 2 } else { 0 };
+                    assert_eq!(g.player_faith_happiness(np), want, "{key}");
+                    let with = g.city_happy_level(capital);
+                    g.players[np].traits[d.t::<TraitType>(CORRUPTED_TRAIT)] = false;
+                    assert_eq!(with - g.city_happy_level(capital), want, "{key}");
+                    g.players[np].traits[d.t::<TraitType>(CORRUPTED_TRAIT)] = corrupts;
+                }
+                g.players[np].last_state_religion = None;
+                let at = g.city_plot(capital);
                 let mutated = d.t::<PromotionType>("PROMOTION_MUTATED");
                 for name in ["UNIT_WARRIOR", "UNIT_WORKER", "UNIT_PEOPLES_CANNON"] {
                     let made = unit_at(&mut g, np, name, at);

@@ -69,6 +69,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         insane,
         mutates_units,
         seal_happiness,
+        faith_happiness,
         // Whether the Adaptive trait may pick it: not what the trait does.
         selectable: _,
         sprawling,
@@ -237,6 +238,9 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
         if has {
             add(&mut b, key, &[]);
         }
+    }
+    for (r, &n) in faith_happiness.iter_enumerated().filter(|&(_, &n)| n != 0) {
+        add(&mut b, "TXT_KEY_TRAIT_FAITH_HAPPINESS", &[Arg::N(n), Arg::S(&display(d, r))]);
     }
     if *max_cities != -1 {
         // C++ adds the world size's `getMaxCitiesMod`, unknown before the game: said in words.

@@ -206,8 +206,14 @@ fn corruption_gift(g: &Game) -> String {
 /// What corrupting slot `i`'s seal does to the civilization it brings (`doom_cards::CORRUPTED_TRAIT`).
 fn corrupted_civ_line(g: &Game, i: usize) -> Option<String> {
     let civ = ffh_core::deck::doom_cards::seal_civ_type(g, i)?;
-    let name = names::text(g.d, &g.d.civilizations[civ].base.description);
-    Some(format!("The {name} gains the {} trait: all its new units are Mutated.", names::display(g.d, g.d.t::<TraitType>(ffh_core::deck::doom_cards::CORRUPTED_TRAIT))))
+    let d = g.d;
+    let name = names::text(d, &d.civilizations[civ].base.description);
+    let (t, r) = (d.t::<TraitType>(ffh_core::deck::doom_cards::CORRUPTED_TRAIT), d.t::<ReligionType>(ffh_core::deck::doom::CORRUPTION_RELIGION));
+    let (of, faith) = (names::display(d, t), names::display(d, r));
+    // (An agnostic leader's civilization never has a state religion: the Republic of Ash.)
+    let agnostic = d.leader_heads.keys().any(|l| d.civilizations[civ].leaders[l] && d.leader_heads[l].traits.iter().any(|&t| d.traits[t].agnostic));
+    let happier = if agnostic { String::new() } else { format!(", and {:+}[ICON_HAPPY]/City while the {faith} are its state religion", d.traits[t].faith_happiness[r]) };
+    Some(format!("The {name} gains the {of} trait: all its new units are Mutated{happier}. The {faith} spread to all its cities."))
 }
 
 /// That whoever breaks slot `i`'s seal may play its civilization (`Game::doom_offers_control`).

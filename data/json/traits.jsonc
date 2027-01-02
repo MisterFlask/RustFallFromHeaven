@@ -714,7 +714,8 @@
     "short_description": "TXT_KEY_TRAIT_CORRUPTED_SHORT",
     "max_anarchy": -1,
     "max_cities": -1,
-    "mutates_units": true
+    "mutates_units": true,
+    "faith_happiness": {"RELIGION_OCTOPUS_OVERLORDS": 2}
   },
   {
     // This game's (the owner's request, 2027-01-02): who restores a seal with the Order as state religion

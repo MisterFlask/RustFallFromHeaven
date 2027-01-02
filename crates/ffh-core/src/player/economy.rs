@@ -1713,6 +1713,17 @@ impl Game {
         self.player_civic_sum(p, |i| i.city_happiness)
     }
 
+    /// The happiness the traits of player `p` give each of its cities while `religion` is its state religion
+    /// (Corrupted).
+    pub fn player_faith_happiness_of(&self, p: PlayerId, religion: ReligionType) -> i32 {
+        self.d.traits.keys().filter(|&t| self.players[p].traits[t]).map(|t| self.d.traits[t].faith_happiness[religion]).sum()
+    }
+
+    /// [`Game::player_faith_happiness_of`] the state religion player `p` has.
+    pub fn player_faith_happiness(&self, p: PlayerId) -> i32 {
+        self.player_get_state_religion(p).map_or(0, |r| self.player_faith_happiness_of(p, r))
+    }
+
     /// The slots the civics of player `p` give each of its cities for `specialist` (Mercantilism):
     /// none for the default specialist and the settled great people, which take no slot.
     pub fn player_civic_specialist_slots(&self, p: PlayerId, specialist: SpecialistType) -> i32 {

@@ -445,6 +445,7 @@ impl Game {
             unhappiness -= player.building_happiness.min(0);
             unhappiness -= (city.extra_happiness + player.extra_happiness).min(0);
             unhappiness -= self.player_civic_city_happiness(owner).min(0);
+            unhappiness -= self.player_faith_happiness(owner).min(0);
             unhappiness -= self.d.handicaps[self.city_handicap_type(c)].happy_bonus.min(0);
             unhappiness += self.city_vassal_unhappiness(c).max(0);
         }
@@ -473,6 +474,7 @@ impl Game {
         happiness += (city.extra_happiness + player.extra_happiness).max(0);
         happiness += self.player_civic_city_happiness(owner).max(0);
         happiness += self.player_seal_happiness(owner).max(0);
+        happiness += self.player_faith_happiness(owner).max(0);
         happiness += self.d.handicaps[self.city_handicap_type(c)].happy_bonus.max(0);
         happiness += self.city_vassal_happiness(c).max(0);
 
