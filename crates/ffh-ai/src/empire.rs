@@ -393,8 +393,8 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
         v += crate::valuation::civic_happiness(g, c, happy, held) + crate::valuation::civic_health(g, c, health, held);
     }
     log.at("building_happiness", v);
-    v += info.free_experience * 15 + info.free_specialist * 30 * n;
-    log.at("experience_and_free_specialist", v);
+    v += info.free_experience * 15;
+    log.at("free_experience", v);
     v += info.worker_speed_modifier / 2 + info.military_production_modifier / 2;
     log.at("worker_speed_and_military_production", v);
     v += war_weariness_value(g, p, info, held);
@@ -504,10 +504,14 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     log.at("worker_speed", v);
     // Great Person points: the modifier acts on each city's base points, twice with the Great People
     // perk (`city_total_great_people_rate_modifier`), so a held civic loses what another would gain.
+    // So does what it gives every city (Pacifism), at the city's whole modifier under the civic.
+    let given: i32 = info.city_great_people.iter().map(|&(_, n)| n).sum();
     let great: i32 = pl.cities.iter().map(|&c| {
         let m = info.great_people_rate_modifier + if state.is_some_and(|r| g.cities[c].has_religion[r]) { info.state_religion_great_people_rate_modifier } else { 0 };
         let twice = if g.city_has_specialty(c, ffh_core::city::specialties::GREAT_PEOPLE) { 2 } else { 1 };
-        g.cities[c].base_great_people_rate * m * twice
+        let given = if g.cities[c].outpost { 0 } else { given };
+        let under = g.city_total_great_people_rate_modifier(c) + if held { 0 } else { m * twice };
+        (g.cities[c].base_great_people_rate - if held { given } else { 0 }) * m * twice + given * under.max(0)
     }).sum();
     v += great * val::GREAT_PERSON_POINT / val::CIVIC_POINT / 100;
     log.at("great_people", v);
@@ -641,6 +645,7 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
     // Commerce: the percentages on the city's base commerce, the specialists' extra commerce.
     let specialists: i32 = d.specialists.keys().map(|s| city.specialist_count[s] + city.free_specialist_count[s]).sum();
     let team = g.players[city.owner].team;
+    let luxuries = if info.luxury_commerce == [0; CommerceType::NUM] || city.outpost { 0 } else { g.city_num_luxuries(c) };
     // (Twice: a tile with mana worked 2, one that may be worked 1.)
     let mana: i32 = if !study {
         0
@@ -650,7 +655,7 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
     for k in 0..CommerceType::NUM {
         let m = info.commerce_modifier[k] + if capital { info.capital_commerce_modifier[k] } else { 0 };
         let added = m * g.city_base_commerce_rate_times100(c, CommerceType::from_usize(k)) / 100;
-        let extra = (info.specialist_extra_commerce[k] * specialists + info.guild_building_commerce[k] * guild) * 100 + info.guild_building_commerce[k] * to_build * 50 + if k == CommerceType::COMMERCE_RESEARCH.idx() { info.mana_tile_research * mana * 50 } else { 0 };
+        let extra = (info.specialist_extra_commerce[k] * specialists + info.guild_building_commerce[k] * guild + info.luxury_commerce[k] * luxuries) * 100 + info.guild_building_commerce[k] * to_build * 50 + if k == CommerceType::COMMERCE_RESEARCH.idx() { info.mana_tile_research * mana * 50 } else { 0 };
         v += if k == CommerceType::COMMERCE_CULTURE.idx() { val::civic_culture(g, c, added) + val::civic_culture(g, c, extra) } else { added * cw[k] / 100 + extra * cw[k] / 100 };
         log.at(COMMERCE_TERMS[k], v);
     }
@@ -729,8 +734,8 @@ pub(crate) fn civic_food_value(g: &Game, c: CityId, n: i32, held: bool) -> i32 {
 }
 
 /// What a civic's specialists are worth in city `c`, in civic points (a specialist's yields and
-/// commerce at the building scale's weights): its free specialists, each the best specialist the
-/// city may run with it; and the specialists it makes valid, where the city's citizens work jobs
+/// commerce at the building scale's weights): its free specialists (with their Great Person points);
+/// and the specialists it makes valid, where the city's citizens work jobs
 /// worth less, worst first, while the city's food holds (a player that ignores food has no such
 /// limit: its citizens neither eat nor starve). For a civic `held`, what dropping it
 /// would cost: the specialists of those kinds the city runs past its own slots, each at what it
@@ -741,7 +746,7 @@ fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
     let city = &g.cities[c];
     let p = city.owner;
     let valid: Vec<SpecialistType> = d.specialists.keys().filter(|&s| info.specialist_valid[s] && (held || !g.city_is_specialist_valid(c, s, 1))).collect();
-    if info.free_specialist == 0 && valid.is_empty() {
+    if (info.free_specialists.is_empty() || city.outpost) && valid.is_empty() {
         return 0;
     }
     // A specialist's points, with the civic's extra commerce (`extra`) or without it.
@@ -752,8 +757,9 @@ fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
     };
     let points = |s: SpecialistType| points_with(s, true);
     let job = |y: [i32; YieldType::NUM]| -> i32 { (0..YieldType::NUM).map(|i| y[i] * val::BUILDING_YIELD_WEIGHTS[i]).sum() };
-    let best_any = d.specialists.keys().filter(|&s| g.city_is_specialist_valid(c, s, 1) || info.specialist_valid[s]).map(points).max().unwrap_or(0);
-    let mut v = info.free_specialist * best_any;
+    let great = g.city_total_great_people_rate_modifier(c).max(0);
+    let free = |s: SpecialistType| points(s) + d.specialists[s].great_people_rate_change * great * val::GREAT_PERSON_POINT / val::CIVIC_POINT / 100;
+    let mut v = if city.outpost { 0 } else { info.free_specialists.iter().map(|&(s, n)| n * free(s)).sum() };
     dlog::term("civic", "free_specialist", v);
     let mut log = dlog::Steps::new("civic", v);
     let Some(best) = valid.iter().map(|&s| points(s)).max() else { return v };
@@ -1412,6 +1418,7 @@ mod tests {
             g.cities[c].base_great_people_rate = points;
             derived_value(g, p, pacifism, 8)
         };
+        assert!(worth(&mut g, 0) > 0, "the points it gives every city");
         let added = |g: &mut Game| worth(g, 20) - worth(g, 0);
         assert_eq!(added(&mut g), 10 * crate::valuation::GREAT_PERSON_POINT / crate::valuation::CIVIC_POINT);
         g.player_set_civics(p, g.d.civics[pacifism].civic_option_type.unwrap(), Some(pacifism));

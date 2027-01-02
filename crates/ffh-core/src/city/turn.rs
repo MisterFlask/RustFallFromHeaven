@@ -172,6 +172,8 @@ impl Game {
         }
         self.cities[c].civ = self.player_get_civilization_type(owner);
         // FfH: End Add
+        // This game's (Liberty, Pacifism).
+        self.city_take_civics(c);
 
         self.player_update_maintenance(owner);
         self.map_update_working_city();

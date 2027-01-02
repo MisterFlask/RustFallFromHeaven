@@ -412,7 +412,6 @@ impl Game {
         self.player_change_building_only_healthy_count(p, if info.building_only_healthy { change } else { 0 });
         self.player_change_largest_city_happiness(p, info.largest_city_happiness * change);
         self.player_change_war_weariness_modifier(p, info.war_weariness_modifier * change);
-        self.player_change_free_specialist(p, info.free_specialist * change);
         self.player_change_trade_routes(p, info.trade_routes * change);
         self.player_change_no_foreign_trade_count(p, info.no_foreign_trade as i32 * change);
         self.player_change_no_corporations_count(p, info.no_corporations as i32 * change);
@@ -475,9 +474,12 @@ impl Game {
 
         // This game's (Guilds, Magocracy).
         self.player_process_civic_buildings(p, civic, change);
+        for c in self.players[p].cities.clone() {
+            self.city_process_civic(c, civic, change);
+        }
         // What a civic gives as things stand (`city_civic_yield_modifier`, `city_mana_research`,
-        // `player_content_in_holy_wars`): worked out anew.
-        if info.mana_tile_research != 0 || info.peace_commerce_modifier != 0 || info.one_faith_yield_modifier != [0; YieldType::NUM] {
+        // `city_luxury_commerce`, `player_content_in_holy_wars`): worked out anew.
+        if info.mana_tile_research != 0 || info.luxury_commerce != [0; CommerceType::NUM] || info.peace_commerce_modifier != 0 || info.one_faith_yield_modifier != [0; YieldType::NUM] {
             self.player_update_commerce(p);
         }
         if info.no_religious_war_weariness {

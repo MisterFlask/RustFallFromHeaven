@@ -652,7 +652,7 @@ impl Cai {
         }
         value += if k.building_only_healthy { num_cities * 3 } else { 0 };
         value += -((k.war_weariness_modifier * num_cities) / (if war_plan { 10 } else { 50 }));
-        value += k.free_specialist * num_cities * 12;
+        value += k.free_specialists.iter().map(|&(_, n)| n).sum::<i32>() * num_cities * 12;
         value += (k.trade_routes * 0.max(connected_foreign_cities - num_cities * 3) * 6) + (num_cities * 2);
         value += -(if k.no_foreign_trade { connected_foreign_cities * 3 } else { 0 });
         if k.no_corporations {

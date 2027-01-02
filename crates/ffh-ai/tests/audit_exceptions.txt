@@ -96,7 +96,9 @@ flag | CivicInfo | guild_buildings guild_building_yield guild_building_commerce 
 flag | CivicInfo | building_production_modifier wonder_production_modifier ritual_production_modifier | - | plain | percentages on what a city makes: empire.rs city_value prices them on the building or ritual in production
 flag | CivicInfo | extra_health | health | handled | empire.rs city_value through valuation.rs health_points and old_value, both 0 under ignore_food
 flag | CivicInfo | largest_city_happiness state_religion_happiness happy_per_military_unit building_happiness_changes feature_happiness_changes | happiness | handled | empire.rs city_value through valuation.rs civic_happiness, which knows no_unhappiness
-flag | CivicInfo | free_specialist | specialists: free ones in every city, above the citizens | handled | empire.rs specialist_value prices each at the best specialist the city may run, before it asks for food
+flag | CivicInfo | free_specialists | specialists: free ones in every city, above the citizens (Liberty: a Bard) | handled | empire.rs specialist_value prices each with its Great Person points, before it asks for food
+flag | CivicInfo | city_great_people | Great People points in every city (Pacifism) | handled | empire.rs derived_value, at each city's whole modifier under the civic
+flag | CivicInfo | luxury_commerce | commerce in a city for each luxury it has (Consumption) | handled | empire.rs city_value for the luxuries the cities have; trade.rs bonus_trade_val for one to gain or lose
 flag | CivicInfo | specialist_valid | specialists: slots without limit (Scholarship, Liberty, Theocracy) | handled | empire.rs specialist_value; a food shortage stops no job under ignore_food
 flag | CivicInfo | specialist_extra_commerce | specialists | handled | empire.rs city_value and specialist_value
 flag | CivicInfo | improvement_yield_changes | food: yields of an improvement (Arete's mines, Caste System's farms, Slavery's quarries) | handled | empire.rs city_value and old_value; a farm's food is worth 0 under ignore_food

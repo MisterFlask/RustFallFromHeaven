@@ -860,6 +860,7 @@ function commerceView(c) {
     add(k.process, ic("production"), "Production turned to it");
     add(k.casters, ic("mana"), "From casters in the city");
     add(k.mana, ic("mana"), "From worked mana tiles (Magocracy)");
+    add(k.luxuries, ic("happy"), "From luxuries (Consumption)");
     if (k.modifier) parts.push(h("span.part", { title: "Buildings, wonders and the empire's bonuses" }, ` ${k.modifier > 0 ? "+" : "−"}${Math.abs(k.modifier)}%`));
     if (k.perk_percent && k.perk_percent !== 100) parts.push(h("span.part", { title: "The city perk multiplies the result" }, ` ×${k.perk_percent / 100}`));
     return h(

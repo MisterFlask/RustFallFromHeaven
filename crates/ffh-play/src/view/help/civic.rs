@@ -75,7 +75,7 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         happy_per_military_unit,
         largest_city_happiness,
         war_weariness_modifier,
-        free_specialist,
+        free_specialists,
         trade_routes,
         tech_prereq,
         civic_percent_anger,
@@ -138,6 +138,8 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         guild_building_yield,
         guild_building_commerce,
         mana_tile_research,
+        city_great_people,
+        luxury_commerce,
         one_faith_yield_modifier,
         peace_commerce_modifier,
         no_religious_war_weariness,
@@ -343,8 +345,12 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
     if *commissions {
         line(&mut b, format!("[ICON_BULLET][KW=KEYWORD_COMMISSION]Armies[\\KW]: {} + 1 per {} cities.", d.defines.commission_base, d.defines.commission_cities));
     }
-    if *free_specialist != 0 {
-        line(&mut b, txt(d, "TXT_KEY_CIVIC_FREE_SPECIALISTS", &[Arg::N(*free_specialist)]));
+    for &(s, n) in free_specialists {
+        line(&mut b, txt(d, "TXT_KEY_CIVIC_FREE_SPECIALISTS", &[Arg::N(n), Arg::S(&display(d, s))]));
+    }
+    // This game's (Pacifism).
+    for &(class, n) in city_great_people {
+        line(&mut b, format!("[ICON_BULLET]{n:+}[ICON_GREATPEOPLE] toward a {} in All Cities", display(d, class)));
     }
     if *trade_routes != 0 {
         line(&mut b, crate::view::trade::help_line(crate::view::trade::HelpKey::Routes, *trade_routes));
@@ -443,6 +449,11 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         let given: Vec<String> = given.filter(|(&n, _)| n != 0).map(|(n, icon)| format!("{n:+}{icon}")).collect();
         let classes: Vec<String> = guild_buildings.iter().map(|&k| display(d, k).into_owned()).collect();
         line(&mut b, format!("[ICON_BULLET]{} from each {}", given.join(", "), names::and_list(&classes)));
+    }
+    // This game's (Consumption).
+    let given: Vec<String> = luxury_commerce.iter().zip(&COMMERCE_ICONS).filter(|(&n, _)| n != 0).map(|(n, icon)| format!("{n:+}{icon}")).collect();
+    if !given.is_empty() {
+        line(&mut b, format!("[ICON_BULLET]{} in each city for each luxury it has (a resource, except mana, that gives [ICON_HAPPY])", given.join(", ")));
     }
     // This game's (Magocracy, Theocracy, Republic).
     if *mana_tile_research != 0 {
@@ -649,6 +660,15 @@ mod tests {
             assert!(theocracy.contains(phrase), "{phrase}: {theocracy}");
         }
         assert!(civic("CIVIC_REPUBLIC").contains("+10%[ICON_COMMERCE] while at peace"));
+        for (name, phrase) in [
+            ("CIVIC_LIBERTY", "[ICON_BULLET]+1 Free Bard per City"),
+            ("CIVIC_SCHOLARSHIP", "+2[ICON_RESEARCH] per Specialist"),
+            ("CIVIC_SOCIAL_ORDER", "-25% Maintenance Costs from Number of Cities"),
+            ("CIVIC_PACIFISM", "+2[ICON_GREATPEOPLE] toward a Great Prophet in All Cities"),
+            ("CIVIC_CONSUMPTION", "+1[ICON_GOLD] in each city for each luxury it has"),
+        ] {
+            assert!(civic(name).replace("[SPACE]", " ").contains(phrase), "{phrase}: {}", civic(name));
+        }
         let magocracy = civic("CIVIC_MAGOCRACY");
         for phrase in ["[ICON_BULLET]+5[ICON_RESEARCH] from each Mage Guild", "[ICON_BULLET]+5[ICON_RESEARCH] from each worked mana tile", "-50% production cost of"] {
             assert!(magocracy.contains(phrase), "{phrase}: {magocracy}");

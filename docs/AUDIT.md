@@ -392,7 +392,7 @@ A new key in a data table fails `KEYS` until it is added there as `Good`, `Bad`,
 - It tests directions and zeros, not sizes: a value ten times too high passes.
 - An effect is tested only where a situation uses it. The full report lists the fields whose change moved no value anywhere.
 - Terms written in code by an entity's name (`code_effects`, `ext`) count as legitimate in `P1` and `P3`.
-- Buildings of one civilization are left out of `P1` and `P3`, improvements on a resource out of `P1`, and civics that also give a free specialist (Liberty) out of `USE`.
+- Buildings of one civilization are left out of `P1` and `P3`, and improvements on a resource out of `P1`.
 - Unit keys that are not in `KEYS`, and keys without a direction, are not stepped.
 - Tables the AI builds once per process (tech unlocks, spells valued by name) come from the real data; a patch does not reach them.
 - Unit roles and projects are read in two situations only.

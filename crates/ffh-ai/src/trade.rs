@@ -63,6 +63,11 @@ pub fn bonus_trade_val(g: &Game, p: PlayerId, bonus: BonusType, other: PlayerId,
         return 0;
     }
     let mut v = crate::ext::bonus_trade_value(g, p, bonus, change, g.player_ai_bonus_val(p, bonus, change)); // trait-play
+    // Consumption: a luxury is worth its gold in every city (30% of a point is a gold a turn in
+    // each, below).
+    if ffh_core::mana::is_luxury(g.d, bonus) {
+        v += g.player_civic_luxury_commerce(p, CommerceType::COMMERCE_GOLD) * 100 / 30;
+    }
     let cities = g.players[p].num_cities().min(g.players[other].num_cities());
     v = v * ((cities + 3) * 30) / 100;
     v = v * (g.d.bonuses[bonus].ai_trade_modifier + 100).max(0) / 100;

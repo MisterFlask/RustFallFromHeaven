@@ -354,10 +354,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 133: vassals are Dominions or Tributaries (`Team::dominion`): an older save's vassals founded by
 ///   their master become Dominions, with its techs and no others (`Game::found_old_dominions`).
 ///   `Player::absorbed_by` is gone.
+/// - 134: the same layout. Liberty, Scholarship, Social Order, Pacifism and Consumption have new
+///   effects: an older save's players with one take them (`Game::take_new_cultural_values`).
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 133;
+pub const FORMAT_VERSION: u32 = 134;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -691,6 +693,9 @@ impl Game {
         }
         if version < 132 {
             g.take_new_governments();
+        }
+        if version < 134 {
+            g.take_new_cultural_values();
         }
         g.remove_old_aristocracy_yields();
         g.retire_magocracy_wonder();
@@ -1441,6 +1446,34 @@ impl Game {
                         self.player_update_war_weariness_percent_anger(p);
                     }
                     _ => {}
+                }
+            }
+        }
+    }
+
+    /// Before format 134 Liberty gave a free specialist of any type, Scholarship +1 research a
+    /// specialist, Social Order no cheaper cities, Pacifism no Great People points, and Consumption
+    /// +20% gold. (What Consumption gives now is not held: the commerce is worked out anew.)
+    fn take_new_cultural_values(&mut self) {
+        let d = self.d;
+        for p in self.player_ids() {
+            for civic in self.players[p].civics.iter().flatten().copied().collect::<Vec<_>>() {
+                match d.civics[civic].base.type_.as_str() {
+                    "CIVIC_LIBERTY" => self.player_change_free_specialist(p, -1),
+                    "CIVIC_SCHOLARSHIP" => self.player_change_specialist_extra_commerce(p, CommerceType::COMMERCE_RESEARCH, 1),
+                    "CIVIC_SOCIAL_ORDER" => {
+                        self.player_change_distance_maintenance_modifier(p, -25);
+                        self.player_change_num_cities_maintenance_modifier(p, -25);
+                    }
+                    "CIVIC_PACIFISM" => {}
+                    "CIVIC_CONSUMPTION" => {
+                        self.players[p].commerce_rate_modifier[CommerceType::COMMERCE_GOLD.idx()] -= 20;
+                        self.player_update_commerce(p);
+                    }
+                    _ => continue,
+                }
+                for c in self.players[p].cities.clone() {
+                    self.city_process_civic(c, civic, 1);
                 }
             }
         }
@@ -3305,6 +3338,53 @@ mod tests {
             old.cities[c].commerce_rate[research] += 100;
             old.players[p].commerce_rate[research] += 100;
             let h = Game::load(d, &legacy_save(&old, 131)).unwrap();
+            assert_eq!(held(&h), now, "{name}");
+            assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
+        }
+    }
+
+    /// The same for the Cultural Values of format 133.
+    #[test]
+    fn saves_from_before_the_new_cultural_values_load() {
+        let d = ffh_data::global();
+        let (gold, research) = (CommerceType::COMMERCE_GOLD, CommerceType::COMMERCE_RESEARCH.idx());
+        for name in ["CIVIC_LIBERTY", "CIVIC_SCHOLARSHIP", "CIVIC_SOCIAL_ORDER", "CIVIC_PACIFISM", "CIVIC_CONSUMPTION"] {
+            let mut g = small_game(5);
+            let p = PlayerId(0);
+            let (x, y) = (g.units[g.players[p].units[0]].x, g.units[g.players[p].units[0]].y);
+            let c = g.player_init_city(p, x, y, true, true);
+            g.city_change_num_bonuses(c, d.t("BONUS_SILK"), 1);
+            let civic = d.t::<CivicType>(name);
+            g.player_set_civics(p, d.t("CIVICOPTION_CULTURAL_VALUES"), Some(civic));
+            g.city_update_commerces(c);
+            let held = |g: &Game| {
+                let (pl, city) = (&g.players[p], &g.cities[c]);
+                (
+                    (pl.commerce_rate_modifier, pl.specialist_extra_commerce, pl.free_specialist, pl.distance_maintenance_modifier, pl.num_cities_maintenance_modifier),
+                    (city.free_specialist_count.clone(), city.base_great_people_rate, city.great_people_unit_rate.clone(), city.specialist_commerce, city.num_great_people),
+                    (city.commerce_rate[gold.idx()], pl.commerce_rate[gold.idx()]),
+                )
+            };
+            let now = held(&g);
+            assert_eq!(held(&Game::load(d, &g.save()).unwrap()), now, "{name}: a save of today keeps its effects");
+            let mut old = g.scratch_copy();
+            old.city_process_civic(c, civic, -1);
+            match name {
+                "CIVIC_LIBERTY" => old.players[p].free_specialist += 1,
+                "CIVIC_SCHOLARSHIP" => old.players[p].specialist_extra_commerce[research] -= 1,
+                "CIVIC_SOCIAL_ORDER" => {
+                    old.players[p].distance_maintenance_modifier += 25;
+                    old.players[p].num_cities_maintenance_modifier += 25;
+                }
+                "CIVIC_CONSUMPTION" => {
+                    old.players[p].commerce_rate_modifier[gold.idx()] += 20;
+                    old.cities[c].commerce_rate[gold.idx()] -= 50;
+                    old.players[p].commerce_rate[gold.idx()] -= 50;
+                }
+                _ => assert_eq!(old.cities[c].base_great_people_rate, now.1 .1 - 2),
+            }
+            assert_ne!(held(&old), now);
+            let h = Game::load(d, &legacy_save(&old, 133)).unwrap();
             assert_eq!(held(&h), now, "{name}");
             assert_eq!(Game::load(d, &h.save()).unwrap().save(), h.save());
         }

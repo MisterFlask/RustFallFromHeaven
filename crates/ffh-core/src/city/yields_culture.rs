@@ -706,7 +706,19 @@ impl Game {
         if commerce == CommerceType::COMMERCE_RESEARCH {
             base_commerce_rate += 100 * (self.city_caster_research(c) + self.city_mana_research(c));
         }
+        base_commerce_rate += 100 * self.city_luxury_commerce(c, commerce);
         base_commerce_rate
+    }
+
+    /// Commerce `commerce` a turn, before its modifiers, from the luxuries city `c` has (Consumption).
+    pub fn city_luxury_commerce(&self, c: CityId, commerce: CommerceType) -> i32 {
+        let each = self.player_civic_luxury_commerce(self.cities[c].owner, commerce);
+        if each == 0 || self.cities[c].outpost { 0 } else { each * self.city_num_luxuries(c) }
+    }
+
+    /// The types of luxury city `c` has ([`crate::mana::is_luxury`]).
+    pub fn city_num_luxuries(&self, c: CityId) -> i32 {
+        self.d.bonuses.keys().filter(|&b| crate::mana::is_luxury(self.d, b) && self.city_has_bonus(c, b)).count() as i32
     }
 
     /// Research a turn, before its modifiers, from the tiles with mana city `c` works (Magocracy).

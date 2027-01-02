@@ -291,7 +291,7 @@ pub fn bad_health_parts(g: &ffh_core::game::Game, c: CityId) -> Vec<Part> {
 /// `updateCommerce`): [from the city's commerce at the owner's rate, specialists, buildings,
 /// religions and corporations, the empire's free commerce, processes, casters who study there,
 /// worked tiles with mana].
-fn commerce_parts(g: &ffh_core::game::Game, c: CityId, k: CommerceType) -> [i32; 8] {
+fn commerce_parts(g: &ffh_core::game::Game, c: CityId, k: CommerceType) -> [i32; 9] {
     let i = k.idx();
     let city = &g.cities[c];
     let player = &g.players[city.owner];
@@ -306,6 +306,7 @@ fn commerce_parts(g: &ffh_core::game::Game, c: CityId, k: CommerceType) -> [i32;
         g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * city.production_to_commerce_modifier[i],
         if k == CommerceType::COMMERCE_RESEARCH { 100 * g.city_caster_research(c) } else { 0 },
         if k == CommerceType::COMMERCE_RESEARCH { 100 * g.city_mana_research(c) } else { 0 },
+        100 * g.city_luxury_commerce(c, k),
     ]
 }
 
@@ -393,6 +394,7 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
             "process" => parts[5] / 100,
             "casters" => parts[6] / 100,
             "mana" => parts[7] / 100,
+            "luxuries" => parts[8] / 100,
             "modifier" => g.city_total_commerce_rate_modifier(c, k) - 100,
             // The city perk multiplies the whole (`city_update_commerce`).
             "perk_percent" => if k == CommerceType::COMMERCE_CULTURE && g.city_has_specialty(c, CULTURE) { 150 } else { 100 },

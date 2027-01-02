@@ -253,7 +253,6 @@ pub struct CivicInfo {
     pub happy_per_military_unit: i32,
     pub largest_city_happiness: i32,
     pub war_weariness_modifier: i32,
-    pub free_specialist: i32,
     pub trade_routes: i32,
     pub tech_prereq: Option<TechType>,
     pub civic_percent_anger: i32,
@@ -353,6 +352,13 @@ pub struct CivicInfo {
     /// Research a turn, before the city's modifiers, for each tile with mana a city works
     /// (Magocracy).
     pub mana_tile_research: i32,
+    /// Specialists every city has for free, beyond its citizens (Liberty: a Bard).
+    pub free_specialists: Vec<(SpecialistType, i32)>,
+    /// Great People points a turn in every city, toward these great people (Pacifism: the Great Prophet).
+    pub city_great_people: Vec<(UnitClassType, i32)>,
+    /// Commerce in a city for each luxury it has, before the city's percentages (Consumption;
+    /// `is_luxury` in ffh-core).
+    pub luxury_commerce: [i32; CommerceType::NUM],
     /// The percent the yields of a city change by while its owner's state religion is the only
     /// religion there (Theocracy).
     pub one_faith_yield_modifier: [i32; YieldType::NUM],
@@ -413,7 +419,6 @@ pub fn read_civic(rd: &Rd) -> CivicInfo {
         building_only_healthy: rd.bool("building_only_healthy"),
         largest_city_happiness: rd.int("largest_city_happiness"),
         war_weariness_modifier: rd.int("war_weariness_modifier"),
-        free_specialist: rd.int("free_specialist"),
         trade_routes: rd.int("trade_routes"),
         no_foreign_trade: rd.bool("no_foreign_trade"),
         no_corporations: rd.bool("no_corporations"),
@@ -470,6 +475,9 @@ pub fn read_civic(rd: &Rd) -> CivicInfo {
         guild_building_yield: rd.yields("guild_building_yields"),
         guild_building_commerce: rd.commerces("guild_building_commerces"),
         mana_tile_research: rd.int("mana_tile_research"),
+        free_specialists: rd.pair_list_int("free_specialists"),
+        city_great_people: rd.pair_list_int("city_great_people_rates"),
+        luxury_commerce: rd.commerces("luxury_commerces"),
         one_faith_yield_modifier: rd.yields("one_faith_yield_modifiers"),
         peace_commerce_modifier: rd.int("peace_commerce_modifier"),
         no_religious_war_weariness: rd.bool("no_religious_war_weariness"),

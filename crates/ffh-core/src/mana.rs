@@ -42,6 +42,11 @@ pub fn mana_nodes(d: &GameData) -> Vec<(BonusType, ImprovementType)> {
     out
 }
 
+/// A luxury (Consumption): a resource, mana apart, that gives happiness.
+pub fn is_luxury(d: &GameData, bonus: BonusType) -> bool {
+    d.bonuses[bonus].happiness > 0 && !is_mana(d, bonus)
+}
+
 pub fn is_mana(d: &GameData, bonus: BonusType) -> bool {
     d.bonuses[bonus].bonus_class_type.is_some_and(|c| c.i() == d.defines.bonusclass_mana)
 }

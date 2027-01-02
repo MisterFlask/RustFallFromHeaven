@@ -1437,6 +1437,24 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     every city. Adepts still cost half, other units 25% more.
   - *Republic*, for peace: +10% commerce while at peace (`peace_commerce_modifier`). A raid war is not a war here
     (`Game::team_at_peace`).
+- **Five Cultural Values with a use each** (2027-01-02, the owner's design; save format 134). In eight whole games
+  before, Social Order was never run and Pacifism 5% of the time. Nationhood, Religion, Crusade, and Sacrifice the
+  Weak are unchanged.
+  - *Liberty*, for culture: each city's free specialist is a Bard (`free_specialists`), not one of any type. It still
+    allows unlimited Bards and gives +100% culture.
+  - *Scholarship*, for cities full of specialists: +2 research per specialist (was +1), beside +10% research.
+  - *Social Order*, for a large empire under the Order: -25% city maintenance
+    (`distance_maintenance_modifier`, `num_cities_maintenance_modifier`). It comes with Orders from Heaven, the
+    Order's own technology, in place of Religious Law.
+  - *Pacifism*, for Great People early: every city gives 2 Great People points a turn toward a Great Prophet
+    (`city_great_people_rates`), before the civic's +50%, which alone did nothing in a city without specialists.
+  - *Consumption*, for an empire rich in resources: +1 gold in each city for each luxury it has (`luxury_commerces`,
+    before the city's percentages), in place of +20% gold, which was worth most to whoever researches least. A luxury is
+    a resource, except mana, that gives happiness (`mana::is_luxury`). Empires' cities had 1.3 of them each on turn
+    90, 2.8 on turn 160, and 3.6 on turn 220, so it pays about 7, 27, and 45 gold a turn where 20% paid 3, 17, and 17.
+  - An outpost gets none of this until it is raised to a city.
+- **Theocracy comes with Priesthood** (2027-01-02, the owner's design), in place of Religious Law. Empires that ran it
+  reached it on about turn 245 of 275.
 - **Slavery's rush turns food into production** (2027-01-02, the owner's design; save format 130). Rushing with
   population gives 45 production a citizen (was 30), on an item with no production yet too (FFH2 gave a third less
   there, and still asks 50% more gold), and its unhappiness does not stack: each use sets the city's timer to 10

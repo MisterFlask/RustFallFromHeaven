@@ -186,6 +186,10 @@ impl Game {
             let modifier = self.city_bonus_yield_rate_modifier(c, yield_type, bonus) * change;
             self.city_change_bonus_yield_rate_modifier(c, yield_type, modifier);
         }
+        // This game's (Consumption): a luxury gives commerce.
+        if crate::mana::is_luxury(d, bonus) {
+            self.city_update_commerces(c);
+        }
     }
 
     /// C++ `CvCity::processBuilding` (CvCity.cpp:3975-4206): applies (`change` > 0) or removes

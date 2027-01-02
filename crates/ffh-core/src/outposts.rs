@@ -173,6 +173,7 @@ impl Game {
         }
         let radius = self.city_base_plot_radius(c);
         self.city_set_plot_radius(c, radius);
+        self.city_take_civics(c);
         self.city_update_culture_level(c, false);
         for building in d.buildings.keys() {
             if self.player_is_building_free(p, building) {

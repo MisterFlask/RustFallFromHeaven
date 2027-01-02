@@ -1750,6 +1750,17 @@ impl Game {
         self.player_civic_sum(p, |i| i.mana_tile_research)
     }
 
+    /// The specialists of type `s` the civics of player `p` give each of its cities (Liberty). A city
+    /// holds them in `free_specialist_count` ([`Game::city_process_civic`]).
+    pub fn player_civic_free_specialists(&self, p: PlayerId, s: SpecialistType) -> i32 {
+        self.player_civic_sum(p, |i| i.free_specialists.iter().filter(|&&(t, _)| t == s).map(|&(_, n)| n).sum())
+    }
+
+    /// Commerce `k` each luxury gives a city of player `p` by its civics (Consumption).
+    pub fn player_civic_luxury_commerce(&self, p: PlayerId, k: CommerceType) -> i32 {
+        self.player_civic_sum(p, |i| i.luxury_commerce[k.idx()])
+    }
+
     /// The experience the civics of player `p` give its new units of unit combat `k` (Theocracy).
     pub fn player_civic_combat_experience(&self, p: PlayerId, k: UnitCombatType) -> i32 {
         self.player_civic_sum(p, |i| i.unit_combat_experience.iter().filter(|&&(c, _)| c == k).map(|&(_, n)| n).sum())
@@ -1822,6 +1833,34 @@ impl Game {
                 self.city_change_base_yield_rate(c, YieldType::from_usize(y), info.guild_building_yield[y] * n * change);
             }
             self.city_update_building_commerce(c);
+        }
+    }
+
+    /// Gives (`change` 1) or takes (-1) what `civic` of its owner gives city `c`, whatever it has
+    /// built: its free specialists (Liberty), its Great People points (Pacifism). An outpost gets
+    /// them when it is raised to a city.
+    pub(crate) fn city_process_civic(&mut self, c: CityId, civic: CivicType, change: i32) {
+        let d = self.d;
+        let info = &d.civics[civic];
+        if self.cities[c].outpost {
+            return;
+        }
+        for &(s, n) in &info.free_specialists {
+            self.city_change_free_specialist_count(c, s, n * change);
+        }
+        for &(class, n) in &info.city_great_people {
+            let civ = self.city_civilization_type(c);
+            if let Some(unit) = d.civilizations[civ].civilization_units(class, d.unit_classes[class].default_unit_index) {
+                self.city_change_great_people_unit_rate(c, unit, n * change);
+                self.cities[c].base_great_people_rate += n * change;
+            }
+        }
+    }
+
+    /// Gives a new city `c` what each civic of its owner gives every city ([`Game::city_process_civic`]).
+    pub(crate) fn city_take_civics(&mut self, c: CityId) {
+        for civic in self.players[self.cities[c].owner].civics.iter().flatten().copied().collect::<Vec<_>>() {
+            self.city_process_civic(c, civic, 1);
         }
     }
 

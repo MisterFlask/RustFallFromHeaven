@@ -1597,10 +1597,13 @@ impl Game {
     }
 
     /// C++ `CvCity::getAddedFreeSpecialistCount` (CvCity.cpp:10102-10117): free specialists
-    /// not coming from buildings.
+    /// not coming from buildings, nor from its owner's civics (Liberty).
     pub fn city_added_free_specialist_count(&self, c: CityId, specialist: SpecialistType) -> i32 {
         let d = self.d;
         let mut num_added_specialists = self.cities[c].free_specialist_count[specialist];
+        if !self.cities[c].outpost {
+            num_added_specialists -= self.player_civic_free_specialists(self.cities[c].owner, specialist);
+        }
 
         for building in d.buildings.keys() {
             let free = d.buildings[building].free_specialist_count[specialist];
